@@ -22,6 +22,7 @@ mod preview;
 mod status;
 
 // '지금 상태 → 다음 할 일' 판단(`status`, `guide`, `ferry setup`, 도구의 안내가 같이 쓴다)
+mod setup;
 mod step;
 
 // 연결
@@ -44,6 +45,7 @@ pub use post::{TISTORY_LINK_PLACEHOLDER, ThreadsPreview};
 pub use prepare::Prepared;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use setup::OpenedPage;
 pub use spec::SpecMismatch;
 pub use status::{NotionStatus, PreparedStatus, Status, ThreadsStatus, TistoryStatus};
 pub use step::{HandWork, Step, Todo};
