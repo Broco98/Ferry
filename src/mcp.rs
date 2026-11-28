@@ -100,7 +100,7 @@ impl FerryMcp {
 
     /// 시작하는 법: 지금 상태에서 다음에 할 일 하나(next)와 그 방법을 알려 준다. "시작하는 법 알려 줘"라고 하면 이것을 부른다.
     /// 비밀값이나 로그인이 필요한 단계(in_terminal)는 터미널에서 `ferry setup`을 실행하라고 안내한다. 비밀값을 채팅으로 받지 마라.
-    /// next가 없고 unchecked도 비어 있으면 준비가 다 된 것이다.
+    /// next가 없고 unchecked도 비어 있으면 연결과 준비가 다 된 것이다.
     #[tool]
     async fn guide(&self) -> Result<Json<crate::core::Guide>, String> {
         self.ferry

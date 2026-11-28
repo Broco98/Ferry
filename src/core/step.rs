@@ -1,9 +1,9 @@
-//! 준비 단계와 '지금 상태 → 다음 할 일' 판단.
+//! 처음 쓰는 컴퓨터에서 할 일(연결과 준비)의 단계와 '지금 상태 → 다음 할 일' 판단.
 //!
 //! `status`, `guide`, `ferry setup`이 이 판단([`todo`])을 쓰고, 도구가 연결·준비 안 됨을 실패로 돌려줄 때는
 //! [`Error`](super::Error)의 문구 끝에 그 단계의 안내([`Step::ask`])가 붙는다.
 //!
-//! 처음 쓰는 컴퓨터의 준비는 여섯 단계다.
+//! 처음 쓰는 컴퓨터에서 할 일은 여섯 단계다.
 //!
 //! 1. Notion 연동과 Ferry 페이지 만들기(브라우저)
 //! 2. `connect notion`
@@ -69,7 +69,7 @@ impl Step {
     pub fn title(self) -> &'static str {
         match self {
             Self::ConnectNotion => "Notion 연결",
-            Self::Prepare => "준비",
+            Self::Prepare => "글 DB 준비",
             Self::ConnectThreads => "Threads 연결",
             Self::ConnectTistory => "티스토리 연결",
         }

@@ -28,7 +28,7 @@ impl Ferry {
         let summary = match &next {
             Some(next) => format!("다음 할 일은 {}이다. {}", next.title, next.why),
             None if unchecked.is_empty() => {
-                "준비가 다 됐다. 채팅에서 글 링크와 함께 \"날라 줘\"라고 하면 된다.".to_owned()
+                "연결과 준비가 다 됐다. 채팅에서 글 링크와 함께 \"날라 줘\"라고 하면 된다.".to_owned()
             }
             None => format!(
                 "남은 할 일은 없지만 확인하지 못한 것이 있다: {}",
