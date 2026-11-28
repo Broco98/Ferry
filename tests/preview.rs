@@ -25,7 +25,7 @@ async fn preview_turns_a_paragraph_into_tistory_editor_html() {
 
 #[tokio::test]
 async fn preview_turns_headings_1_to_3_into_tistory_headings() {
-    let h = Harness::prepared().await;
+    let h = Harness::ready_to_carry().await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -252,7 +252,7 @@ async fn preview_refuses_links_that_are_not_a_post_without_asking_notion() {
 
 #[tokio::test]
 async fn preview_lists_blocks_it_cannot_carry_instead_of_dropping_them_silently() {
-    let h = Harness::prepared().await;
+    let h = Harness::ready_to_carry().await;
     notion::children(
         &h.notion,
         notion::POST_ID,

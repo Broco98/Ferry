@@ -1,11 +1,15 @@
-//! `preview(글 링크)`: 아무 데도 올리지 않고, 티스토리에 올라갈 HTML과 검사 결과를 보여 준다.
+//! `preview(글 링크)`: 아무 데도 올리지 않고, 티스토리에 올라갈 HTML과 나르기 전 검사 결과를 보여 준다.
+//! 검사는 `carry`와 같은 것([`Ferry::check_before_carrying`])이다. 다만 로그인 창은 띄우지 않는다.
 
 use rmcp::schemars;
 use serde::Serialize;
 
-use super::{Error, Ferry, Problem};
+use super::{
+    Error, Ferry, Problem,
+    check::{Caller, Destination},
+};
 use crate::{
-    notion::{self, NotionError, link},
+    notion::link,
     render::{Renderer, TistoryRenderer},
 };
 
@@ -15,28 +19,27 @@ pub struct Preview {
     pub threads: Option<super::ThreadsPreview>,
     /// 티스토리 에디터 HTML(`data-ke-*` 마크업)
     pub tistory_html: String,
-    /// 나르기 전 검사에서 걸린 것. 비어 있으면 걸린 것이 없다.
+    /// 나르기 전 검사에서 걸린 것(`carry`와 같다). 비어 있으면 걸린 것이 없다. 이미 나른 도착지는 검사하지 않는다.
     pub problems: Vec<Problem>,
 }
 
 impl Ferry {
     pub async fn preview(&self, post_link: &str) -> Result<Preview, Error> {
         let page_id = link::page_id(post_link)?;
-        let post = self.read_post(&self.notion()?, &page_id).await?;
-        let blocks = self
-            .notion()?
-            .block_tree(&page_id)
-            .await
-            .map_err(|e| match e {
-                NotionError::NotFound => Error::PostNotFound,
-                e => e.into(),
-            })?;
-        let converted = notion::to_ir(&blocks);
+        let notion = self.notion()?;
+        let post = self.read_post(&notion, &page_id).await?;
+        let checked = self
+            .check_before_carrying(&notion, &post, Caller::Preview)
+            .await?;
+        let blocks = match checked.tistory {
+            Destination::Pending(pending) => pending.body.blocks,
+            // 티스토리에 이미 나른 글은 검사하지 않았으니 보여 줄 본문만 읽는다.
+            Destination::AlreadyCarried(_) => self.read_body(&notion, &page_id).await?.blocks,
+        };
         Ok(Preview {
             threads: post.threads_preview(),
-            tistory_html: TistoryRenderer::PREVIEW.render(&converted.blocks),
-            problems: super::body_check::body_problems(&converted),
-        }
-        .with_post_problems(post))
+            tistory_html: TistoryRenderer::PREVIEW.render(&blocks),
+            problems: checked.problems,
+        })
     }
 }

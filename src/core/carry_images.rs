@@ -2,20 +2,18 @@
 //!
 //! Notion에 올린 그림의 주소는 1시간이면 만료된다. 그래서 그림은 한 번의 나르기 안에서 내려받아 곧바로 올린다.
 //!
-//! 1. 그림을 모두 내려받는다. 하나라도 받지 못하면 아무것도 올리지 않는다.
+//! 1. 그림을 모두 내려받는다. 나르기 전 검사에서 내려받은 그림(주소에 확장자가 없는 것)은 그 파일을 쓴다.
+//!    하나라도 받지 못하면 아무것도 올리지 않는다.
 //! 2. 내려받은 그림의 실제 형식을 모두 본다. 티스토리가 받지 않는 형식이 있으면 아무것도 올리지 않고 걸린 것을 모두 돌려준다.
 //! 3. 하나씩 올린다. 하나라도 실패하면 거기서 멈추고 글을 만들지 않는다. 이미 올린 그림은 그대로 둔다
 //!    (티스토리에서 그림을 지우는 요청은 만들지 않는다. 글에 붙지 않은 그림은 어디에도 보이지 않는다).
 
-use reqwest::header::CONTENT_TYPE;
-
 use super::{
     Ferry, Problem,
-    body_check::{ImageFormat, downloaded_image_format, file_name},
+    body_check::{Body, ImageFormat, downloaded_image_format, file_name, images},
     carry_tistory::LOG_IN_AGAIN,
 };
 use crate::{
-    ir::{Block, Image},
     render::UploadedImage,
     tistory::{Tistory, TistoryError},
 };
@@ -28,36 +26,28 @@ pub(super) enum ImagesNotCarried {
     Failed(String),
 }
 
-/// 내려받은 그림 파일.
-struct Downloaded {
-    bytes: Vec<u8>,
-    content_type: Option<String>,
-}
-
 impl Ferry {
     /// 본문 그림을 차례대로 티스토리 `blog`에 올린다. 돌려준 것은 본문 그림과 같은 차례다.
     pub(super) async fn carry_images(
         &self,
         tistory: &Tistory,
         blog: &str,
-        body: &[Block],
+        body: &mut Body,
     ) -> Result<Vec<UploadedImage>, ImagesNotCarried> {
-        let images: Vec<&Image> = body
-            .iter()
-            .filter_map(|b| match b {
-                Block::Image(image) => Some(image),
-                _ => None,
-            })
-            .collect();
+        let images: Vec<_> = images(&body.blocks).collect();
+        let mut kept = std::mem::take(&mut body.downloaded).into_iter();
 
         let mut downloaded = Vec::with_capacity(images.len());
         for image in &images {
-            let file = self.download(&image.url).await.map_err(|why| {
-                ImagesNotCarried::Failed(format!(
-                    "그림 `{}`을(를) 내려받지 못해 티스토리에 아무것도 올리지 않았다({why}). 다시 부탁하면 다시 내려받는다. 바깥 주소 그림이면 그 주소가 살아 있는지 보고, 살아 있지 않으면 그림을 Notion에 직접 올려라.",
-                    file_name(&image.url)
-                ))
-            })?;
+            let file = match kept.next().flatten() {
+                Some(file) => file,
+                None => self.download(&image.url).await.map_err(|why| {
+                    ImagesNotCarried::Failed(format!(
+                        "그림 `{}`을(를) 내려받지 못해 티스토리에 아무것도 올리지 않았다({why}). 다시 부탁하면 다시 내려받는다. 바깥 주소 그림이면 그 주소가 살아 있는지 보고, 살아 있지 않으면 그림을 Notion에 직접 올려라.",
+                        file_name(&image.url)
+                    ))
+                })?,
+            };
             downloaded.push(file);
         }
 
@@ -87,34 +77,6 @@ impl Ferry {
             });
         }
         Ok(uploaded)
-    }
-
-    /// 그림 주소에서 파일을 한 번 받는다. Notion에 올린 그림의 주소는 서명된 주소라 토큰을 보내지 않는다.
-    /// 받지 못하면 그 까닭(예: "그림 주소가 404을(를) 돌려줬다")이다.
-    async fn download(&self, url: &str) -> Result<Downloaded, String> {
-        let response = self.http.get(url).send().await.map_err(download_error)?;
-        let status = response.status();
-        if !status.is_success() {
-            return Err(format!("그림 주소가 {}을(를) 돌려줬다", status.as_u16()));
-        }
-        let content_type = response
-            .headers()
-            .get(CONTENT_TYPE)
-            .and_then(|t| t.to_str().ok())
-            .map(str::to_owned);
-        let bytes = response.bytes().await.map_err(download_error)?;
-        Ok(Downloaded {
-            bytes: bytes.to_vec(),
-            content_type,
-        })
-    }
-}
-
-fn download_error(e: reqwest::Error) -> String {
-    if e.is_timeout() {
-        "그림 주소가 응답하지 않았다(시간 초과)".into()
-    } else {
-        format!("그림 주소에 닿지 못했다: {e}")
     }
 }
 

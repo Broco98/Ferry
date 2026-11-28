@@ -5,7 +5,7 @@ mod support;
 
 use ferry::core::{Problem, SpecMismatch, ThreadsPreview};
 use serde_json::{Map, Value, json};
-use support::{Harness, fixture, notion};
+use support::{Harness, fixture, notion, tistory, tistory::FakeTistory};
 
 /// 티스토리에 나르기 전, Threads 본문에 붙을 링크 자리.
 const LINK_PLACEHOLDER: &str = "{티스토리 나른 글 주소}";
@@ -27,9 +27,9 @@ fn intro(text: &str) -> Value {
     })
 }
 
-/// 준비를 마친 컴퓨터에서, 이 페이지 응답과 문단 하나짜리 본문으로 미리보기를 한다.
+/// 준비와 연결을 마친 컴퓨터에서, 이 페이지 응답과 문단 하나짜리 본문으로 미리보기를 한다.
 async fn preview_of(page: Option<Value>) -> (Harness, ferry::core::Preview) {
-    let h = Harness::prepared().await;
+    let h = Harness::ready_to_carry().await;
     if let Some(page) = page {
         notion::page(&h.notion, notion::POST_ID, page).await;
     }
@@ -253,4 +253,93 @@ async fn preview_before_prepare_says_to_prepare_the_posts_db() {
     assert!(message.contains("글 DB가 아직 없다"), "{message}");
     assert!(message.contains("Ferry 준비해 줘"), "{message}");
     assert!(h.notion_requests().await.is_empty());
+}
+
+#[tokio::test]
+async fn preview_shows_the_connection_checks_of_carry_without_opening_the_login_window() {
+    // Threads는 연결하지 않았고, 티스토리는 로그인이 끊겼다.
+    let h = Harness::prepared().await;
+    h.mark_tistory_connected();
+    h.tistory
+        .category_json(tistory::BLOG, FakeTistory::redirect_to_login(tistory::BLOG))
+        .await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    assert_eq!(preview.problems.len(), 2, "{:?}", preview.problems);
+    assert!(
+        matches!(&preview.problems[0], Problem::ThreadsNotConnected { message } if message.contains("`ferry setup`")),
+        "{:?}",
+        preview.problems
+    );
+    assert_eq!(preview.problems[1], Problem::TistoryLoggedOut);
+    // 미리보기는 창을 띄우지 않는다. 세션 확인(읽기)만 한다.
+    assert_eq!(h.tistory.window.opened(), 0);
+    assert!(
+        h.tistory
+            .requests()
+            .await
+            .iter()
+            .all(|r| r.method.as_str() == "GET")
+    );
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn preview_says_when_the_category_is_not_on_tistory() {
+    let (h, preview) = preview_of(Some(post_with(|p| {
+        p["카테고리"] = json!({"id": "Ca%3Bt", "type": "select", "select": {"id": "5e100000-0000-4000-8000-000000000009", "name": "여행", "color": "gray"}});
+    })))
+    .await;
+
+    assert_eq!(
+        preview.problems,
+        [Problem::TistoryCategoryMissing {
+            category: "여행".into()
+        }]
+    );
+    assert!(
+        h.tistory
+            .requests()
+            .await
+            .iter()
+            .all(|r| r.method.as_str() == "GET")
+    );
+}
+
+#[tokio::test]
+async fn preview_does_not_check_destinations_already_carried_but_still_shows_the_html() {
+    // 연결은 하나도 하지 않았고, 소개 문구는 비었고, 본문에는 지원하지 않는 블록이 있다.
+    let h = Harness::prepared().await;
+    notion::page(
+        &h.notion,
+        notion::POST_ID,
+        post_with(|p| {
+            p["티스토리"] =
+                json!({"id": "Ts%7Bt", "type": "url", "url": "https://example-blog.tistory.com/12"});
+            p["Threads"] = json!({"id": "Th%7Dr", "type": "url", "url": "https://www.threads.com/@example_user/post/AbCdEf12345"});
+            p["소개 문구"] = json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []});
+        }),
+    )
+    .await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_with_to_do.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    // `carry`처럼 이미 나른 도착지의 검사는 하지 않는다.
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+    assert!(!preview.tistory_html.is_empty());
+    assert!(h.tistory.requests().await.is_empty());
+    assert!(h.threads.requests().await.is_empty());
 }

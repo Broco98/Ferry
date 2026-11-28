@@ -7,13 +7,25 @@
 //! 걸린 것은 이 차례로 모은다.
 //! 1. 글과 글 DB
 //! 2. Threads: 소개 문구, 연결과 토큰([`Ferry::check_threads`])
-//! 3. 티스토리: 본문, 연결과 세션, 카테고리([`Ferry::check_tistory`]). 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
+//! 3. 티스토리: 본문, 연결과 세션, 카테고리([`Ferry::check_tistory`])
+//!
+//! `carry`와 `preview`가 이 검사를 같이 쓴다. 다른 것은 하나뿐이다: 티스토리 세션이 끊겼으면 `carry`만 Ferry 전용
+//! Chrome 창을 띄운다. 어느 쪽도 이 검사에서 아무것도 올리지 않는다(읽기 요청과 그림 내려받기만 한다).
 //!
 //! 연결하지 않았거나 끊긴 것도 걸린 것으로 모은다. 글 자체를 읽을 수 없거나(Notion 미연결, 글 DB 없음 등)
 //! 확인하지 못했을 때(서비스에 닿지 못함 등)만 [`Error`]다.
 
 use super::{Error, Ferry, Problem, ThreadsToken, carry_tistory::TistoryPending, post::Post};
 use crate::notion::Notion;
+
+/// 검사를 부른 도구.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Caller {
+    /// `carry`: 티스토리 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
+    Carry,
+    /// `preview`: 창을 띄우지 않는다
+    Preview,
+}
 
 /// 나르기 전 검사 결과.
 pub(super) struct Checked {
@@ -57,6 +69,7 @@ impl Ferry {
         &self,
         notion: &Notion,
         post: &Post,
+        caller: Caller,
     ) -> Result<Checked, Error> {
         let mut problems = post.problems.clone();
 
@@ -78,7 +91,7 @@ impl Ferry {
         let tistory = match &post.tistory_url {
             Some(url) => Destination::AlreadyCarried(url.clone()),
             None => {
-                let checked = self.check_tistory(notion, post).await?;
+                let checked = self.check_tistory(notion, post, caller).await?;
                 problems.extend(checked.problems);
                 login_window_opened = checked.login_window_opened;
                 Destination::Pending(checked.pending)

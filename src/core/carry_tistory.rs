@@ -5,12 +5,11 @@
 //! "글이 생겼을 수 있다"고 알린다. 다시 부탁해도 같은 제목의 글이 있으면 멈추므로 글이 둘 생기지 않는다.
 
 use super::{
-    Error, Ferry, Outcome, Problem, TistoryConnection, body_check::body_problems_before_download,
-    carry_images::ImagesNotCarried, post::Post, spec::SpecProperty,
+    Error, Ferry, Outcome, Problem, TistoryConnection, body_check::Body,
+    carry_images::ImagesNotCarried, check::Caller, post::Post, spec::SpecProperty,
 };
 use crate::{
-    ir::Block,
-    notion::{self, Notion, NotionError},
+    notion::Notion,
     render::{Renderer, TistoryRenderer},
     secrets::SecretKey,
     tistory::{CategoryId, ExistingPost, NewPost, Tistory, TistoryError, Visibility},
@@ -26,8 +25,8 @@ pub(super) struct TistoryChecked {
 
 /// 아직 티스토리에 나르지 않은 글의 검사 결과.
 pub(super) struct TistoryPending {
-    /// 읽은 본문. 그림을 올린 뒤에 HTML로 바꾼다
-    pub body: Vec<Block>,
+    /// 읽고 검사한 본문. 그림을 올린 뒤에 HTML로 바꾼다
+    pub body: Body,
     /// 연결·세션·카테고리 검사를 지났으면 나를 곳
     pub target: Option<TistoryTarget>,
 }
@@ -42,10 +41,9 @@ pub(super) struct TistoryTarget {
 impl Ferry {
     /// 티스토리 칸이 빈 글을 티스토리에 나르기 전에 검사한다. 걸린 것은 모두 모은다.
     ///
-    /// - 본문: 지원하지 않는 블록, 주소의 확장자로 본 그림 형식.
-    ///   주소로 형식을 알 수 없는 그림은 나를 때 내려받아 실제 형식으로 본다([`Ferry::carry_images`]).
-    /// - 연결과 세션: 연결하지 않았으면 걸린 것이다. 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄우고(로그인은 기다리지 않는다)
-    ///   카테고리는 보지 않는다.
+    /// - 본문: 지원하지 않는 블록, 그림 형식([`Ferry::check_body`])
+    /// - 연결과 세션: 연결하지 않았으면 걸린 것이다. 세션이 끊겼으면 카테고리는 보지 않는다. `carry`면 Ferry 전용
+    ///   Chrome 창을 띄운다(로그인은 기다리지 않는다).
     /// - 카테고리: 티스토리에 같은 이름의 카테고리가 있는지
     ///
     /// 티스토리가 끊겼는지 알 수 없으면(403, 시간 초과 등) 에러다.
@@ -53,16 +51,10 @@ impl Ferry {
         &self,
         notion: &Notion,
         post: &Post,
+        caller: Caller,
     ) -> Result<TistoryChecked, Error> {
-        let blocks = notion
-            .block_tree(&post.page_id)
-            .await
-            .map_err(|e| match e {
-                NotionError::NotFound => Error::PostNotFound,
-                e => e.into(),
-            })?;
-        let converted = notion::to_ir(&blocks);
-        let mut problems = body_problems_before_download(&converted);
+        let converted = self.read_body(notion, &post.page_id).await?;
+        let (body, mut problems) = self.check_body(converted).await;
         let mut login_window_opened = false;
 
         let target = match self.tistory_connection().await? {
@@ -73,9 +65,11 @@ impl Ferry {
                 None
             }
             TistoryConnection::Disconnected { .. } => {
-                self.open_tistory_login().await?;
+                if caller == Caller::Carry {
+                    self.open_tistory_login().await?;
+                    login_window_opened = true;
+                }
                 problems.push(Problem::TistoryLoggedOut);
-                login_window_opened = true;
                 None
             }
             TistoryConnection::Connected { blog_name } => {
@@ -108,10 +102,7 @@ impl Ferry {
         Ok(TistoryChecked {
             problems,
             login_window_opened,
-            pending: TistoryPending {
-                body: converted.blocks,
-                target,
-            },
+            pending: TistoryPending { body, target },
         })
     }
 
@@ -124,7 +115,7 @@ impl Ferry {
         notion: &Notion,
         post: &mut Post,
         target: TistoryTarget,
-        body: Vec<Block>,
+        mut body: Body,
     ) -> Result<Outcome, Vec<Problem>> {
         let TistoryTarget {
             tistory,
@@ -148,14 +139,14 @@ impl Ferry {
                 });
             }
         }
-        let images = match self.carry_images(&tistory, &blog, &body).await {
+        let images = match self.carry_images(&tistory, &blog, &mut body).await {
             Ok(images) => images,
             Err(ImagesNotCarried::Problems(problems)) => return Err(problems),
             Err(ImagesNotCarried::Failed(reason)) => return Ok(Outcome::Failed { reason }),
         };
         let new_post = NewPost {
             title: post.title.clone(),
-            content: TistoryRenderer::with_uploaded(&images).render(&body),
+            content: TistoryRenderer::with_uploaded(&images).render(&body.blocks),
             category,
             tags: post.tags.clone(),
             // 나르기는 언제나 공개로 올린다.

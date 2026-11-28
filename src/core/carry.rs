@@ -19,7 +19,7 @@ use serde::Serialize;
 
 use super::{
     Error, Ferry, Problem,
-    check::{Checked, Plan},
+    check::{Caller, Checked, Plan},
     post::Post,
     spec::{Found, SpecProperty, mismatch},
 };
@@ -99,7 +99,9 @@ impl Ferry {
             login_window_opened,
             tistory,
             threads,
-        } = self.check_before_carrying(&notion, &post).await?;
+        } = self
+            .check_before_carrying(&notion, &post, Caller::Carry)
+            .await?;
         let tistory = tistory.plan(|pending| Some((pending.target?, pending.body)));
         let threads = threads.plan(|token| token);
         let (true, Some(tistory), Some(threads)) = (problems.is_empty(), tistory, threads) else {

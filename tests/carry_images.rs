@@ -80,9 +80,10 @@ async fn carry_downloads_the_pictures_uploads_them_to_tistory_and_puts_the_same_
     );
 
     // 그림은 나르기 안에서 Notion 그림 주소로 내려받는다. Notion 토큰은 보내지 않는다.
+    // 확장자가 없는 그림은 검사에서 내려받아 실제 형식을 보고, 그 파일을 그대로 올린다(다시 내려받지 않는다).
     let downloads = files.requests().await;
     let paths: Vec<&str> = downloads.iter().map(|r| r.url.path()).collect();
-    assert_eq!(paths, [NOTION_PNG, EXTERNAL_PHOTO]);
+    assert_eq!(paths, [EXTERNAL_PHOTO, NOTION_PNG]);
     assert!(
         downloads
             .iter()
@@ -165,21 +166,20 @@ async fn assert_nothing_uploaded(h: &Harness) {
     assert!(h.notion_writes().await.is_empty());
 }
 
+/// `children_disguised_images.json`의 둘째 그림: 주소의 확장자는 jpg다.
+const EXTERNAL_JPG: &str = "/photos/photo-123.jpg";
+
 #[tokio::test]
 async fn carry_posts_nothing_when_a_downloaded_picture_is_in_a_format_tistory_does_not_take() {
     let files = FakeFiles::start().await;
-    // 주소의 확장자는 png지만 실제로는 SVG다. 확장자가 없는 그림도 실제로는 SVG다.
+    // 주소의 확장자는 png, jpg지만 실제로는 둘 다 SVG다.
     files
         .serve(NOTION_PNG, "diagram.svg", "image/svg+xml")
         .await;
     files
-        .serve(
-            EXTERNAL_PHOTO,
-            "diagram.svg",
-            "image/svg+xml; charset=utf-8",
-        )
+        .serve(EXTERNAL_JPG, "diagram.svg", "image/svg+xml; charset=utf-8")
         .await;
-    let h = ready(files.notion_children("children_images_to_carry.json")).await;
+    let h = ready(files.notion_children("children_disguised_images.json")).await;
     h.tistory.accepts_posts().await;
     h.tistory
         .attach_json(vec![FakeTistory::attached("attach_first")])
@@ -193,7 +193,7 @@ async fn carry_posts_nothing_when_a_downloaded_picture_is_in_a_format_tistory_do
         serde_json::to_value(&carried.problems).unwrap(),
         json!([
             { "kind": "unsupported_image_format", "format": "svg", "file_name": "ownership.png", "caption": "소유권 그림" },
-            { "kind": "unsupported_image_format", "format": "svg", "file_name": "photo-123" },
+            { "kind": "unsupported_image_format", "format": "svg", "file_name": "photo-123.jpg" },
         ])
     );
     assert_eq!(carried.tistory, None);
@@ -203,7 +203,51 @@ async fn carry_posts_nothing_when_a_downloaded_picture_is_in_a_format_tistory_do
 }
 
 #[tokio::test]
-async fn carry_stops_at_the_check_on_a_picture_address_tistory_does_not_take_without_downloading_anything()
+async fn preview_and_carry_judge_a_picture_without_an_extension_the_same_by_downloading_only_it() {
+    let files = FakeFiles::start().await;
+    files.serve(NOTION_PNG, "ownership.png", "image/png").await;
+    // 확장자가 없는 바깥 주소 그림이 실제로는 SVG다.
+    files
+        .serve(
+            EXTERNAL_PHOTO,
+            "diagram.svg",
+            "image/svg+xml; charset=utf-8",
+        )
+        .await;
+    let h = ready(files.notion_children("children_images_to_carry.json")).await;
+    h.tistory.accepts_posts().await;
+    h.tistory
+        .attach_json(vec![FakeTistory::attached("attach_first")])
+        .await;
+    threads::accepts_posts(&h.threads.server).await;
+    let expected = json!([
+        { "kind": "unsupported_image_format", "format": "svg", "file_name": "photo-123" },
+    ]);
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    assert_eq!(serde_json::to_value(&preview.problems).unwrap(), expected);
+    // 미리보기도 그 그림만 내려받는다. 내려받기는 올리기가 아니다.
+    let paths: Vec<String> = files
+        .requests()
+        .await
+        .iter()
+        .map(|r| r.url.path().to_owned())
+        .collect();
+    assert_eq!(paths, [EXTERNAL_PHOTO]);
+    assert_nothing_uploaded(&h).await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    // 나르기 전 검사에서 같은 판단으로 걸린다. 같은 제목의 글도 찾지 않는다.
+    assert_eq!(serde_json::to_value(&carried.problems).unwrap(), expected);
+    assert_eq!(files.requests().await.len(), 2);
+    assert!(h.tistory.post_searches().await.is_empty());
+    assert_nothing_uploaded(&h).await;
+}
+
+#[tokio::test]
+async fn carry_stops_at_the_check_on_a_picture_address_tistory_does_not_take_without_downloading_it()
  {
     let files = FakeFiles::start().await;
     files
@@ -219,14 +263,21 @@ async fn carry_stops_at_the_check_on_a_picture_address_tistory_does_not_take_wit
 
     let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
-    // `preview`와 같은 검사(주소의 확장자)에서 걸린다. 확장자가 없는 그림은 내려받기 전이라 아직 알리지 않는다.
+    // `preview`와 같은 검사(주소의 확장자)에서 걸린다. 그 그림은 내려받지 않는다.
+    // 확장자가 없는 그림만 검사에서 내려받아 실제 형식(GIF)을 본다.
     assert_eq!(
         serde_json::to_value(&carried.problems).unwrap(),
         json!([
             { "kind": "unsupported_image_format", "format": "svg", "file_name": "borrow.svg" },
         ])
     );
-    assert!(files.requests().await.is_empty());
+    let paths: Vec<String> = files
+        .requests()
+        .await
+        .iter()
+        .map(|r| r.url.path().to_owned())
+        .collect();
+    assert_eq!(paths, [EXTERNAL_PHOTO]);
     assert!(h.tistory.post_searches().await.is_empty());
     assert_nothing_uploaded(&h).await;
 }

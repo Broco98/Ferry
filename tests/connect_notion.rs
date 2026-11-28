@@ -366,6 +366,15 @@ async fn preview_uses_the_token_and_the_posts_db_found_by_connect_notion() {
     .await;
 
     h.ferry().connect_notion("pasted-test-token").await.unwrap();
+    // 나르기 전 검사가 도착지 연결도 보므로 Threads와 티스토리도 연결해 둔다.
+    support::threads::connect(&h).await;
+    h.mark_tistory_connected();
+    h.tistory
+        .category_json(
+            support::tistory::BLOG,
+            support::tistory::FakeTistory::category_list(),
+        )
+        .await;
     let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
 
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);

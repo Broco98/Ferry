@@ -1,4 +1,4 @@
-//! 글 읽기와 나르기 전 검사 가운데 글에 대한 것: 글이 글 DB에 있는지, 글 DB가 규격에 맞는지,
+//! 글 읽기(속성과 본문)와 나르기 전 검사 가운데 글에 대한 것: 글이 글 DB에 있는지, 글 DB가 규격에 맞는지,
 //! 소개 문구가 있고 한도 안인지. 나르기 기록(도착지마다 주소 칸, 나른 날짜)도 읽는다.
 //! `preview`와 `carry`가 같이 쓴다.
 //!
@@ -8,13 +8,13 @@ use rmcp::schemars;
 use serde::Serialize;
 
 use super::{
-    Error, Ferry, Preview, Problem,
+    Error, Ferry, Problem,
     intro::intro_problem,
     spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatch},
 };
 use crate::{
     config::PostPropertyIds,
-    notion::{Notion, NotionError, Parent},
+    notion::{self, Converted, Notion, NotionError, Parent},
 };
 
 /// 티스토리에 나르기 전이라 아직 없는 링크의 자리표시.
@@ -66,16 +66,16 @@ impl Post {
     }
 }
 
-impl Preview {
-    /// 글 검사에서 걸린 것(글 DB, 소개 문구 순서)을 본문 검사에서 걸린 것 앞에 둔다.
-    pub(super) fn with_post_problems(mut self, post: Post) -> Self {
-        self.problems
-            .splice(0..0, post.problems.into_iter().chain(post.intro_problem));
-        self
-    }
-}
-
 impl Ferry {
+    /// 글 본문(블록 트리)을 읽어 IR로 바꾼다. 지원하지 않는 블록은 빠짐없이 모아 둔다.
+    pub(super) async fn read_body(&self, notion: &Notion, page_id: &str) -> Result<Converted, Error> {
+        let blocks = notion.block_tree(page_id).await.map_err(|e| match e {
+            NotionError::NotFound => Error::PostNotFound,
+            e => e.into(),
+        })?;
+        Ok(notion::to_ir(&blocks))
+    }
+
     /// 글을 읽고 검사한다. Ferry 페이지나 글 DB가 아직 없으면 할 일을 안내하는 에러다.
     pub(super) async fn read_post(&self, notion: &Notion, page_id: &str) -> Result<Post, Error> {
         let config = self.out.config.load()?;

@@ -80,6 +80,17 @@ impl Harness {
         h
     }
 
+    /// 준비와 연결을 모두 마친 컴퓨터: Threads 토큰과 티스토리 세션이 살아 있다. 가짜 Notion은 fixture 글을 돌려준다.
+    pub async fn ready_to_carry() -> Self {
+        let h = Self::prepared().await;
+        threads::connect(&h).await;
+        h.mark_tistory_connected();
+        h.tistory
+            .category_json(tistory::BLOG, tistory::FakeTistory::category_list())
+            .await;
+        h
+    }
+
     pub fn ferry(&self) -> Ferry {
         Ferry::new(Outside {
             notion: base_url(&self.notion),

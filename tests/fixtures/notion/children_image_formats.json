@@ -53,7 +53,7 @@
       "has_children": false,
       "in_trash": false,
       "type": "image",
-      "image": { "caption": [], "type": "external", "external": { "url": "https://images.example.com/photo-123?w=800&fm=jpg" } }
+      "image": { "caption": [], "type": "external", "external": { "url": "{files}/photo-123?w=800&fm=jpg" } }
     },
     {
       "object": "block",
