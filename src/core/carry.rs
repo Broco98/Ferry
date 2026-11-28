@@ -126,7 +126,7 @@ impl Ferry {
         };
 
         Ok(Carried {
-            problems,
+            problems: Vec::new(),
             tistory: Some(tistory),
             threads: Some(threads),
         })

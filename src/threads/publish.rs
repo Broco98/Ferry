@@ -59,13 +59,20 @@ impl Threads {
         creation_id: &str,
     ) -> Result<String, ThreadsError> {
         let request = self
-            .request(Method::POST, &format!("{VERSION}/{user_id}/threads_publish"))
+            .request(
+                Method::POST,
+                &format!("{VERSION}/{user_id}/threads_publish"),
+            )
             .form(&[("creation_id", creation_id), ("access_token", access_token)]);
         Ok(self.send::<Created>(request).await?.id)
     }
 
     /// `GET /v1.0/{media-id}?fields=permalink`: 게시한 글의 주소.
-    pub async fn permalink(&self, access_token: &str, media_id: &str) -> Result<String, ThreadsError> {
+    pub async fn permalink(
+        &self,
+        access_token: &str,
+        media_id: &str,
+    ) -> Result<String, ThreadsError> {
         let request = self
             .request(Method::GET, &format!("{VERSION}/{media_id}"))
             .query(&[("fields", "permalink"), ("access_token", access_token)]);

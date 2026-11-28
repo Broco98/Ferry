@@ -148,7 +148,13 @@ pub async fn media(server: &MockServer, media_id: &str, status: u16, body: Value
 pub async fn accepts_posts(server: &MockServer) {
     create_container(server, 200, fixture("threads/container.json")).await;
     publish(server, 200, fixture("threads/published.json")).await;
-    media(server, MEDIA_ID, 200, fixture("threads/media_permalink.json")).await;
+    media(
+        server,
+        MEDIA_ID,
+        200,
+        fixture("threads/media_permalink.json"),
+    )
+    .await;
 }
 
 /// broco가 동의한 뒤 브라우저 주소창에 뜨는 주소. Threads는 끝에 `#_`를 붙인다.

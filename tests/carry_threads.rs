@@ -6,7 +6,8 @@ mod support;
 
 use std::collections::HashMap;
 
-use ferry::core::{Outcome, Problem, SpecMismatch};
+use chrono::TimeDelta;
+use ferry::core::{Error, Outcome, Problem, SpecMismatch};
 use serde_json::{Map, Value, json};
 use support::{Harness, fixture, notion, threads};
 
@@ -27,16 +28,21 @@ fn post_with(change: impl FnOnce(&mut Map<String, Value>)) -> Value {
 fn post_carried_to_tistory() -> Value {
     post_with(|p| {
         p["티스토리"] = json!({"id": "Ts%7Bt", "type": "url", "url": TISTORY_URL});
-        p["나른 날짜"] =
-            json!({"id": "Dt%3Ad", "type": "date", "date": {"start": "2026-11-20", "end": null, "time_zone": null}});
+        p["나른 날짜"] = json!({"id": "Dt%3Ad", "type": "date", "date": {"start": "2026-11-20", "end": null, "time_zone": null}});
     })
 }
 
-/// 준비와 Threads 연결을 마친 컴퓨터. 가짜 Notion은 이 글을 돌려주고, 속성 쓰기를 받는다.
-async fn ready_with(post: Value) -> Harness {
+/// 준비와 Threads 연결을 마친 컴퓨터. 가짜 Notion은 이 글을 돌려준다.
+async fn ready(post: Value) -> Harness {
     let h = Harness::prepared().await;
     threads::connect(&h).await;
-    notion::page(&h.notion, notion::POST_ID, post.clone()).await;
+    notion::page(&h.notion, notion::POST_ID, post).await;
+    h
+}
+
+/// [`ready`]에 더해 가짜 Notion이 속성 쓰기를 받는다.
+async fn ready_with(post: Value) -> Harness {
+    let h = ready(post.clone()).await;
     notion::update_page(&h.notion, notion::POST_ID, 200, post).await;
     h
 }
@@ -268,6 +274,233 @@ async fn carry_lists_every_problem_at_once_when_the_posts_db_differs_and_the_int
 }
 
 #[tokio::test]
+async fn carry_renews_the_threads_token_after_24_hours_and_posts_with_the_renewed_token() {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::accepts_posts(&h.threads.server).await;
+    threads::refresh_token(
+        &h.threads.server,
+        200,
+        fixture("threads/refreshed_token.json"),
+    )
+    .await;
+    h.clock.advance(TimeDelta::hours(25));
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    assert!(matches!(carried.threads, Some(Outcome::Carried { .. })));
+    let refreshes = threads_requests_to(&h, "GET", "/refresh_access_token").await;
+    assert_eq!(refreshes.len(), 1, "{refreshes:?}");
+    let posts = threads_posts(&h).await;
+    assert_eq!(posts.len(), 2, "{posts:?}");
+    for post in posts {
+        assert_eq!(params(&post)["access_token"], threads::REFRESHED_TOKEN);
+    }
+}
+
+fn failure_reason(outcome: Option<Outcome>) -> String {
+    match outcome {
+        Some(Outcome::Failed { reason }) => reason,
+        other => panic!("실패가 아니다: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn carry_says_why_threads_failed_records_nothing_and_tries_again_when_asked_again() {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::create_container(
+        &h.threads.server,
+        400,
+        fixture("threads/error_invalid_parameter.json"),
+    )
+    .await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    assert!(matches!(carried.tistory, Some(Outcome::Skipped { .. })));
+    let reason = failure_reason(carried.threads);
+    assert!(reason.contains("Invalid parameter"), "{reason}");
+    assert!(
+        threads_requests_to(&h, "POST", &publish_path())
+            .await
+            .is_empty()
+    );
+    assert!(h.notion_writes().await.is_empty());
+
+    // Threads가 다시 받아 주면, 다시 부탁할 때 다시 올린다.
+    h.threads.server.reset().await;
+    threads::accepts_posts(&h.threads.server).await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    assert_eq!(
+        carried.threads,
+        Some(Outcome::Carried {
+            url: Some(threads::PERMALINK.into()),
+            not_recorded: None,
+        })
+    );
+    assert_eq!(
+        threads_requests_to(&h, "POST", &container_path())
+            .await
+            .len(),
+        1
+    );
+    assert_eq!(h.notion_writes().await.len(), 1);
+}
+
+#[tokio::test]
+async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_while_posting() {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::create_container(
+        &h.threads.server,
+        400,
+        fixture("threads/error_token_invalid.json"),
+    )
+    .await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    let reason = failure_reason(carried.threads);
+    assert!(reason.contains("`ferry connect threads`"), "{reason}");
+    assert!(!reason.contains(threads::LONG_LIVED_TOKEN), "{reason}");
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn carry_says_the_post_may_be_up_when_threads_answers_the_publish_request_strangely() {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::create_container(&h.threads.server, 200, fixture("threads/container.json")).await;
+    threads::publish(&h.threads.server, 200, json!("<html>busy</html>")).await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    let reason = failure_reason(carried.threads);
+    assert!(reason.contains("올라갔을 수 있다"), "{reason}");
+    assert_eq!(
+        threads_requests_to(&h, "POST", &publish_path()).await.len(),
+        1
+    );
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn carry_that_posted_but_could_not_get_the_threads_address_says_it_was_carried_and_what_to_do()
+ {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::create_container(&h.threads.server, 200, fixture("threads/container.json")).await;
+    threads::publish(&h.threads.server, 200, fixture("threads/published.json")).await;
+    threads::media(
+        &h.threads.server,
+        threads::MEDIA_ID,
+        500,
+        fixture("threads/error_unavailable.json"),
+    )
+    .await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    match carried.threads {
+        Some(Outcome::Carried {
+            url: None,
+            not_recorded: Some(reason),
+        }) => {
+            assert!(reason.contains(threads::MEDIA_ID), "{reason}");
+            assert!(reason.contains("Threads 칸"), "{reason}");
+        }
+        other => panic!("주소 없이 나른 것이 아니다: {other:?}"),
+    }
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn carry_returns_the_threads_address_when_it_cannot_be_recorded_in_notion() {
+    let h = ready(post_carried_to_tistory()).await;
+    threads::accepts_posts(&h.threads.server).await;
+    notion::update_page(
+        &h.notion,
+        notion::POST_ID,
+        502,
+        json!({"object": "error", "status": 502, "code": "bad_gateway", "message": "Bad gateway."}),
+    )
+    .await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    match carried.threads {
+        Some(Outcome::Carried {
+            url: Some(url),
+            not_recorded: Some(reason),
+        }) => {
+            assert_eq!(url, threads::PERMALINK);
+            assert!(reason.contains("Threads 칸"), "{reason}");
+        }
+        other => panic!("기록하지 못한 나르기가 아니다: {other:?}"),
+    }
+    assert_eq!(h.notion_writes().await.len(), 1);
+}
+
+#[tokio::test]
+async fn carry_of_a_post_not_yet_on_tistory_says_tistory_is_not_ready_and_does_not_post_to_threads()
+{
+    let h = ready_with(fixture("notion/page_post.json")).await;
+    threads::accepts_posts(&h.threads.server).await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    assert!(carried.problems.is_empty(), "{:?}", carried.problems);
+    let reason = failure_reason(carried.tistory);
+    assert!(
+        reason.contains("티스토리 나르기는 아직 안 된다"),
+        "{reason}"
+    );
+    assert!(matches!(
+        carried.threads,
+        Some(Outcome::NotAttempted { .. })
+    ));
+    assert!(threads_posts(&h).await.is_empty());
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn carry_with_an_expired_threads_token_posts_nothing_and_asks_to_connect_threads_again() {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::accepts_posts(&h.threads.server).await;
+    h.clock.advance(TimeDelta::days(61));
+
+    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+
+    assert!(matches!(err, Error::ThreadsTokenExpired { .. }), "{err:?}");
+    assert!(err.to_string().contains("`ferry connect threads`"), "{err}");
+    assert!(threads_posts(&h).await.is_empty());
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn carry_before_connecting_threads_posts_nothing_and_asks_to_connect_threads() {
+    let h = Harness::prepared().await;
+    notion::page(&h.notion, notion::POST_ID, post_carried_to_tistory()).await;
+
+    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+
+    assert!(matches!(err, Error::ThreadsNotConnected), "{err:?}");
+    assert!(h.threads.requests().await.is_empty());
+    assert!(h.notion_writes().await.is_empty());
+}
+
+#[tokio::test]
+async fn carry_before_connecting_notion_or_preparing_says_what_to_do() {
+    let h = Harness::new().await;
+    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+    assert!(matches!(err, Error::NotionNotConnected), "{err:?}");
+
+    let h = Harness::with_notion_connected().await;
+    h.config.put(support::ferry_page_config());
+    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+    assert!(matches!(err, Error::NotPrepared), "{err:?}");
+    assert!(h.notion_requests().await.is_empty());
+}
+
+#[tokio::test]
 async fn carry_records_todays_date_with_the_threads_address_when_the_carried_date_is_empty() {
     let h = ready_with(post_with(|p| {
         p["티스토리"] = json!({"id": "Ts%7Bt", "type": "url", "url": TISTORY_URL});
@@ -281,7 +514,10 @@ async fn carry_records_todays_date_with_the_threads_address_when_the_carried_dat
 
     assert!(matches!(
         carried.threads,
-        Some(Outcome::Carried { not_recorded: None, .. })
+        Some(Outcome::Carried {
+            not_recorded: None,
+            ..
+        })
     ));
     let writes = h.notion_writes().await;
     assert_eq!(writes.len(), 1, "{writes:?}");
