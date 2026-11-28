@@ -2,7 +2,7 @@
 //! 블로그의 `content.css`가 에디터로 쓴 글과 같게 보여 준다.
 
 use super::Renderer;
-use crate::ir::{Block, HeadingLevel, Inline, List, ListKind};
+use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListKind};
 
 pub struct TistoryRenderer;
 
@@ -20,9 +20,53 @@ impl Renderer for TistoryRenderer {
                 }
                 // Notion 인용은 왼쪽 세로줄 모양이라 슬라이스형(style2)이 가장 가깝다.
                 Block::Quote(lines) => quote("style2", lines),
+                Block::Code(c) => code(c),
             });
         }
         out.join("\n")
+    }
+}
+
+/// 하이라이트용 span은 넣지 않는다. 티스토리가 공개 화면에서 highlight.js로 칠한다.
+/// 에디터는 `pre`에 `id="code_{시각}"`도 붙이지만, 보이는 모양과 상관없어 넣지 않는다.
+/// 코드 캡션은 티스토리 코드 블록에 자리가 없어서 바로 아래 문단으로 둔다.
+fn code(c: &Code) -> String {
+    let lang = code_language(c.language.as_deref());
+    let mut html = format!(
+        r#"<pre class="{lang}" data-ke-language="{lang}" data-ke-type="codeblock"><code>{}</code></pre>"#,
+        escape_text(&c.text)
+    );
+    if !c.caption.iter().all(|i| i.text.is_empty()) {
+        html.push('\n');
+        html.push_str(&paragraph(&c.caption));
+    }
+    html
+}
+
+/// Notion 언어 이름 → 티스토리(highlight.js) 언어 이름. 모르는 이름은 언어 없음(`plaintext`)으로 낮춘다.
+fn code_language(notion: Option<&str>) -> &str {
+    let Some(name) = notion else {
+        return "plaintext";
+    };
+    match name {
+        "c++" => "cpp",
+        "c#" => "csharp",
+        "f#" => "fsharp",
+        "objective-c" => "objectivec",
+        "vb.net" | "visual basic" => "vbnet",
+        "llvm ir" => "llvm",
+        "docker" => "dockerfile",
+        "markup" => "xml",
+        "webassembly" => "wasm",
+        // `rust`, `python`처럼 이름이 같은 것은 그대로 쓴다.
+        // `java/c/c++/c#`, `ascii art`처럼 하나로 정할 수 없는 이름은 언어 없음으로 둔다.
+        _ if name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_') =>
+        {
+            name
+        }
+        _ => "plaintext",
     }
 }
 

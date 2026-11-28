@@ -11,6 +11,18 @@ pub enum Block {
     List(List),
     /// 인용. 줄마다 글자 토막 묶음 하나다.
     Quote(Vec<Vec<Inline>>),
+    Code(Code),
+}
+
+/// 코드 블록. 글자 서식은 담지 않는다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Code {
+    /// 글쓰기 쪽이 붙인 언어 이름(예: `rust`, `c++`). 언어가 없으면 `None`.
+    /// 도착지의 언어 이름으로 바꾸는 일은 렌더러가 한다.
+    pub language: Option<String>,
+    /// 줄바꿈은 `\n`이다.
+    pub text: String,
+    pub caption: Vec<Inline>,
 }
 
 /// 글머리 목록이나 번호 목록 하나. 이어진 항목을 모두 담는다.

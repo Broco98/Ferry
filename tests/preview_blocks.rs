@@ -76,3 +76,39 @@ async fn preview_turns_a_quote_into_a_tistory_quote() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_turns_code_into_a_tistory_code_block_with_its_language() {
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_code")]).await;
+
+    // 하이라이트는 티스토리가 한다. Notion 언어 이름은 티스토리(highlight.js) 이름으로 바꾸고,
+    // 바꿀 수 없는 이름은 언어 없음(plaintext)으로 둔다. 코드 캡션은 코드 바로 아래 문단이 된다.
+    assert_eq!(
+        preview.tistory_html,
+        [
+            concat!(
+                r#"<pre class="rust" data-ke-language="rust" data-ke-type="codeblock"><code>"#,
+                "fn main() {\n    println!(\"&lt;hi&gt; &amp; bye\");\n}",
+                "</code></pre>",
+            ),
+            r#"<p data-ke-size="size16">main.rs</p>"#,
+            concat!(
+                r#"<pre class="cpp" data-ke-language="cpp" data-ke-type="codeblock"><code>"#,
+                "int x = 1;\nint y = 2;",
+                "</code></pre>",
+            ),
+            concat!(
+                r#"<pre class="plaintext" data-ke-language="plaintext" data-ke-type="codeblock"><code>"#,
+                "그냥 글",
+                "</code></pre>",
+            ),
+            concat!(
+                r#"<pre class="plaintext" data-ke-language="plaintext" data-ke-type="codeblock"><code>"#,
+                "x = 1",
+                "</code></pre>",
+            ),
+        ]
+        .join("\n")
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}

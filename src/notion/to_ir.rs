@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use super::NotionBlock;
-use crate::ir::{Block, HeadingLevel, Inline, List, ListItem, ListKind, Marks};
+use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListItem, ListKind, Marks};
 
 /// 바꾼 결과. 바꾸지 못한 블록은 버리지 않고 `unsupported`에 모은다.
 #[derive(Debug, Default)]
@@ -58,6 +58,7 @@ impl Converter {
                 "heading_2" => out.push(Block::Heading(HeadingLevel::Two, rich_text(block))),
                 "heading_3" => out.push(Block::Heading(HeadingLevel::Three, rich_text(block))),
                 "quote" => out.push(Block::Quote(vec![rich_text(block)])),
+                "code" => out.push(Block::Code(code(block))),
                 _ => self.unsupported(block),
             }
         }
@@ -148,6 +149,29 @@ fn same_list(a: ListKind, b: ListKind) -> bool {
         (ListKind::Bulleted, ListKind::Bulleted)
             | (ListKind::Numbered { .. }, ListKind::Numbered { .. })
     )
+}
+
+#[derive(Deserialize, Default)]
+struct CodeBody {
+    #[serde(default)]
+    rich_text: Vec<RichText>,
+    #[serde(default)]
+    caption: Vec<RichText>,
+    language: Option<String>,
+}
+
+/// 코드는 글자 서식 없이 이어 붙인다. 긴 코드는 Notion이 여러 항목으로 나눠 준다.
+fn code(block: &NotionBlock) -> Code {
+    let body: CodeBody = serde_json::from_value(block.body.clone()).unwrap_or_default();
+    Code {
+        language: body.language.filter(|l| !l.is_empty() && l != "plain text"),
+        text: body
+            .rich_text
+            .iter()
+            .map(|rt| rt.plain_text.as_str())
+            .collect(),
+        caption: body.caption.into_iter().map(inline).collect(),
+    }
 }
 
 #[derive(Deserialize, Default)]
