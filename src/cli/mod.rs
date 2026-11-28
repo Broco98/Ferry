@@ -5,6 +5,7 @@
 
 mod connect_notion;
 mod connect_threads;
+mod connect_tistory;
 
 use std::sync::Arc;
 
@@ -40,6 +41,8 @@ pub enum ConnectTarget {
     Notion,
     /// 브라우저에서 동의를 받아 Threads 장기 토큰을 이 Mac의 키체인에 넣는다
     Threads,
+    /// Ferry 전용 Chrome 창에서 티스토리에 로그인하고, 나를 블로그를 고른다
+    Tistory,
 }
 
 pub async fn run(cli: Cli) -> anyhow::Result<()> {
@@ -49,6 +52,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Command::Connect { target } => match target {
             ConnectTarget::Notion => connect_notion::run(&ferry).await,
             ConnectTarget::Threads => connect_threads::run(&ferry).await,
+            ConnectTarget::Tistory => connect_tistory::run(&ferry).await,
         },
     }
 }
