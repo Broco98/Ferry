@@ -5,10 +5,28 @@
 //! 다만 게시한 뒤에 멈추면(주소를 못 얻었거나 Notion에 못 적었으면) 나른 것으로 돌려주고,
 //! broco가 주소를 손으로 적게 한다. 다시 부탁하면 한 번 더 올라가기 때문이다.
 
-use super::{Error, Ferry, Outcome, ThreadsToken, post::Post, spec::SpecProperty};
+use super::{Error, Ferry, Outcome, Problem, ThreadsToken, post::Post, spec::SpecProperty};
 use crate::{notion::Notion, threads::ThreadsError};
 
 impl Ferry {
+    /// Threads 칸이 빈 글을 Threads에 나르기 전에 연결과 토큰을 검사한다. 토큰은 필요하면 이때 갱신한다.
+    /// 연결하지 않았거나 끊겼으면(토큰 만료, 토큰 거절, 키체인 값을 읽지 못함) 걸린 것이고, 문구가 `ferry setup`으로 이끈다.
+    /// Threads에 닿지 못해 갱신하지 못했으면 에러다.
+    pub(super) async fn check_threads(&self) -> Result<Result<ThreadsToken, Problem>, Error> {
+        match self.threads_token().await {
+            Ok(token) => Ok(Ok(token)),
+            Err(
+                e @ (Error::ThreadsNotConnected
+                | Error::ThreadsTokenExpired { .. }
+                | Error::ThreadsTokenRejected
+                | Error::ThreadsKeysUnreadable),
+            ) => Ok(Err(Problem::ThreadsNotConnected {
+                message: e.to_string(),
+            })),
+            Err(e) => Err(e),
+        }
+    }
+
     pub(super) async fn carry_to_threads(
         &self,
         notion: &Notion,

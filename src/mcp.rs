@@ -51,8 +51,8 @@ impl FerryMcp {
     }
 
     /// Notion 글 하나를 티스토리·Threads로 나른다. broco가 나르기를 부탁했을 때만 부른다. 부탁이 곧 확인이다.
-    /// 나르기 전 검사(글이 글 DB에 있고 규격에 맞는지, 소개 문구, 본문 블록, 카테고리, 티스토리 로그인)에서 하나라도 걸리면
-    /// 아무 데도 올리지 않고 걸린 것을 모두 problems로 돌려준다. 검사를 지나면 도착지마다(tistory, threads)
+    /// 나르기 전 검사(글이 글 DB에 있고 규격에 맞는지, 소개 문구, Threads 연결과 토큰, 본문 블록, 티스토리 연결과 로그인, 카테고리)에서
+    /// 하나라도 걸리면 아무 데도 올리지 않고 걸린 것을 모두 problems로 돌려준다. 연결이 안 된 것은 message에 `ferry setup` 안내가 있으니 그대로 전하라. 검사를 지나면 도착지마다(tistory, threads)
     /// 결과를 돌려준다: carried(나름, 주소), skipped(이미 나름, 주소), failed(실패, 이유), not_attempted(앞 도착지 실패로 하지 않음).
     /// carried에 not_recorded가 있으면 Notion에 주소를 적지 못한 것이니, 그 내용을 broco에게 꼭 전하라.
     /// login_window_opened가 참이면 티스토리 로그인이 끊겨 Ferry 전용 Chrome 창을 띄운 것이니, broco에게 그 창에서 로그인한 뒤 다시 부탁하라고 전하라.

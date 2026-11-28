@@ -6,7 +6,7 @@ mod support;
 use std::time::Duration;
 
 use ferry::{
-    core::{Error, Outcome, Problem},
+    core::{Outcome, Problem},
     secrets::SecretKey,
 };
 use serde_json::{Value, json};
@@ -501,13 +501,95 @@ async fn carry_before_connecting_tistory_posts_nothing_and_guides_to_ferry_setup
     .await;
     threads::accepts_posts(&h.threads.server).await;
 
-    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
-    assert!(matches!(err, Error::TistoryNotConnected), "{err:?}");
-    let message = err.to_string();
+    // 다른 검사 결과와 함께 돌려주도록 실패가 아니라 검사에서 걸린 것이다. 문구가 할 일을 안내한다.
+    let message = match carried.problems.as_slice() {
+        [Problem::TistoryNotConnected { message }] => message,
+        other => panic!("티스토리 연결에서만 걸린 것이 아니다: {other:?}"),
+    };
     assert!(message.contains("`ferry setup`"), "{message}");
     assert!(message.contains("티스토리"), "{message}");
+    assert!(!carried.login_window_opened);
     assert!(h.tistory.requests().await.is_empty());
     assert_eq!(h.tistory.window.opened(), 0);
     assert_nothing_carried(&h).await;
+}
+
+#[tokio::test]
+async fn carry_opens_the_ferry_window_for_an_expired_session_even_when_other_checks_fail() {
+    let mut post = fixture("notion/page_post.json");
+    post["properties"]["소개 문구"] = json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []});
+    let h = ready(post, fixture("notion/children_with_to_do.json")).await;
+    h.tistory
+        .category_json(tistory::BLOG, FakeTistory::redirect_to_login(tistory::BLOG))
+        .await;
+    threads::accepts_posts(&h.threads.server).await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    // 걸린 것을 모두 알리고, 다시 부탁하기 전에 로그인할 수 있게 창도 띄운다.
+    assert_eq!(
+        carried.problems,
+        [
+            Problem::IntroEmpty,
+            Problem::UnsupportedBlock {
+                block_type: "to_do".into(),
+                text: Some("할 일 하나".into()),
+                after: None,
+                inside: None,
+            },
+            Problem::TistoryLoggedOut,
+        ]
+    );
+    assert!(carried.login_window_opened);
+    assert_eq!(h.tistory.window.opened(), 1);
+    assert_nothing_carried(&h).await;
+}
+
+#[tokio::test]
+async fn carry_checks_the_threads_connection_and_the_category_even_when_the_posts_db_differs() {
+    let mut post = post_with("카테고리", category(Some("여행")));
+    post["properties"]
+        .as_object_mut()
+        .unwrap()
+        .remove("나른 날짜");
+    // Threads는 연결하지 않은 컴퓨터다.
+    let h = Harness::prepared().await;
+    h.mark_tistory_connected();
+    notion::page(&h.notion, notion::POST_ID, post).await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
+    h.tistory.accepts_posts().await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    // 글 DB에서 걸렸어도 아직 나르지 않은 도착지의 검사를 건너뛰지 않는다.
+    assert_eq!(carried.problems.len(), 3, "{:?}", carried.problems);
+    assert_eq!(
+        carried.problems[0],
+        Problem::PostsDbMismatch {
+            mismatch: ferry::core::SpecMismatch::Missing {
+                property: "나른 날짜".into(),
+                expected_type: "date".into(),
+            }
+        }
+    );
+    assert!(
+        matches!(&carried.problems[1], Problem::ThreadsNotConnected { message } if message.contains("Threads를 연결")),
+        "{:?}",
+        carried.problems
+    );
+    assert_eq!(
+        carried.problems[2],
+        Problem::TistoryCategoryMissing {
+            category: "여행".into()
+        }
+    );
+    assert_nothing_carried(&h).await;
+    assert!(h.tistory.post_searches().await.is_empty());
 }

@@ -16,6 +16,12 @@ pub enum Problem {
     IntroEmpty,
     /// 소개 문구가 Threads 한도를 넘는다. 글자(grapheme) 단위로 센다
     IntroTooLong { length: usize, limit: usize },
+    /// 이 컴퓨터에서 Threads를 연결하지 않았거나 연결이 끊겼다(토큰 만료, Threads가 토큰을 받지 않음,
+    /// 키체인 값을 읽지 못함). broco가 터미널의 `ferry setup`에서 다시 연결한다
+    ThreadsNotConnected {
+        /// 까닭과 할 일(`ferry setup` 안내)
+        message: String,
+    },
 
     /// 규격이 지원하지 않는 블록
     UnsupportedBlock {
@@ -39,6 +45,12 @@ pub enum Problem {
     TistoryCategoryMissing {
         /// 글 DB에서 고른 카테고리 이름
         category: String,
+    },
+    /// 이 컴퓨터에서 티스토리를 연결하지 않았다(로그인하고 나를 블로그를 고르지 않았다).
+    /// broco가 터미널의 `ferry setup`에서 연결한다
+    TistoryNotConnected {
+        /// 까닭과 할 일(`ferry setup` 안내)
+        message: String,
     },
     /// 티스토리 로그인이 끊겼다. Ferry 전용 Chrome 창을 띄웠다(`login_window_opened`).
     /// 그 창에서 카카오로 로그인한 뒤 다시 부탁하면 이어서 나른다

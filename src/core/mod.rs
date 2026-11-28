@@ -6,8 +6,9 @@
 mod error;
 mod problem;
 
-// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다): 본문, 글과 글 DB, 소개 문구
+// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다): 검사 모으기, 본문, 글과 글 DB, 소개 문구
 mod body_check;
+mod check;
 mod intro;
 mod post;
 

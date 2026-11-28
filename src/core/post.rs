@@ -55,11 +55,6 @@ pub(super) struct Post {
 }
 
 impl Post {
-    /// 글 DB 안의 글인가. 글 DB 밖의 페이지는 본문도 보지 않는다
-    pub fn in_posts_db(&self) -> bool {
-        !self.problems.contains(&Problem::NotInPostsDb)
-    }
-
     pub fn threads_preview(&self) -> Option<ThreadsPreview> {
         Some(ThreadsPreview {
             text: self.intro.clone()?,

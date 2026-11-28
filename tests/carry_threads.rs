@@ -228,14 +228,27 @@ async fn carry_of_a_page_outside_the_posts_db_posts_nothing_and_says_it_is_not_i
     page["id"] = json!(notion::POST_ID);
     page["parent"] = json!({"type": "page_id", "page_id": notion::FERRY_PAGE_ID});
     let h = ready_with(page).await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
     threads::accepts_posts(&h.threads.server).await;
-    let before = h.threads.requests().await.len();
 
     let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
-    assert_eq!(carried.problems, [Problem::NotInPostsDb]);
+    // 나르기 기록을 읽을 수 없으니 두 도착지 모두 나르지 않은 것으로 보고 검사를 모두 한다.
+    // 그래서 티스토리를 연결하지 않은 것도 함께 알린다.
+    assert_eq!(carried.problems.len(), 2, "{:?}", carried.problems);
+    assert_eq!(carried.problems[0], Problem::NotInPostsDb);
+    assert!(
+        matches!(&carried.problems[1], Problem::TistoryNotConnected { message } if message.contains("`ferry setup`")),
+        "{:?}",
+        carried.problems
+    );
     assert_eq!(carried.threads, None);
-    assert_eq!(h.threads.requests().await.len(), before);
+    assert!(threads_posts(&h).await.is_empty());
     assert!(h.notion_writes().await.is_empty());
 }
 
@@ -446,16 +459,28 @@ async fn carry_returns_the_threads_address_when_it_cannot_be_recorded_in_notion(
     assert_eq!(h.notion_writes().await.len(), 1);
 }
 
+/// 걸린 것이 Threads 연결 하나뿐이면 그 문구.
+fn threads_connection_problem(problems: &[Problem]) -> &str {
+    match problems {
+        [Problem::ThreadsNotConnected { message }] => message,
+        other => panic!("Threads 연결에서만 걸린 것이 아니다: {other:?}"),
+    }
+}
+
 #[tokio::test]
 async fn carry_with_an_expired_threads_token_posts_nothing_and_asks_to_connect_threads_again() {
     let h = ready_with(post_carried_to_tistory()).await;
     threads::accepts_posts(&h.threads.server).await;
     h.clock.advance(TimeDelta::days(61));
 
-    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
-    // 할 일 안내는 이 에러의 문구가 맡는다.
-    assert!(matches!(err, Error::ThreadsTokenExpired { .. }), "{err:?}");
+    // 다른 검사 결과와 함께 돌려주도록 실패가 아니라 검사에서 걸린 것이다. 문구가 할 일을 안내한다.
+    let message = threads_connection_problem(&carried.problems);
+    assert!(message.contains("만료"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
+    assert_eq!(carried.tistory, None);
+    assert_eq!(carried.threads, None);
     assert!(threads_posts(&h).await.is_empty());
     assert!(h.notion_writes().await.is_empty());
 }
@@ -465,9 +490,11 @@ async fn carry_before_connecting_threads_posts_nothing_and_asks_to_connect_threa
     let h = Harness::prepared().await;
     notion::page(&h.notion, notion::POST_ID, post_carried_to_tistory()).await;
 
-    let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
-    assert!(matches!(err, Error::ThreadsNotConnected), "{err:?}");
+    let message = threads_connection_problem(&carried.problems);
+    assert!(message.contains("Threads를 연결"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
     assert!(h.threads.requests().await.is_empty());
     assert!(h.notion_writes().await.is_empty());
 }
