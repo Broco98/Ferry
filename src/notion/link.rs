@@ -47,7 +47,7 @@ pub fn page_id(link: &str) -> Result<String, LinkError> {
 
     let last = url
         .path_segments()
-        .and_then(|segments| segments.filter(|s| !s.is_empty()).next_back())
+        .and_then(|mut segments| segments.rfind(|s| !s.is_empty()))
         .unwrap_or_default();
     trailing_id(last).ok_or_else(|| LinkError::NoId(input.to_owned()))
 }

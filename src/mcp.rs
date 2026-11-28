@@ -1,0 +1,63 @@
+//! MCP 껍데기: 본체의 도구를 stdio MCP 서버의 도구로 연다. 규칙은 본체에 두고 여기서는 부르기만 한다.
+//!
+//! 도구 하나를 더하려면 아래 `#[tool_router]` 블록에 메서드 하나를 더한다.
+//! 메서드의 doc comment가 도구 설명이 된다.
+//! 실패는 `Err(String)`으로 돌려준다. 그러면 `isError: true`인 글로 broco에게 그대로 보인다.
+//! stdout은 프로토콜 전용이라 여기서는 아무것도 찍지 않는다.
+
+use std::sync::Arc;
+
+use rmcp::{
+    ServerHandler, ServiceExt,
+    handler::server::wrapper::{Json, Parameters},
+    schemars, tool, tool_handler, tool_router,
+};
+use serde::Deserialize;
+
+use crate::{Ferry, core::Preview};
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct PostArgs {
+    /// Notion 글 링크(또는 페이지 ID)
+    pub post_link: String,
+}
+
+#[derive(Clone)]
+pub struct FerryMcp {
+    ferry: Arc<Ferry>,
+}
+
+impl FerryMcp {
+    pub fn new(ferry: Arc<Ferry>) -> Self {
+        Self { ferry }
+    }
+}
+
+#[tool_router]
+impl FerryMcp {
+    /// 아무 데도 올리지 않고, Notion 글이 티스토리에 어떤 HTML로 올라갈지와 나르기 전 검사에서 걸린 것을 보여 준다.
+    #[tool]
+    async fn preview(
+        &self,
+        Parameters(PostArgs { post_link }): Parameters<PostArgs>,
+    ) -> Result<Json<Preview>, String> {
+        self.ferry
+            .preview(&post_link)
+            .await
+            .map(Json)
+            .map_err(|e| e.to_string())
+    }
+}
+
+#[tool_handler(
+    name = "ferry",
+    instructions = "broco가 Notion에 쓴 글을 티스토리·Threads로 나르는 Ferry다. 글은 Ferry가 Notion에서 직접 읽으므로 글 링크만 넘기면 된다. 비밀값은 채팅으로 받지 않는다. 연결은 터미널의 `ferry connect ...`로 한다."
+)]
+impl ServerHandler for FerryMcp {}
+
+/// stdin/stdout으로 MCP 서버를 돌린다. 클라이언트가 끊을 때까지 돌아오지 않는다.
+pub async fn serve(ferry: Arc<Ferry>) -> anyhow::Result<()> {
+    let service = FerryMcp::new(ferry).serve(rmcp::transport::stdio()).await?;
+    service.waiting().await?;
+    Ok(())
+}
