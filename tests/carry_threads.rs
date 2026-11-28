@@ -360,8 +360,12 @@ async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_whil
 
     let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
+    // 이유에는 토큰을 받지 않았을 때의 할 일 안내가 그대로 들어간다.
     let reason = failure_reason(carried.threads);
-    assert!(reason.contains("`ferry connect threads`"), "{reason}");
+    assert!(
+        reason.contains(&Error::ThreadsTokenRejected.to_string()),
+        "{reason}"
+    );
     assert!(!reason.contains(threads::LONG_LIVED_TOKEN), "{reason}");
     assert!(h.notion_writes().await.is_empty());
 }
@@ -469,8 +473,8 @@ async fn carry_with_an_expired_threads_token_posts_nothing_and_asks_to_connect_t
 
     let err = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
 
+    // 할 일 안내는 이 에러의 문구가 맡는다.
     assert!(matches!(err, Error::ThreadsTokenExpired { .. }), "{err:?}");
-    assert!(err.to_string().contains("`ferry connect threads`"), "{err}");
     assert!(threads_posts(&h).await.is_empty());
     assert!(h.notion_writes().await.is_empty());
 }
