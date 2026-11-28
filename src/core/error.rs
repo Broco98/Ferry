@@ -5,7 +5,7 @@ use crate::{
     notion::NotionError,
     notion::link::LinkError,
     secrets::SecretError,
-    threads::{ReturnedUrlError, ThreadsError},
+    threads::{BadRedirectUri, ReturnedUrlError, ThreadsError},
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -34,6 +34,10 @@ pub enum Error {
     Notion(NotionError),
     #[error(transparent)]
     Threads(#[from] ThreadsError),
+    #[error("Threads 앱 ID나 secret이 비어 있다.")]
+    EmptyThreadsApp,
+    #[error(transparent)]
+    ThreadsRedirect(#[from] BadRedirectUri),
     #[error(transparent)]
     ThreadsReturnedUrl(#[from] ReturnedUrlError),
     #[error(

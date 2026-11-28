@@ -64,13 +64,23 @@ pub struct ThreadsConnection {
 impl Ferry {
     /// 인증 주소를 브라우저로 연다. 아직 Threads에는 아무것도 묻지 않는다.
     pub fn ask_threads_consent(&self, app: ThreadsApp) -> Result<ThreadsConsent, Error> {
+        let (app_id, app_secret, redirect_uri) = (
+            app.app_id.trim(),
+            app.app_secret.trim(),
+            app.redirect_uri.trim(),
+        );
+        if app_id.is_empty() || app_secret.is_empty() {
+            return Err(Error::EmptyThreadsApp);
+        }
+        threads::check_redirect_uri(redirect_uri)?;
+
         let state = self.out.threads.state.new_state();
-        let authorize_url = threads::authorize_url(&app.app_id, &app.redirect_uri, &state);
+        let authorize_url = threads::authorize_url(app_id, redirect_uri, &state);
         let opened_in_browser = self.out.threads.browser.open(&authorize_url).is_ok();
         Ok(ThreadsConsent {
-            app_id: app.app_id,
-            app_secret: app.app_secret,
-            redirect_uri: app.redirect_uri,
+            app_id: app_id.to_owned(),
+            app_secret: app_secret.to_owned(),
+            redirect_uri: redirect_uri.to_owned(),
             state,
             authorize_url,
             opened_in_browser,

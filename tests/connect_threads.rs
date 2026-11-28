@@ -53,6 +53,47 @@ fn find<'a>(requests: &'a [wiremock::Request], method: &str, path: &str) -> &'a 
 }
 
 #[tokio::test]
+async fn ask_threads_consent_refuses_a_redirect_that_is_not_https_or_is_localhost() {
+    let h = Harness::new().await;
+
+    for redirect_uri in [
+        "http://example-blog.tistory.com/",
+        "https://localhost:8443/",
+        "https://127.0.0.1/",
+        "example-blog.tistory.com",
+    ] {
+        let app = ferry::core::ThreadsApp {
+            redirect_uri: redirect_uri.into(),
+            ..threads::app()
+        };
+        let err = h.ferry().ask_threads_consent(app).unwrap_err();
+        assert!(err.to_string().contains("HTTPS"), "{redirect_uri}: {err}");
+    }
+
+    assert!(h.threads.browser.opened().is_empty());
+}
+
+#[tokio::test]
+async fn ask_threads_consent_refuses_an_empty_app_id_or_secret() {
+    let h = Harness::new().await;
+
+    let no_id = ferry::core::ThreadsApp {
+        app_id: " ".into(),
+        ..threads::app()
+    };
+    let no_secret = ferry::core::ThreadsApp {
+        app_secret: "\n".into(),
+        ..threads::app()
+    };
+    for app in [no_id, no_secret] {
+        let err = h.ferry().ask_threads_consent(app).unwrap_err();
+        assert!(err.to_string().contains("비어 있다"), "{err}");
+    }
+
+    assert!(h.threads.browser.opened().is_empty());
+}
+
+#[tokio::test]
 async fn connect_threads_takes_the_code_from_the_pasted_address_without_the_trailing_hash() {
     let h = Harness::new().await;
     threads::short_lived_token(
@@ -105,8 +146,7 @@ async fn connect_threads_trades_the_short_lived_token_for_a_long_lived_one() {
 }
 
 #[tokio::test]
-async fn connect_threads_keeps_app_id_secret_long_lived_token_issue_time_and_user_id_in_the_keychain()
- {
+async fn connect_threads_puts_app_id_secret_token_issue_time_and_user_id_in_the_keychain() {
     let h = Harness::new().await;
     threads::short_lived_token(
         &h.threads.server,
@@ -157,4 +197,51 @@ async fn connect_threads_keeps_app_id_secret_long_lived_token_issue_time_and_use
         Some(threads::REDIRECT_URI)
     );
     assert!(!kept.to_string().contains(threads::REDIRECT_URI), "{kept}");
+}
+
+#[tokio::test]
+async fn connect_threads_refuses_a_returned_address_whose_state_differs() {
+    let h = Harness::new().await;
+    let ferry = h.ferry();
+    let consent = ferry.ask_threads_consent(threads::app()).unwrap();
+
+    let err = ferry
+        .connect_threads(
+            &consent,
+            &threads::returned_url("test-code", "some-other-state"),
+        )
+        .await
+        .unwrap_err();
+
+    assert!(err.to_string().contains("state"), "{err}");
+    assert!(h.threads.requests().await.is_empty());
+    assert_eq!(h.secrets.value(SecretKey::Threads), None);
+    assert_eq!(h.config.value().threads_redirect_uri, None);
+}
+
+#[tokio::test]
+async fn connect_threads_keeps_nothing_when_threads_refuses_the_code() {
+    let h = Harness::new().await;
+    threads::short_lived_token(
+        &h.threads.server,
+        400,
+        fixture("threads/error_code_used.json"),
+    )
+    .await;
+    let ferry = h.ferry();
+    let consent = ferry.ask_threads_consent(threads::app()).unwrap();
+
+    let err = ferry
+        .connect_threads(
+            &consent,
+            &threads::returned_url("used-code", threads::STATE),
+        )
+        .await
+        .unwrap_err();
+
+    assert!(err.to_string().contains("다시 동의"), "{err}");
+    assert!(!err.to_string().contains(threads::APP_SECRET), "{err}");
+    assert_eq!(h.secrets.value(SecretKey::Threads), None);
+    let requests = h.threads.requests().await;
+    assert_eq!(requests.len(), 1, "{requests:?}");
 }

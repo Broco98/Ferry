@@ -13,6 +13,29 @@ pub const AUTHORIZE_URL: &str = "https://threads.com/oauth/authorize";
 /// v1이 받는 권한. 답글(`threads_manage_replies`)은 쓰지 않는다.
 pub const SCOPES: &str = "threads_basic,threads_content_publish";
 
+#[derive(Debug, thiserror::Error)]
+#[error(
+    "Threads redirect 주소 `{0}`는 쓸 수 없다. Threads는 HTTPS 주소만 받고 localhost는 받지 않는다. Meta 앱에 등록한 HTTPS 주소를 그대로 넣어라."
+)]
+pub struct BadRedirectUri(pub String);
+
+/// redirect 주소가 Threads가 받는 꼴인지 본다: HTTPS이고, localhost가 아니다.
+/// Meta 앱에 등록한 주소와 글자 하나까지 같아야 하므로 고치지 않고 그대로 쓴다.
+pub fn check_redirect_uri(uri: &str) -> Result<(), BadRedirectUri> {
+    let bad = || BadRedirectUri(uri.to_owned());
+    let url = Url::parse(uri).map_err(|_| bad())?;
+    let local = match url.host() {
+        Some(url::Host::Domain(d)) => d == "localhost" || d.ends_with(".localhost"),
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        None => true,
+    };
+    if url.scheme() != "https" || local {
+        return Err(bad());
+    }
+    Ok(())
+}
+
 /// broco가 동의할 인증 주소.
 pub fn authorize_url(app_id: &str, redirect_uri: &str, state: &str) -> Url {
     let mut url = Url::parse(AUTHORIZE_URL).expect("Threads 인증 주소");
