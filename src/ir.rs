@@ -18,8 +18,21 @@ pub enum HeadingLevel {
     Three,
 }
 
-/// 서식이 같은 글자 한 토막.
+/// 서식이 같은 글자 한 토막. 줄바꿈은 `text` 안의 `\n`이다.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Inline {
     pub text: String,
+    pub marks: Marks,
+    /// 링크 주소
+    pub link: Option<String>,
+}
+
+/// 규격의 글자 서식. 링크는 [`Inline::link`]에 따로 둔다. 색은 규격에 없어서 담지 않는다.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Marks {
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+    pub strikethrough: bool,
+    pub code: bool,
 }

@@ -47,3 +47,34 @@ async fn preview_turns_headings_1_to_3_into_tistory_headings() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_keeps_bold_italic_underline_strikethrough_code_and_links() {
+    let h = Harness::with_notion_connected().await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_formatting.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    // 글자 색과 블록 배경색은 규격에 없어서 버린다.
+    assert_eq!(
+        preview.tistory_html,
+        [
+            concat!(
+                r#"<p data-ke-size="size16">Rust의 <strong>소유권</strong>은 "#,
+                r#"<code>let x = 5;</code><em><u><s>처럼 </s></u></em>"#,
+                r#"<a href="https://doc.example.com/book/">공식 문서</a></p>"#,
+            ),
+            concat!(
+                r#"<p data-ke-size="size16">a &lt; b &amp;&amp; c &gt; d<br>둘째 줄 "#,
+                r#"<a href="https://doc.example.com/search?q=&quot;rust&quot;&amp;lang=ko"><strong>검색</strong></a></p>"#,
+            ),
+            r#"<p data-ke-size="size16">&nbsp;</p>"#,
+        ]
+        .join("\n")
+    );
+}
