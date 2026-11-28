@@ -6,6 +6,10 @@
 mod error;
 mod problem;
 
+// 규격과 글 DB: 도구와 연결이 같이 쓴다
+mod posts_db;
+mod spec;
+
 // 도구
 mod preview;
 
@@ -16,10 +20,11 @@ use std::{sync::Arc, time::Duration};
 
 use url::Url;
 
-pub use connect_notion::NotionConnection;
+pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use error::Error;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use spec::SpecMismatch;
 
 use crate::{
     clock::{Clock, SystemClock},
