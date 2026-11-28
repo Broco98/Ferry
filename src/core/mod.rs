@@ -36,7 +36,7 @@ use crate::{
     oauth::{RandomState, StateSource},
     secrets::{Keychain, SecretKey, SecretStore},
     threads::{self, Threads},
-    tistory::{self, TistoryOutside},
+    tistory::{self, ChromeLoginWindow, LoginWindow},
 };
 
 /// 본체가 밖에서 받는 것.
@@ -56,7 +56,7 @@ impl Outside {
         Ok(Self {
             notion: Url::parse(notion::API_BASE).expect("Notion API 주소"),
             threads: ThreadsOutside::on_this_mac(),
-            tistory: TistoryOutside::on_this_mac().ok_or(ConfigError::NoConfigDir)?,
+            tistory: TistoryOutside::on_this_mac()?,
             secrets: Arc::new(Keychain),
             config: Arc::new(ConfigFile::default_location()?),
             clock: Arc::new(SystemClock),
@@ -81,6 +81,26 @@ impl ThreadsOutside {
             browser: Arc::new(SystemBrowser),
             state: Arc::new(RandomState),
         }
+    }
+}
+
+/// 티스토리 연결이 닿는 바깥.
+pub struct TistoryOutside {
+    /// 티스토리 주소(`www.tistory.com`과 블로그 주소)
+    pub hosts: tistory::Hosts,
+    /// Ferry 전용 Chrome 창 띄우기
+    pub login_window: Arc<dyn LoginWindow>,
+}
+
+impl TistoryOutside {
+    /// 실제 티스토리 주소와, 이 Mac의 `~/Library/Application Support/ferry/chrome-profile`에 둔 Ferry 전용 Chrome 프로필.
+    pub fn on_this_mac() -> Result<Self, ConfigError> {
+        Ok(Self {
+            hosts: tistory::Hosts::tistory(),
+            login_window: Arc::new(
+                ChromeLoginWindow::default_location().ok_or(ConfigError::NoConfigDir)?,
+            ),
+        })
     }
 }
 

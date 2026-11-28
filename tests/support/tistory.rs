@@ -12,8 +12,9 @@ use std::sync::{
 use async_trait::async_trait;
 use ferry::{
     config::Config,
+    core::TistoryOutside,
     secrets::SecretKey,
-    tistory::{Hosts, LoginError, LoginInProgress, LoginWindow, TistoryOutside},
+    tistory::{Hosts, LoginError, LoginInProgress, LoginWindow},
 };
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
