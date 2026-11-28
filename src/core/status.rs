@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::{
     Error, Ferry, SpecMismatch, TistoryConnection, posts_db,
-    spec::{Lookup, find_spec_properties, mismatch},
+    spec::{Lookup, find_spec_properties, mismatches},
     step::{self, Todo},
 };
 use crate::{
@@ -211,11 +211,11 @@ async fn prepared_status(notion: &Notion, config: &Config) -> PreparedStatus {
     match posts_db::stored(notion, config).await {
         Ok(None) => PreparedStatus::NotPrepared,
         Ok(Some(db)) => {
-            let mismatches: Vec<_> =
-                find_spec_properties(&db.data_source.properties, ids, Lookup::ById)
-                    .iter()
-                    .filter_map(|(spec, found)| mismatch(*spec, found))
-                    .collect();
+            let mismatches = mismatches(&find_spec_properties(
+                &db.data_source.properties,
+                ids,
+                Lookup::ById,
+            ));
             if mismatches.is_empty() {
                 PreparedStatus::Ready
             } else {

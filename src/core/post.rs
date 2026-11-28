@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::{
     Error, Ferry, Problem,
     intro::intro_problem,
-    spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatch},
+    spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatches},
 };
 use crate::{
     config::PostPropertyIds,
@@ -114,9 +114,8 @@ impl Ferry {
 
         // 글 DB 안의 페이지에는 그 DB의 속성이 모두 온다. 그래서 스키마를 따로 읽지 않고 페이지로 검사한다.
         let found = find_spec_properties(&page.schema(), ids, Lookup::ById);
-        let problems: Vec<_> = found
-            .iter()
-            .filter_map(|(spec, f)| mismatch(*spec, f))
+        let problems: Vec<_> = mismatches(&found)
+            .into_iter()
             .map(|mismatch| Problem::PostsDbMismatch { mismatch })
             .collect();
         let value = |wanted: SpecProperty| {

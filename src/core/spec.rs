@@ -240,6 +240,14 @@ fn check_kind(spec: SpecProperty, p: &PropertySchema) -> Found {
     }
 }
 
+/// 찾은 결과([`find_spec_properties`]) 가운데 규격과 다른 것을 모두. 비어 있으면 규격대로다.
+pub(crate) fn mismatches(found: &[(SpecProperty, Found)]) -> Vec<SpecMismatch> {
+    found
+        .iter()
+        .filter_map(|(spec, found)| mismatch(*spec, found))
+        .collect()
+}
+
 /// 규격과 다른 것으로 알릴 것. 규격대로 있으면 `None`이다.
 /// `Absent`도 알린다. 더할 수 있는지는 부르는 쪽이 정한다.
 pub(crate) fn mismatch(spec: SpecProperty, found: &Found) -> Option<SpecMismatch> {

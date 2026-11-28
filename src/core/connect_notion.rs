@@ -8,7 +8,7 @@
 use super::{
     Error, Ferry,
     posts_db::{self, forget_posts_db},
-    spec::mismatch,
+    spec::mismatches,
 };
 use crate::{
     config::PostPropertyIds,
@@ -117,11 +117,7 @@ impl Ferry {
             // 처음 보는 글 DB다(다른 컴퓨터). 규격의 이름과 종류로 한 번 맞춘다.
             Some(db) => {
                 let matched = posts_db::match_spec(&db, &PostPropertyIds::default());
-                let misses: Vec<_> = matched
-                    .found
-                    .iter()
-                    .filter_map(|(spec, found)| mismatch(*spec, found))
-                    .collect();
+                let misses = mismatches(&matched.found);
                 if !misses.is_empty() {
                     forget_posts_db(&mut config);
                     self.out.config.save(&config)?;
