@@ -63,11 +63,35 @@ impl FerryMcp {
             .map(Json)
             .map_err(|e| e.to_string())
     }
+
+    /// 연결 상태: 이 컴퓨터가 Notion·티스토리·Threads에 연결되어 있는지, Threads 토큰 만료일(UTC), 준비(글 DB) 상태를 보여 준다.
+    /// 끊겼거나 안 된 것이 있으면 남은 할 일(todo)과 그 방법을 순서대로 돌려준다. 끊긴 연결은 터미널의 `ferry setup`에서 다시 한다.
+    /// 확인하지 못한 서비스는 unknown과 그 이유로 나온다. Threads 토큰은 갱신할 때가 됐으면 이때 갱신한다.
+    #[tool]
+    async fn status(&self) -> Result<Json<crate::core::Status>, String> {
+        self.ferry
+            .status()
+            .await
+            .map(Json)
+            .map_err(|e| e.to_string())
+    }
+
+    /// 시작하는 법: 지금 상태에서 다음에 할 일 하나(next)와 그 방법을 알려 준다. "시작하는 법 알려 줘"라고 하면 이것을 부른다.
+    /// 비밀값이나 로그인이 필요한 단계(in_terminal)는 터미널에서 `ferry setup`을 실행하라고 안내한다. 비밀값을 채팅으로 받지 마라.
+    /// next가 없고 unchecked도 비어 있으면 준비가 다 된 것이다.
+    #[tool]
+    async fn guide(&self) -> Result<Json<crate::core::Guide>, String> {
+        self.ferry
+            .guide()
+            .await
+            .map(Json)
+            .map_err(|e| e.to_string())
+    }
 }
 
 #[tool_handler(
     name = "ferry",
-    instructions = "broco가 Notion에 쓴 글을 티스토리·Threads로 나르는 Ferry다. 글은 Ferry가 Notion에서 직접 읽으므로 글 링크만 넘기면 된다. 비밀값은 채팅으로 받지 않는다. 연결은 터미널의 `ferry connect ...`로 한다."
+    instructions = "broco가 Notion에 쓴 글을 티스토리·Threads로 나르는 Ferry다. 글은 Ferry가 Notion에서 직접 읽으므로 글 링크만 넘기면 된다. 비밀값은 채팅으로 받지 않는다. 준비와 연결은 터미널의 `ferry setup`으로 한다. 시작하는 법은 `guide`, 연결 상태는 `status`로 본다."
 )]
 impl ServerHandler for FerryMcp {}
 
