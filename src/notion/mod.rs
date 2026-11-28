@@ -18,6 +18,6 @@ mod users;
 pub use blocks::NotionBlock;
 pub use client::{API_BASE, NOTION_VERSION, Notion, NotionError};
 pub use databases::{DataSource, NewProperty, NotionDatabase};
-pub use pages::{NotionPage, PageProperty, Parent, PropertySchema, PropertyValue};
+pub use pages::{NotionPage, PageProperty, Parent, PropertyKind, PropertySchema, PropertyValue};
 pub use to_ir::{Converted, Unsupported, to_ir};
 pub use users::BotUser;

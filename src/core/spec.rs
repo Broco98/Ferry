@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::{
     config::PostPropertyIds,
-    notion::{NewProperty, PropertySchema},
+    notion::{NewProperty, PropertyKind, PropertySchema},
 };
 
 /// 글 DB의 제목. 새로 만들 때만 쓴다.
@@ -57,14 +57,14 @@ impl SpecProperty {
     }
 
     /// Notion 종류
-    pub fn kind(self) -> &'static str {
+    pub fn kind(self) -> PropertyKind {
         match self {
-            Self::Title => "title",
-            Self::Intro => "rich_text",
-            Self::Category => "select",
-            Self::Tags => "multi_select",
-            Self::Tistory | Self::Threads => "url",
-            Self::CarriedOn => "date",
+            Self::Title => PropertyKind::Title,
+            Self::Intro => PropertyKind::RichText,
+            Self::Category => PropertyKind::Select,
+            Self::Tags => PropertyKind::MultiSelect,
+            Self::Tistory | Self::Threads => PropertyKind::Url,
+            Self::CarriedOn => PropertyKind::Date,
         }
     }
 
@@ -140,7 +140,11 @@ impl fmt::Display for SpecMismatch {
             Self::Missing {
                 property,
                 expected_type,
-            } => write!(f, "'{property}'({}) 속성이 없다", kind_label(expected_type)),
+            } => write!(
+                f,
+                "'{property}'({}) 속성이 없다",
+                PropertyKind::from(expected_type.as_str()).label()
+            ),
             Self::WrongType {
                 property,
                 name,
@@ -149,23 +153,10 @@ impl fmt::Display for SpecMismatch {
             } => write!(
                 f,
                 "'{name}' 속성이 {}이다(규격 '{property}'은 {}여야 한다)",
-                kind_label(found_type),
-                kind_label(expected_type)
+                PropertyKind::from(found_type.as_str()).label(),
+                PropertyKind::from(expected_type.as_str()).label()
             ),
         }
-    }
-}
-
-/// Notion 앱에서 보이는 종류 이름.
-fn kind_label(kind: &str) -> &str {
-    match kind {
-        "title" => "제목",
-        "rich_text" => "텍스트",
-        "select" => "선택",
-        "multi_select" => "다중 선택",
-        "url" => "URL",
-        "date" => "날짜",
-        other => other,
     }
 }
 
@@ -179,7 +170,10 @@ pub(crate) enum Found {
     /// 대응표의 ID가 글 DB에 없다. 지워졌다
     Deleted,
     /// 종류가 다르다
-    WrongType { name: String, found_type: String },
+    WrongType {
+        name: String,
+        found_type: PropertyKind,
+    },
 }
 
 /// 글 DB를 어떻게 볼지.
@@ -266,13 +260,13 @@ pub(crate) fn mismatch(spec: SpecProperty, found: &Found) -> Option<SpecMismatch
         Found::Present(_) => None,
         Found::Absent | Found::Deleted => Some(SpecMismatch::Missing {
             property: spec.name().into(),
-            expected_type: spec.kind().into(),
+            expected_type: spec.kind().as_str().into(),
         }),
         Found::WrongType { name, found_type } => Some(SpecMismatch::WrongType {
             property: spec.name().into(),
             name: name.clone(),
-            expected_type: spec.kind().into(),
-            found_type: found_type.clone(),
+            expected_type: spec.kind().as_str().into(),
+            found_type: found_type.as_str().into(),
         }),
     }
 }
