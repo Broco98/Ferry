@@ -36,7 +36,7 @@ pub struct ThreadsToken {
     pub renewed: bool,
     /// Threads 사용자 ID
     pub user_id: String,
-    #[allow(dead_code, reason = "Threads 게시가 이 토큰으로 올린다")]
+    /// 장기 토큰. Threads에 올릴 때 쓴다
     pub(crate) access_token: String,
 }
 

@@ -1,11 +1,13 @@
-//! 페이지 읽기: `GET /v1/pages/{page_id}`.
+//! 페이지 읽기 `GET /v1/pages/{page_id}`와 속성 쓰기 `PATCH /v1/pages/{page_id}`.
 //!
 //! 페이지의 `properties`는 '속성 이름 → 값' 맵이다. 값마다 속성 ID와 종류가 함께 온다.
 //! Ferry는 속성을 이름이 아니라 ID로 찾으므로, 여기서 이름·ID·종류·값을 한 줄씩 펼쳐 둔다.
+//! 쓸 때도 속성 ID를 키로 쓴다.
 
+use chrono::NaiveDate;
 use reqwest::Method;
-use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde::{Deserialize, de::IgnoredAny};
+use serde_json::{Map, Value, json};
 
 use super::{Notion, NotionError};
 
@@ -77,6 +79,30 @@ impl PageProperty {
         (self.schema.kind == "url")
             .then(|| self.value.as_str())
             .flatten()
+    }
+
+    /// 날짜 속성의 시작 날짜(`2026-11-28` 또는 시각이 붙은 꼴). 비어 있거나 다른 종류면 `None`이다.
+    pub fn date_start(&self) -> Option<&str> {
+        (self.schema.kind == "date")
+            .then(|| self.value.get("start")?.as_str())
+            .flatten()
+    }
+}
+
+/// 페이지 속성에 쓸 값.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PropertyValue {
+    Url(String),
+    /// 날짜만 쓴다. 시각과 시간대는 넣지 않는다
+    Date(NaiveDate),
+}
+
+impl PropertyValue {
+    fn to_json(&self) -> Value {
+        match self {
+            Self::Url(url) => json!({ "url": url }),
+            Self::Date(date) => json!({ "date": { "start": date.format("%Y-%m-%d").to_string() } }),
+        }
     }
 }
 
@@ -153,5 +179,22 @@ impl Notion {
     pub async fn page(&self, page_id: &str) -> Result<NotionPage, NotionError> {
         self.send(self.request(Method::GET, &format!("v1/pages/{page_id}")))
             .await
+    }
+
+    /// `PATCH /v1/pages/{page_id}`: 속성 여럿을 한 요청에 쓴다. 키는 속성 이름이 아니라 ID다
+    /// (받은 그대로 쓰고 다시 인코딩하지 않는다). 보내지 않은 속성은 그대로 남는다.
+    pub async fn set_properties(
+        &self,
+        page_id: &str,
+        values: &[(&str, PropertyValue)],
+    ) -> Result<(), NotionError> {
+        let properties: Map<String, Value> = values
+            .iter()
+            .map(|(id, value)| ((*id).to_owned(), value.to_json()))
+            .collect();
+        let request = self
+            .request(Method::PATCH, &format!("v1/pages/{page_id}"))
+            .json(&json!({ "properties": properties }));
+        self.send::<IgnoredAny>(request).await.map(|_| ())
     }
 }

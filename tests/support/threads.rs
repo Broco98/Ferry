@@ -112,6 +112,51 @@ pub async fn refresh_token(server: &MockServer, status: u16, body: Value) {
         .await;
 }
 
+/// fixture의 가짜 컨테이너 ID, 게시한 글의 미디어 ID, 그 글의 permalink.
+pub const CONTAINER_ID: &str = "3000000000000001";
+pub const MEDIA_ID: &str = "4000000000000001";
+pub const PERMALINK: &str = "https://www.threads.com/@example_user/post/AbCdEf12345";
+
+/// `POST /v1.0/{user-id}/threads`: 게시할 컨테이너 만들기.
+pub async fn create_container(server: &MockServer, status: u16, body: Value) {
+    Mock::given(method("POST"))
+        .and(path(format!("/v1.0/{USER_ID}/threads")))
+        .respond_with(ResponseTemplate::new(status).set_body_json(body))
+        .mount(server)
+        .await;
+}
+
+/// `POST /v1.0/{user-id}/threads_publish`: 컨테이너 게시.
+pub async fn publish(server: &MockServer, status: u16, body: Value) {
+    Mock::given(method("POST"))
+        .and(path(format!("/v1.0/{USER_ID}/threads_publish")))
+        .respond_with(ResponseTemplate::new(status).set_body_json(body))
+        .mount(server)
+        .await;
+}
+
+/// `GET /v1.0/{media-id}`: 게시한 글 읽기(permalink).
+pub async fn media(server: &MockServer, media_id: &str, status: u16, body: Value) {
+    Mock::given(method("GET"))
+        .and(path(format!("/v1.0/{media_id}")))
+        .respond_with(ResponseTemplate::new(status).set_body_json(body))
+        .mount(server)
+        .await;
+}
+
+/// 컨테이너 만들기, 게시, permalink 읽기가 모두 fixture대로 되는 Threads.
+pub async fn accepts_posts(server: &MockServer) {
+    create_container(server, 200, fixture("threads/container.json")).await;
+    publish(server, 200, fixture("threads/published.json")).await;
+    media(
+        server,
+        MEDIA_ID,
+        200,
+        fixture("threads/media_permalink.json"),
+    )
+    .await;
+}
+
 /// broco가 동의한 뒤 브라우저 주소창에 뜨는 주소. Threads는 끝에 `#_`를 붙인다.
 pub fn returned_url(code: &str, state: &str) -> String {
     format!("{REDIRECT_URI}?code={code}&state={state}#_")
