@@ -1,0 +1,79 @@
+//! 본체. 도구(`preview` 등)와 연결 로직(`connect_*`)을 갖는다.
+//! 도구 하나, 연결 하나마다 파일 하나에 `impl Ferry`를 두고 아래에 `mod` 한 줄로 등록한다.
+//!
+//! 바깥과 닿는 것은 모두 [`Outside`]로 밖에서 받는다. 테스트는 이것을 가짜로 바꾼다.
+
+mod error;
+mod problem;
+
+// 도구
+mod preview;
+
+// 연결
+mod connect_notion;
+
+use std::{sync::Arc, time::Duration};
+
+use url::Url;
+
+pub use connect_notion::NotionConnection;
+pub use error::Error;
+pub use preview::Preview;
+pub use problem::Problem;
+
+use crate::{
+    clock::{Clock, SystemClock},
+    config::{ConfigError, ConfigFile, ConfigStore},
+    notion::{self, Notion},
+    secrets::{Keychain, SecretKey, SecretStore},
+};
+
+/// 본체가 밖에서 받는 것.
+pub struct Outside {
+    /// Notion API 기본 주소(`/`로 끝난다)
+    pub notion: Url,
+    pub secrets: Arc<dyn SecretStore>,
+    pub config: Arc<dyn ConfigStore>,
+    pub clock: Arc<dyn Clock>,
+}
+
+impl Outside {
+    /// 이 Mac의 실제 바깥: 실제 서비스 주소, 로그인 키체인, 기본 위치의 설정 파일, 시스템 시계.
+    pub fn on_this_mac() -> Result<Self, ConfigError> {
+        Ok(Self {
+            notion: Url::parse(notion::API_BASE).expect("Notion API 주소"),
+            secrets: Arc::new(Keychain),
+            config: Arc::new(ConfigFile::default_location()?),
+            clock: Arc::new(SystemClock),
+        })
+    }
+}
+
+pub struct Ferry {
+    out: Outside,
+    http: reqwest::Client,
+}
+
+impl Ferry {
+    pub fn new(out: Outside) -> Self {
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(30))
+            .connect_timeout(Duration::from_secs(5))
+            .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .expect("HTTP 클라이언트");
+        Self { out, http }
+    }
+
+    fn notion_with(&self, token: &str) -> Notion {
+        Notion::new(self.http.clone(), self.out.notion.clone(), token)
+    }
+
+    /// 키체인에 넣어 둔 연동 토큰으로 Notion에 닿는다.
+    fn notion(&self) -> Result<Notion, Error> {
+        match self.out.secrets.get(SecretKey::NotionToken)? {
+            Some(token) => Ok(self.notion_with(&token)),
+            None => Err(Error::NotionNotConnected),
+        }
+    }
+}

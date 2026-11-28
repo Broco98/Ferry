@@ -1,0 +1,50 @@
+//! CLI 껍데기. 본체를 부르기만 한다.
+//!
+//! 하위 명령 하나를 더하려면 파일 하나(`connect_notion.rs`처럼)를 만들고,
+//! 아래 enum에 변형 하나, [`run`]의 match에 한 줄을 더한다.
+
+mod connect_notion;
+
+use std::sync::Arc;
+
+use clap::{Parser, Subcommand};
+
+use crate::{Ferry, Outside, mcp};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "ferry",
+    version,
+    about = "Notion 글을 티스토리·Threads로 나른다"
+)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// MCP 서버(stdio)로 돈다. 하위 명령 없이 실행해도 같다
+    Serve,
+    /// 이 컴퓨터를 Notion이나 도착지에 연결한다. 비밀값은 터미널에서만 넣는다
+    Connect {
+        #[command(subcommand)]
+        target: ConnectTarget,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ConnectTarget {
+    /// Notion 연동 토큰을 확인하고 이 Mac의 키체인에 넣는다
+    Notion,
+}
+
+pub async fn run(cli: Cli) -> anyhow::Result<()> {
+    let ferry = Ferry::new(Outside::on_this_mac()?);
+    match cli.command.unwrap_or(Command::Serve) {
+        Command::Serve => mcp::serve(Arc::new(ferry)).await,
+        Command::Connect { target } => match target {
+            ConnectTarget::Notion => connect_notion::run(&ferry).await,
+        },
+    }
+}
