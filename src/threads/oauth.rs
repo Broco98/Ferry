@@ -150,4 +150,17 @@ impl Threads {
         ]);
         self.send(request).await
     }
+
+    /// `GET /refresh_access_token`: 장기 토큰 갱신. 받은 지 24시간이 지났고 아직 만료 전이어야 한다.
+    /// 갱신한 때부터 다시 60일이 유효하다.
+    pub async fn refresh_token(
+        &self,
+        long_lived_token: &str,
+    ) -> Result<LongLivedToken, ThreadsError> {
+        let request = self.request(Method::GET, "refresh_access_token").query(&[
+            ("grant_type", "th_refresh_token"),
+            ("access_token", long_lived_token),
+        ]);
+        self.send(request).await
+    }
 }

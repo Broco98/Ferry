@@ -23,6 +23,7 @@ pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use threads_token::ThreadsToken;
 
 use crate::{
     browser::{Browser, SystemBrowser},

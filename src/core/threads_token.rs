@@ -1,10 +1,18 @@
 //! Threads 장기 토큰: 키체인에 넣는 모양과 갱신 규칙.
+//!
+//! 갱신 판단은 [`Ferry::threads_token`] 한 곳에만 둔다. Threads에 닿는 도구(나르기, 상태)는
+//! 모두 이것을 불러 토큰을 얻는다.
 
-use chrono::{DateTime, Utc};
+use std::fmt;
+
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{Error, Ferry};
 use crate::secrets::SecretKey;
+
+/// 발급(또는 마지막 갱신) 뒤 이만큼 지나야 갱신할 수 있다.
+const RENEW_AFTER: TimeDelta = TimeDelta::hours(24);
 
 /// 키체인의 [`SecretKey::Threads`] 항목 하나에 JSON으로 묶어 넣는 값.
 #[derive(Serialize, Deserialize)]
@@ -20,7 +28,79 @@ pub(super) struct ThreadsKeys {
     pub expires_at: DateTime<Utc>,
 }
 
+/// 살아 있는 Threads 토큰.
+pub struct ThreadsToken {
+    /// 만료 시각. 그 전에 Ferry가 돌면 알아서 갱신한다.
+    pub expires_at: DateTime<Utc>,
+    /// 이번에 갱신했는지
+    pub renewed: bool,
+    /// Threads 사용자 ID
+    pub user_id: String,
+    #[allow(dead_code, reason = "Threads 게시가 이 토큰으로 올린다")]
+    pub(crate) access_token: String,
+}
+
+/// 토큰이 찍히지 않게 손으로 쓴다.
+impl fmt::Debug for ThreadsToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ThreadsToken")
+            .field("expires_at", &self.expires_at)
+            .field("renewed", &self.renewed)
+            .field("user_id", &self.user_id)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Ferry {
+    /// 키체인의 Threads 토큰을 확인하고, 발급(또는 마지막 갱신) 뒤 24시간이 지났으면 갱신한다.
+    ///
+    /// - 24시간이 안 됐으면 그대로 돌려준다.
+    /// - 24시간이 지났고 만료 전이면 갱신하고, 갱신한 시각을 새 발급 시각으로 키체인에 넣는다.
+    /// - 만료됐으면 [`Error::ThreadsTokenExpired`]로 만료 시각과 다시 연결하라는 안내를 돌려준다.
+    /// - 연결하지 않았으면 [`Error::ThreadsNotConnected`]다.
+    pub async fn threads_token(&self) -> Result<ThreadsToken, Error> {
+        let mut keys = self.threads_keys()?.ok_or(Error::ThreadsNotConnected)?;
+        let now = self.out.clock.now();
+        if now >= keys.expires_at {
+            return Err(Error::ThreadsTokenExpired {
+                expired_at: keys.expires_at,
+            });
+        }
+        let renewed = now - keys.issued_at >= RENEW_AFTER;
+        if renewed {
+            let fresh = self
+                .threads()
+                .refresh_token(&keys.access_token)
+                .await
+                .map_err(|e| {
+                    if e.is_invalid_token() {
+                        Error::ThreadsTokenRejected
+                    } else {
+                        e.into()
+                    }
+                })?;
+            keys.access_token = fresh.access_token;
+            keys.issued_at = now;
+            keys.expires_at = now + TimeDelta::seconds(fresh.expires_in);
+            self.keep_threads_keys(&keys)?;
+        }
+        Ok(ThreadsToken {
+            expires_at: keys.expires_at,
+            renewed,
+            user_id: keys.user_id,
+            access_token: keys.access_token,
+        })
+    }
+
+    fn threads_keys(&self) -> Result<Option<ThreadsKeys>, Error> {
+        match self.out.secrets.get(SecretKey::Threads)? {
+            Some(json) => serde_json::from_str(&json)
+                .map(Some)
+                .map_err(|_| Error::ThreadsKeysUnreadable),
+            None => Ok(None),
+        }
+    }
+
     pub(super) fn keep_threads_keys(&self, keys: &ThreadsKeys) -> Result<(), Error> {
         let json = serde_json::to_string(keys).expect("Threads 값을 JSON으로");
         self.out.secrets.set(SecretKey::Threads, &json)?;
