@@ -1,9 +1,10 @@
 //! Notion 블록 → IR.
 
 use serde::Deserialize;
+use serde_json::Value;
 
 use super::NotionBlock;
-use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListItem, ListKind, Marks, Table};
+use crate::ir::{Block, Code, HeadingLevel, Image, Inline, List, ListItem, ListKind, Marks, Table};
 
 /// 바꾼 결과. 바꾸지 못한 블록은 버리지 않고 `unsupported`에 모은다.
 #[derive(Debug, Default)]
@@ -61,6 +62,10 @@ impl Converter {
                 "code" => out.push(Block::Code(code(block))),
                 "divider" => out.push(Block::Divider),
                 "table" => out.push(Block::Table(table(block))),
+                "image" => match image(block) {
+                    Some(image) => out.push(Block::Image(image)),
+                    None => self.unsupported(block),
+                },
                 _ => self.unsupported(block),
             }
         }
@@ -151,6 +156,29 @@ fn same_list(a: ListKind, b: ListKind) -> bool {
         (ListKind::Bulleted, ListKind::Bulleted)
             | (ListKind::Numbered { .. }, ListKind::Numbered { .. })
     )
+}
+
+/// 그림은 파일 객체다. Notion에 올린 그림(`file`)의 주소는 1시간 뒤 만료되고,
+/// 바깥 주소 그림(`external`)은 넣은 주소 그대로다. 주소가 없으면 `None`이다.
+fn image(block: &NotionBlock) -> Option<Image> {
+    let url = file_url(&block.body)?;
+    let body: CaptionBody = serde_json::from_value(block.body.clone()).unwrap_or_default();
+    Some(Image {
+        url: url.to_owned(),
+        caption: body.caption.into_iter().map(inline).collect(),
+    })
+}
+
+/// 파일 객체(`{"type": "file", "file": {"url": …}}` 또는 `external`)의 주소.
+fn file_url(body: &Value) -> Option<&str> {
+    let kind = body.get("type")?.as_str()?;
+    body.get(kind)?.get("url")?.as_str()
+}
+
+#[derive(Deserialize, Default)]
+struct CaptionBody {
+    #[serde(default)]
+    caption: Vec<RichText>,
 }
 
 #[derive(Deserialize, Default)]

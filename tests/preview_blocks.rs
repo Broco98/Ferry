@@ -164,3 +164,24 @@ async fn preview_turns_a_table_into_a_tistory_table_with_its_headers() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_shows_images_with_captions_at_their_notion_address() {
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_images")]).await;
+
+    // 미리보기는 그림을 올리지 않으므로 Notion 그림 주소를 그대로 쓴다.
+    assert_eq!(
+        preview.tistory_html,
+        [
+            concat!(
+                r#"<figure><img src="https://files.example.com/secure/00000000-0000-4000-8000-00000000000a/"#,
+                r#"f1000000-0000-4000-8000-000000000001/ownership.png"#,
+                r#"?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Expires=3600&amp;X-Amz-Signature=fake">"#,
+                r#"<figcaption>소유권 <em>그림</em></figcaption></figure>"#,
+            ),
+            r#"<figure><img src="https://cdn.example.com/photos/rust.jpg"></figure>"#,
+        ]
+        .join("\n")
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}

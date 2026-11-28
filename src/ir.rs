@@ -14,6 +14,14 @@ pub enum Block {
     Code(Code),
     Divider,
     Table(Table),
+    Image(Image),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Image {
+    /// 글쓰기 쪽의 그림 주소. 만료되는 주소일 수 있다.
+    pub url: String,
+    pub caption: Vec<Inline>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -2,7 +2,7 @@
 //! 블로그의 `content.css`가 에디터로 쓴 글과 같게 보여 준다.
 
 use super::Renderer;
-use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListKind, Table};
+use crate::ir::{Block, Code, HeadingLevel, Image, Inline, List, ListKind, Table};
 
 pub struct TistoryRenderer;
 
@@ -22,6 +22,7 @@ impl Renderer for TistoryRenderer {
                 Block::Quote(lines) => quote("style2", lines),
                 Block::Code(c) => code(c),
                 Block::Table(t) => table(t),
+                Block::Image(i) => image(i),
                 Block::Divider => {
                     r#"<hr contenteditable="false" data-ke-type="horizontalRule" data-ke-style="style1">"#
                         .to_owned()
@@ -73,6 +74,19 @@ fn code_language(notion: Option<&str>) -> &str {
         }
         _ => "plaintext",
     }
+}
+
+/// 그림과 캡션. 미리보기에서는 글쓰기 쪽 그림 주소를 그대로 쓴다.
+fn image(i: &Image) -> String {
+    let caption = if i.caption.iter().all(|c| c.text.is_empty()) {
+        String::new()
+    } else {
+        format!("<figcaption>{}</figcaption>", inlines_html(&i.caption))
+    };
+    format!(
+        r#"<figure><img src="{}">{caption}</figure>"#,
+        escape_attr(&i.url)
+    )
 }
 
 /// 첫 행 머리글은 `thead`의 `th`로, 첫 열 머리글은 행마다 첫 칸의 `th`로 둔다.
