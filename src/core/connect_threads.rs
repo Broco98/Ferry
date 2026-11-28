@@ -62,6 +62,11 @@ pub struct ThreadsConnection {
 }
 
 impl Ferry {
+    /// 앞서 연결할 때 쓴 redirect 주소(설정 파일). 다시 연결할 때 그대로 쓰라고 보여 준다.
+    pub fn saved_threads_redirect_uri(&self) -> Result<Option<String>, Error> {
+        Ok(self.out.config.load()?.threads_redirect_uri)
+    }
+
     /// 인증 주소를 브라우저로 연다. 아직 Threads에는 아무것도 묻지 않는다.
     pub fn ask_threads_consent(&self, app: ThreadsApp) -> Result<ThreadsConsent, Error> {
         let (app_id, app_secret, redirect_uri) = (

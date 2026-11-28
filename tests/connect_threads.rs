@@ -191,12 +191,16 @@ async fn connect_threads_puts_app_id_secret_token_issue_time_and_user_id_in_the_
     let issued_at = DateTime::parse_from_rfc3339(kept["issued_at"].as_str().unwrap()).unwrap();
     assert_eq!(issued_at, now);
 
-    // redirect 주소는 비밀값이 아니므로 설정 파일에 둔다.
+    // redirect 주소는 비밀값이 아니므로 설정 파일에 둔다. 다시 연결할 때 그대로 쓰라고 보여 준다.
     assert_eq!(
         h.config.value().threads_redirect_uri.as_deref(),
         Some(threads::REDIRECT_URI)
     );
     assert!(!kept.to_string().contains(threads::REDIRECT_URI), "{kept}");
+    assert_eq!(
+        h.ferry().saved_threads_redirect_uri().unwrap().as_deref(),
+        Some(threads::REDIRECT_URI)
+    );
 }
 
 #[tokio::test]
