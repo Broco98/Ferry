@@ -7,6 +7,8 @@
 //! - 지워졌거나 종류가 바뀐 속성은 고치지 않고 알리기만 한다.
 //!
 //! 글 DB ID와 속성 ID 대응표는 설정 파일에 둔다.
+//!
+//! 도구가 돌 때이므로 Threads 토큰 갱신 규칙도 돈다. 준비는 Threads가 필요 없으니 갱신하지 못해도 막지 않는다.
 
 use rmcp::schemars;
 use serde::Serialize;
@@ -33,6 +35,7 @@ pub struct Prepared {
 
 impl Ferry {
     pub async fn prepare(&self) -> Result<Prepared, Error> {
+        self.renew_threads_token_if_due().await;
         let notion = self.notion()?;
         let mut config = self.out.config.load()?;
         let ferry_page_id = config.ferry_page_id.clone().ok_or(Error::FerryPageNotSet)?;

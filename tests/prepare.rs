@@ -3,9 +3,10 @@
 
 mod support;
 
+use chrono::TimeDelta;
 use ferry::core::{Prepared, SpecMismatch};
 use serde_json::{Value, json};
-use support::{Harness, fixture, notion};
+use support::{Harness, fixture, notion, threads};
 
 /// 글 DB와 규격 일곱 속성. 준비 결과에 이 이름으로 나온다.
 const EVERYTHING: [&str; 8] = [
@@ -387,4 +388,26 @@ async fn prepare_takes_up_a_deleted_property_that_broco_made_again_with_the_spec
     assert!(h.notion_writes().await.is_empty());
     let ids = h.config.value().post_property_ids.unwrap();
     assert_eq!(ids.carried_on.as_deref(), Some("Nd%3Aw"));
+}
+
+#[tokio::test]
+async fn prepare_renews_the_threads_token_after_24_hours_and_is_not_stopped_when_renewal_fails() {
+    for (status, body, renewed) in threads::renewal_cases() {
+        let h = connected_with_a_posts_db_not_in_the_config(fixture("notion/data_source.json")).await;
+        threads::connect(&h).await;
+        threads::refresh_token(&h.threads.server, status, body).await;
+        h.clock.advance(TimeDelta::hours(25));
+
+        let prepared = h.ferry().prepare().await.unwrap();
+
+        // 도구가 돌 때 갱신 규칙은 돈다. 준비는 Threads가 필요 없으니 갱신에 실패해도 막지 않는다.
+        assert_eq!(prepared.kept, names(&EVERYTHING));
+        assert_eq!(threads::refreshes(&h).await.len(), 1);
+        let expected = if renewed {
+            threads::REFRESHED_TOKEN
+        } else {
+            threads::LONG_LIVED_TOKEN
+        };
+        assert_eq!(threads::kept_access_token(&h), expected);
+    }
 }

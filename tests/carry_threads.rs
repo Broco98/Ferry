@@ -178,6 +178,30 @@ async fn carry_skips_threads_without_checking_the_intro_or_the_token_once_it_has
     assert!(h.notion_writes().await.is_empty());
 }
 
+#[tokio::test]
+async fn carry_of_a_post_already_carried_to_threads_still_renews_the_token_and_is_not_stopped_when_renewal_fails()
+ {
+    for (status, body, renewed) in threads::renewal_cases() {
+        let h = ready_with(post_carried_everywhere()).await;
+        threads::refresh_token(&h.threads.server, status, body).await;
+        h.clock.advance(TimeDelta::hours(25));
+
+        let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+        // Threads 검사는 하지 않지만 도구가 돌 때 갱신 규칙은 돈다. 갱신에 실패해도 나르기를 막지 않는다.
+        assert!(carried.problems.is_empty(), "{:?}", carried.problems);
+        assert!(matches!(carried.threads, Some(Outcome::Skipped { .. })));
+        assert_eq!(threads::refreshes(&h).await.len(), 1);
+        let expected = if renewed {
+            threads::REFRESHED_TOKEN
+        } else {
+            threads::LONG_LIVED_TOKEN
+        };
+        assert_eq!(threads::kept_access_token(&h), expected);
+        assert!(threads_posts(&h).await.is_empty());
+    }
+}
+
 /// 가짜 Threads가 받은 게시 요청(컨테이너 만들기, 게시).
 async fn threads_posts(h: &Harness) -> Vec<wiremock::Request> {
     let mut posts = threads_requests_to(h, "POST", &container_path()).await;

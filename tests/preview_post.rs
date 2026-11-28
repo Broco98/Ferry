@@ -3,9 +3,10 @@
 
 mod support;
 
+use chrono::TimeDelta;
 use ferry::core::{Problem, SpecMismatch, ThreadsPreview};
 use serde_json::{Map, Value, json};
-use support::{Harness, fixture, notion, tistory, tistory::FakeTistory};
+use support::{Harness, fixture, notion, threads, tistory, tistory::FakeTistory};
 
 /// 티스토리에 나르기 전, Threads 본문에 붙을 링크 자리.
 const LINK_PLACEHOLDER: &str = "{티스토리 나른 글 주소}";
@@ -342,4 +343,40 @@ async fn preview_does_not_check_destinations_already_carried_but_still_shows_the
     assert!(!preview.tistory_html.is_empty());
     assert!(h.tistory.requests().await.is_empty());
     assert!(h.threads.requests().await.is_empty());
+}
+
+#[tokio::test]
+async fn preview_renews_the_threads_token_after_24_hours_and_is_not_stopped_when_renewal_fails() {
+    for (status, body, renewed) in threads::renewal_cases() {
+        let h = Harness::ready_to_carry().await;
+        // Threads에 이미 나른 글이라 Threads 검사는 하지 않는다.
+        notion::page(
+            &h.notion,
+            notion::POST_ID,
+            post_with(|p| {
+                p["Threads"] = json!({"id": "Th%7Dr", "type": "url", "url": "https://www.threads.com/@example_user/post/AbCdEf12345"});
+            }),
+        )
+        .await;
+        notion::children(
+            &h.notion,
+            notion::POST_ID,
+            fixture("notion/children_paragraph.json"),
+        )
+        .await;
+        threads::refresh_token(&h.threads.server, status, body).await;
+        h.clock.advance(TimeDelta::hours(25));
+
+        let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+        // 도구가 돌 때 갱신 규칙은 돈다. 갱신에 실패해도 미리보기를 막지 않는다.
+        assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+        assert_eq!(threads::refreshes(&h).await.len(), 1);
+        let expected = if renewed {
+            threads::REFRESHED_TOKEN
+        } else {
+            threads::LONG_LIVED_TOKEN
+        };
+        assert_eq!(threads::kept_access_token(&h), expected);
+    }
 }

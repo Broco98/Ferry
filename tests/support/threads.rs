@@ -136,6 +136,35 @@ pub async fn accepts_posts(server: &MockServer) {
     .await;
 }
 
+/// 가짜 Threads가 받은 토큰 갱신 요청.
+pub async fn refreshes(h: &Harness) -> Vec<wiremock::Request> {
+    h.threads
+        .requests()
+        .await
+        .into_iter()
+        .filter(|r| r.url.path() == "/refresh_access_token")
+        .collect()
+}
+
+/// 키체인에 들어 있는 Threads 장기 토큰.
+pub fn kept_access_token(h: &Harness) -> String {
+    let kept: Value = serde_json::from_str(
+        &h.secrets
+            .value(ferry::secrets::SecretKey::Threads)
+            .expect("키체인의 Threads 값"),
+    )
+    .unwrap();
+    kept["access_token"].as_str().unwrap().to_owned()
+}
+
+/// 토큰 갱신이 되는 경우와 Threads가 답하지 않아 실패하는 경우: (갱신 응답 상태, 본문, 갱신되는지).
+pub fn renewal_cases() -> [(u16, Value, bool); 2] {
+    [
+        (200, fixture("threads/refreshed_token.json"), true),
+        (500, fixture("threads/error_unavailable.json"), false),
+    ]
+}
+
 /// broco가 동의한 뒤 브라우저 주소창에 뜨는 주소. Threads는 끝에 `#_`를 붙인다.
 pub fn returned_url(code: &str, state: &str) -> String {
     format!("{REDIRECT_URI}?code={code}&state={state}#_")

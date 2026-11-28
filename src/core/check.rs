@@ -9,6 +9,8 @@
 //! 2. Threads: 소개 문구, 연결과 토큰([`Ferry::check_threads`])
 //! 3. 티스토리: 본문, 연결과 세션, 카테고리([`Ferry::check_tistory`])
 //!
+//! Threads에 이미 나른 글이어도 Threads 토큰 갱신 규칙은 돈다. 갱신하지 못해도 막지 않는다.
+//!
 //! `carry`와 `preview`가 이 검사를 같이 쓴다. 다른 것은 하나뿐이다: 티스토리 세션이 끊겼으면 `carry`만 Ferry 전용
 //! Chrome 창을 띄운다. 어느 쪽도 이 검사에서 아무것도 올리지 않는다(읽기 요청과 그림 내려받기만 한다).
 //!
@@ -74,7 +76,10 @@ impl Ferry {
         let mut problems = post.problems.clone();
 
         let threads = match &post.threads_url {
-            Some(url) => Destination::AlreadyCarried(url.clone()),
+            Some(url) => {
+                self.renew_threads_token_if_due().await;
+                Destination::AlreadyCarried(url.clone())
+            }
             None => {
                 problems.extend(post.intro_problem.clone());
                 Destination::Pending(match self.check_threads().await? {
