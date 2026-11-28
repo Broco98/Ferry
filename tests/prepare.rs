@@ -393,7 +393,8 @@ async fn prepare_takes_up_a_deleted_property_that_broco_made_again_with_the_spec
 #[tokio::test]
 async fn prepare_renews_the_threads_token_after_24_hours_and_is_not_stopped_when_renewal_fails() {
     for (status, body, renewed) in threads::renewal_cases() {
-        let h = connected_with_a_posts_db_not_in_the_config(fixture("notion/data_source.json")).await;
+        let h =
+            connected_with_a_posts_db_not_in_the_config(fixture("notion/data_source.json")).await;
         threads::connect(&h).await;
         threads::refresh_token(&h.threads.server, status, body).await;
         h.clock.advance(TimeDelta::hours(25));

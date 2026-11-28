@@ -68,7 +68,11 @@ impl Post {
 
 impl Ferry {
     /// 글 본문(블록 트리)을 읽어 IR로 바꾼다. 지원하지 않는 블록은 빠짐없이 모아 둔다.
-    pub(super) async fn read_body(&self, notion: &Notion, page_id: &str) -> Result<Converted, Error> {
+    pub(super) async fn read_body(
+        &self,
+        notion: &Notion,
+        page_id: &str,
+    ) -> Result<Converted, Error> {
         let blocks = notion.block_tree(page_id).await.map_err(|e| match e {
             NotionError::NotFound => Error::PostNotFound,
             e => e.into(),

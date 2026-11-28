@@ -112,7 +112,10 @@ impl Ferry {
             Plan::Skip(url) => Outcome::Skipped { url },
             // 내려받은 그림의 실제 형식에서 걸리면 아무 도착지에도 올리지 않은 것이므로 검사에서 걸린 것으로 돌려준다.
             Plan::Carry((target, body)) => {
-                match self.carry_to_tistory(&notion, &mut post, target, body).await {
+                match self
+                    .carry_to_tistory(&notion, &mut post, target, body)
+                    .await
+                {
                     Ok(outcome) => outcome,
                     Err(problems) => return Ok(Carried::stopped(problems, false)),
                 }

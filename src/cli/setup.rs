@@ -18,7 +18,9 @@ pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
     if !io::stdin().is_terminal() {
         bail!("`ferry setup`은 터미널에서 실행한다. 비밀값은 터미널에서만 받는다.");
     }
-    println!("이 컴퓨터에서 Ferry를 쓸 수 있게 연결과 준비를 한다. 단계마다 끝났는지 확인하고 넘어가며, 이미 끝난 단계는 건너뛴다.");
+    println!(
+        "이 컴퓨터에서 Ferry를 쓸 수 있게 연결과 준비를 한다. 단계마다 끝났는지 확인하고 넘어가며, 이미 끝난 단계는 건너뛴다."
+    );
 
     let mut tried: Option<Step> = None;
     loop {

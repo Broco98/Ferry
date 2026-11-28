@@ -41,11 +41,7 @@ impl Ferry {
     /// 본문에서 걸린 것을 모두 모은다. 첫 번째에서 멈추지 않는다: 지원하지 않는 블록, 그다음 그림 차례대로.
     /// 주소에 확장자가 없는 그림은 내려받아 실제 형식으로 보고, 내려받지 못하면 형식을 알 수 없다고 알린다.
     pub(super) async fn check_body(&self, body: Converted) -> (Body, Vec<Problem>) {
-        let mut problems: Vec<Problem> = body
-            .unsupported
-            .into_iter()
-            .map(Problem::from)
-            .collect();
+        let mut problems: Vec<Problem> = body.unsupported.into_iter().map(Problem::from).collect();
         let mut downloaded = Vec::new();
         for image in images(&body.blocks) {
             let file_name = file_name(&image.url);
@@ -57,8 +53,11 @@ impl Ferry {
                 }
                 None => match self.download(&image.url).await {
                     Ok(file) => {
-                        match downloaded_image_format(image, &file.bytes, file.content_type.as_deref())
-                        {
+                        match downloaded_image_format(
+                            image,
+                            &file.bytes,
+                            file.content_type.as_deref(),
+                        ) {
                             Ok(_) => Some(file),
                             Err(problem) => {
                                 problems.push(problem);

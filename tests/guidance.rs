@@ -100,12 +100,18 @@ async fn carry_without_threads_or_tistory_or_with_an_expired_token_guides_to_fer
         connection_message(&not_connected.problems, true),
         "Threads를 연결",
     );
-    assert_guides_to_setup(connection_message(&not_connected.problems, false), "티스토리");
+    assert_guides_to_setup(
+        connection_message(&not_connected.problems, false),
+        "티스토리",
+    );
 
     threads::connect(&h).await;
     h.clock.advance(TimeDelta::days(61));
     let expired = h.ferry().carry(notion::POST_LINK).await.unwrap();
-    assert_guides_to_setup(connection_message(&expired.problems, true), "Threads를 연결");
+    assert_guides_to_setup(
+        connection_message(&expired.problems, true),
+        "Threads를 연결",
+    );
 
     // 어디에도 올리지 않았다.
     assert!(h.notion_writes().await.is_empty());
