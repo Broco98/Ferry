@@ -13,5 +13,6 @@ pub mod mcp;
 pub mod notion;
 pub mod render;
 pub mod secrets;
+pub mod tistory;
 
 pub use crate::core::{Ferry, Outside};

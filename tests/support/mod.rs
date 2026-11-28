@@ -11,6 +11,7 @@
 #![allow(dead_code)]
 
 pub mod notion;
+pub mod tistory;
 
 use std::{
     collections::HashMap,
@@ -34,6 +35,7 @@ pub const NOTION_TOKEN: &str = "test-notion-token";
 /// 바깥을 모두 가짜로 바꾼 본체 하나와, 그 가짜들.
 pub struct Harness {
     pub notion: MockServer,
+    pub tistory: tistory::FakeTistory,
     pub secrets: Arc<MemorySecrets>,
     pub config: Arc<MemoryConfig>,
     pub clock: Arc<FixedClock>,
@@ -44,6 +46,7 @@ impl Harness {
     pub async fn new() -> Self {
         Self {
             notion: MockServer::start().await,
+            tistory: tistory::FakeTistory::start().await,
             secrets: Arc::new(MemorySecrets::default()),
             config: Arc::new(MemoryConfig::default()),
             clock: Arc::new(FixedClock::at("2026-11-28T10:00:00+09:00")),
@@ -60,6 +63,7 @@ impl Harness {
     pub fn ferry(&self) -> Ferry {
         Ferry::new(Outside {
             notion: base_url(&self.notion),
+            tistory: self.tistory.outside(),
             secrets: self.secrets.clone(),
             config: self.config.clone(),
             clock: self.clock.clone(),

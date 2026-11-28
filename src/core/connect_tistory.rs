@@ -1,0 +1,38 @@
+//! 티스토리 연결: Ferry 전용 Chrome 창에서 broco가 카카오로 로그인하면 티스토리 세션 쿠키를 키체인에 넣고,
+//! 내 블로그 목록에서 나를 블로그 하나를 고르게 해 그 이름을 설정 파일에 둔다.
+//!
+//! - 카카오 비밀번호는 Ferry를 거치지 않는다. broco가 창에 직접 넣는다.
+//! - 세션을 사람 없이 다시 받는 기능은 없다(ADR 0012). 세션이 끊기면 broco가 창에서 다시 로그인한다.
+//! - `ferry connect tistory`는 로그인을 기다린다([`Ferry::connect_tistory`]).
+//!   나르기는 창만 띄우고 바로 돌아간다([`Ferry::open_tistory_login`]).
+
+use super::{Error, Ferry};
+use crate::{
+    secrets::SecretKey,
+    tistory::{Blog, Tistory},
+};
+
+impl Ferry {
+    /// Ferry 전용 Chrome 창을 띄우고 broco가 로그인을 마칠 때까지 기다린다.
+    /// 세션 쿠키를 키체인에 넣고, 로그인한 계정의 블로그 목록을 돌려준다.
+    /// 목록에서 고른 블로그는 [`Ferry::choose_tistory_blog`]로 설정 파일에 둔다.
+    pub async fn connect_tistory(&self) -> Result<Vec<Blog>, Error> {
+        let login = self.out.tistory.login_window.open().await?;
+        let session = login.await?;
+        self.out.secrets.set(SecretKey::TistorySession, &session)?;
+        let blogs = self.tistory_with(&session).my_blogs().await?;
+        if blogs.is_empty() {
+            return Err(Error::NoTistoryBlog);
+        }
+        Ok(blogs)
+    }
+
+    /// 세션 쿠키 값으로 티스토리에 닿는다.
+    pub(super) fn tistory_with(&self, session: &str) -> Tistory {
+        Tistory::new(
+            self.tistory_http.clone(),
+            self.out.tistory.hosts.clone(),
+            session,
+        )
+    }
+}

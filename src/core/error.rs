@@ -1,7 +1,11 @@
 //! 도구가 실패로 돌려주는 것. 문구는 그대로 broco에게 보이므로 할 일을 함께 적는다.
 
 use crate::{
-    config::ConfigError, notion::NotionError, notion::link::LinkError, secrets::SecretError,
+    config::ConfigError,
+    notion::NotionError,
+    notion::link::LinkError,
+    secrets::SecretError,
+    tistory::{LoginError, TistoryError},
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -24,10 +28,18 @@ pub enum Error {
         "Notion이 이 연동 토큰을 받지 않았다. 토큰이 맞지 않다. Notion 연동 설정에서 내부 연동 토큰을 다시 복사하라."
     )]
     InvalidNotionToken,
+    #[error("{0} 터미널에서 `ferry connect tistory`를 다시 실행하라.")]
+    TistoryLogin(#[from] LoginError),
+    #[error(
+        "로그인한 카카오 계정에 티스토리 블로그가 없다. 티스토리에서 블로그를 만든 뒤 `ferry connect tistory`를 다시 실행하라."
+    )]
+    NoTistoryBlog,
     #[error(transparent)]
     Link(#[from] LinkError),
     #[error("{0}")]
     Notion(NotionError),
+    #[error("{0}")]
+    Tistory(#[from] TistoryError),
     #[error(transparent)]
     Secrets(#[from] SecretError),
     #[error(transparent)]

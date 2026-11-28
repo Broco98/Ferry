@@ -11,6 +11,7 @@ mod preview;
 
 // 연결
 mod connect_notion;
+mod connect_tistory;
 
 use std::{sync::Arc, time::Duration};
 
@@ -26,12 +27,14 @@ use crate::{
     config::{ConfigError, ConfigFile, ConfigStore},
     notion::{self, Notion},
     secrets::{Keychain, SecretKey, SecretStore},
+    tistory::{self, TistoryOutside},
 };
 
 /// 본체가 밖에서 받는 것.
 pub struct Outside {
     /// Notion API 기본 주소(`/`로 끝난다)
     pub notion: Url,
+    pub tistory: TistoryOutside,
     pub secrets: Arc<dyn SecretStore>,
     pub config: Arc<dyn ConfigStore>,
     pub clock: Arc<dyn Clock>,
@@ -42,6 +45,7 @@ impl Outside {
     pub fn on_this_mac() -> Result<Self, ConfigError> {
         Ok(Self {
             notion: Url::parse(notion::API_BASE).expect("Notion API 주소"),
+            tistory: TistoryOutside::on_this_mac().ok_or(ConfigError::NoConfigDir)?,
             secrets: Arc::new(Keychain),
             config: Arc::new(ConfigFile::default_location()?),
             clock: Arc::new(SystemClock),
@@ -52,6 +56,8 @@ impl Outside {
 pub struct Ferry {
     out: Outside,
     http: reqwest::Client,
+    /// 티스토리 전용: 리다이렉트를 따라가지 않는다
+    tistory_http: reqwest::Client,
 }
 
 impl Ferry {
@@ -62,7 +68,11 @@ impl Ferry {
             .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("HTTP 클라이언트");
-        Self { out, http }
+        Self {
+            out,
+            http,
+            tistory_http: tistory::http_client(),
+        }
     }
 
     fn notion_with(&self, token: &str) -> Notion {
