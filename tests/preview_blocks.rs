@@ -271,3 +271,48 @@ async fn preview_lists_every_unsupported_block_with_where_to_find_it() {
     // 지원하지 않는 블록 안으로는 내려가지 않는다(토글, 열, 하위 페이지, 동기화 블록, 토글 제목, 탭).
     assert_eq!(h.notion_requests().await.len(), 1);
 }
+
+#[tokio::test]
+async fn preview_finds_unsupported_blocks_nested_inside_supported_ones() {
+    let (h, preview) = preview_with(&[
+        (notion::POST_ID, "children_nested_unsupported"),
+        (block(0x80), "children_nested_unsupported_list"),
+        (block(0x84), "children_nested_unsupported_list_item"),
+        (block(0x81), "children_nested_unsupported_callout"),
+        (block(0x82), "children_nested_unsupported_paragraph"),
+        (block(0x83), "children_nested_unsupported_quote"),
+    ])
+    .await;
+
+    // 목록 항목 아래에는 목록 항목만, 인용·콜아웃 안에는 문단만 둘 수 있다. 문단 아래 들여쓴 블록은 둘 수 없다.
+    // 다른 블록 안에 든 블록은 `inside`로 그 바깥 블록의 단서를 준다.
+    assert_eq!(
+        serde_json::to_value(&preview.problems).unwrap(),
+        json!([
+            { "kind": "unsupported_block", "block_type": "to_do", "text": "저지방으로", "inside": "우유" },
+            { "kind": "unsupported_block", "block_type": "to_do", "text": "계란 사기", "inside": "장보기" },
+            { "kind": "unsupported_block", "block_type": "toggle", "text": "더 보기", "inside": "알아 둘 것" },
+            { "kind": "unsupported_block", "block_type": "code", "text": "let x = 1;", "inside": "알아 둘 것" },
+            { "kind": "unsupported_block", "block_type": "paragraph", "text": "들여쓴 문단", "inside": "들여쓴 문단의 부모" },
+            { "kind": "unsupported_block", "block_type": "divider", "after": "인용 둘째 줄", "inside": "인용" },
+        ])
+    );
+    assert_eq!(
+        preview.tistory_html,
+        [
+            r#"<ul data-ke-list-type="disc"><li>장보기<ul data-ke-list-type="circle"><li>우유</li></ul></li></ul>"#,
+            r#"<blockquote data-ke-style="style3">알아 둘 것<br>첫 줄</blockquote>"#,
+            r#"<p data-ke-size="size16">들여쓴 문단의 부모</p>"#,
+            r#"<blockquote data-ke-style="style2">인용<br>인용 둘째 줄</blockquote>"#,
+        ]
+        .join("\n")
+    );
+    // 콜아웃 안의 토글 안으로는 내려가지 않는다.
+    let toggle_children = format!("/v1/blocks/{}/children", block(0x87));
+    assert!(
+        h.notion_requests()
+            .await
+            .iter()
+            .all(|r| r.url.path() != toggle_children)
+    );
+}

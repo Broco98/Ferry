@@ -17,5 +17,9 @@ pub enum Problem {
         /// 블록에 `text`가 없을 때 찾을 단서: 바로 앞 블록의 단서
         #[serde(skip_serializing_if = "Option::is_none")]
         after: Option<String>,
+        /// 다른 블록 안에 들어 있으면 그 바깥 블록의 단서. 이때는 블록이 그 안에 있는 것이
+        /// 지원하지 않는 이유일 수 있다(예: 콜아웃 안의 코드).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        inside: Option<String>,
     },
 }

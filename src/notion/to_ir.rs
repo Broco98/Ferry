@@ -23,6 +23,8 @@ pub struct Unsupported {
     pub text: Option<String>,
     /// 블록에 `text`가 없을 때, 바로 앞 블록의 단서
     pub after: Option<String>,
+    /// 다른 블록 안에 들어 있으면 그 바깥 블록의 단서
+    pub inside: Option<String>,
 }
 
 /// 글의 블록 트리([`super::Notion::block_tree`]로 읽은 것)를 IR로 바꾼다.
@@ -38,7 +40,11 @@ pub fn to_ir(blocks: &[NotionBlock]) -> Converted {
 /// 이 블록의 자식을 읽어야 하는지. 지원하는 블록 가운데 자식을 가질 수 있는 것만 내려간다.
 /// 지원하지 않는 블록 안으로는 내려가지 않는다. 그 블록 하나를 알리면 충분하다.
 pub(super) fn reads_children(block: &NotionBlock) -> bool {
-    list_kind(block).is_some() || matches!(block.kind.as_str(), "table" | "quote" | "callout")
+    list_kind(block).is_some()
+        || matches!(
+            block.kind.as_str(),
+            "paragraph" | "table" | "quote" | "callout"
+        )
 }
 
 #[derive(Default)]
@@ -50,9 +56,19 @@ struct Converter {
 #[derive(Default)]
 struct Siblings {
     after: Option<String>,
+    /// 형제들을 담은 바깥 블록의 단서. 글 바로 아래면 `None`이다.
+    inside: Option<String>,
 }
 
 impl Siblings {
+    /// `parent` 블록의 자식들
+    fn inside(parent: &NotionBlock) -> Self {
+        Self {
+            after: None,
+            inside: clue(parent),
+        }
+    }
+
     fn passed(&mut self, block: &NotionBlock) {
         if let Some(clue) = clue(block) {
             self.after = Some(clue);
@@ -75,7 +91,10 @@ impl Converter {
             }
             out.extend(lists.finish().map(Block::List));
             match block.kind.as_str() {
-                "paragraph" => out.push(Block::Paragraph(rich_text(block))),
+                "paragraph" => {
+                    out.push(Block::Paragraph(rich_text(block)));
+                    self.indented(block);
+                }
                 "heading_1" | "heading_2" | "heading_3" if !is_toggleable(block) => {
                     let level = match block.kind.as_str() {
                         "heading_1" => HeadingLevel::One,
@@ -106,16 +125,16 @@ impl Converter {
     fn list_item(&mut self, block: &NotionBlock) -> ListItem {
         ListItem {
             text: rich_text(block),
-            children: self.list_children(&block.children),
+            children: self.list_children(block),
         }
     }
 
     /// 목록 항목 아래에는 목록 항목만 둘 수 있다.
-    fn list_children(&mut self, blocks: &[NotionBlock]) -> Vec<List> {
+    fn list_children(&mut self, parent: &NotionBlock) -> Vec<List> {
         let mut out = Vec::new();
         let mut lists = Lists::default();
-        let mut siblings = Siblings::default();
-        for block in blocks {
+        let mut siblings = Siblings::inside(parent);
+        for block in &parent.children {
             match list_kind(block) {
                 Some(kind) => {
                     let item = self.list_item(block);
@@ -135,15 +154,27 @@ impl Converter {
     /// 인용·콜아웃의 줄. 안에 든 문단은 같은 상자 안의 줄로 잇는다. 문단이 아닌 블록은 둘 수 없다.
     fn quote_lines(&mut self, block: &NotionBlock) -> Vec<Vec<Inline>> {
         let mut lines = vec![rich_text(block)];
-        let mut siblings = Siblings::default();
+        let mut siblings = Siblings::inside(block);
         for child in &block.children {
             match child.kind.as_str() {
-                "paragraph" => lines.push(rich_text(child)),
+                "paragraph" => {
+                    lines.push(rich_text(child));
+                    self.indented(child);
+                }
                 _ => self.unsupported(child, &siblings),
             }
             siblings.passed(child);
         }
         lines
+    }
+
+    /// 문단 아래로 들여쓴 블록은 둘 수 없다. 모두 알린다.
+    fn indented(&mut self, paragraph: &NotionBlock) {
+        let mut siblings = Siblings::inside(paragraph);
+        for child in &paragraph.children {
+            self.unsupported(child, &siblings);
+            siblings.passed(child);
+        }
     }
 
     fn unsupported(&mut self, block: &NotionBlock, siblings: &Siblings) {
@@ -156,6 +187,7 @@ impl Converter {
             kind: unsupported_kind(block),
             text,
             after,
+            inside: siblings.inside.clone(),
         });
     }
 }

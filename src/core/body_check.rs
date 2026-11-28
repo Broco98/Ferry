@@ -18,6 +18,7 @@ impl From<Unsupported> for Problem {
             block_type: u.kind,
             text: u.text,
             after: u.after,
+            inside: u.inside,
         }
     }
 }
