@@ -173,6 +173,42 @@ impl FakeTistory {
             .collect()
     }
 
+    /// `POST https://{blog}.tistory.com/manage/post/attach.json`: 그림 올리기가 차례대로 이 응답들을 돌려준다.
+    /// 마지막 응답은 그 뒤의 요청에도 돌려준다.
+    pub async fn attach_json(&self, responses: Vec<ResponseTemplate>) {
+        let last = responses.len().saturating_sub(1);
+        for (i, response) in responses.into_iter().enumerate() {
+            let mock = Mock::given(method("POST"))
+                .and(path(format!("/{BLOG}.tistory.com/manage/post/attach.json")))
+                .respond_with(response)
+                .with_priority(u8::try_from(i + 1).expect("응답 수"));
+            let mock = if i < last {
+                mock.up_to_n_times(1)
+            } else {
+                mock
+            };
+            mock.mount(&self.server).await;
+        }
+    }
+
+    /// 그림을 올렸을 때의 응답(`tistory/attach_*.json`). 모양은 kim-se-hee/tistory-mcp의 실측 문서
+    /// `docs/api.md` §5.2와 `docs/samples/publish-with-image-body.json`의 `attachResponse`와 같다. 값은 가짜다.
+    pub fn attached(fixture_name: &str) -> ResponseTemplate {
+        ResponseTemplate::new(200).set_body_json(fixture(&format!("tistory/{fixture_name}.json")))
+    }
+
+    /// 가짜 티스토리가 받은 그림 올리기 요청.
+    pub async fn image_uploads(&self) -> Vec<wiremock::Request> {
+        self.requests()
+            .await
+            .into_iter()
+            .filter(|r| {
+                r.method.as_str() == "POST"
+                    && r.url.path() == format!("/{BLOG}.tistory.com/manage/post/attach.json")
+            })
+            .collect()
+    }
+
     /// 세션이 살아 있고, 같은 제목의 글이 없고, 글을 만들어 주는 티스토리.
     pub async fn accepts_posts(&self) {
         self.category_json(BLOG, Self::category_list()).await;
