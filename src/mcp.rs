@@ -14,7 +14,10 @@ use rmcp::{
 };
 use serde::Deserialize;
 
-use crate::{Ferry, core::Preview};
+use crate::{
+    Ferry,
+    core::{Prepared, Preview},
+};
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct PostArgs {
@@ -35,7 +38,20 @@ impl FerryMcp {
 
 #[tool_router]
 impl FerryMcp {
-    /// 아무 데도 올리지 않고, Notion 글이 티스토리에 어떤 HTML로 올라갈지와 나르기 전 검사에서 걸린 것을 보여 준다.
+    /// Ferry 준비: Notion의 Ferry 페이지 안에 글 DB를 규격대로 만들거나 맞춘다. 여러 번 불러도 안전하다.
+    /// 없는 것만 만들고, 있는 것은 건드리지 않는다. 지워졌거나 종류가 바뀐 속성은 고치지 않고 알려 준다.
+    /// 만든 것(created), 그대로 둔 것(kept), 규격과 다른 것(mismatched)을 돌려준다.
+    #[tool]
+    async fn prepare(&self) -> Result<Json<Prepared>, String> {
+        self.ferry
+            .prepare()
+            .await
+            .map(Json)
+            .map_err(|e| e.to_string())
+    }
+
+    /// 아무 데도 올리지 않고, Notion 글이 티스토리에 어떤 HTML로 올라갈지, Threads에 어떤 본문(소개 문구)과 링크로 올라갈지,
+    /// 나르기 전 검사에서 걸린 것을 보여 준다. 티스토리에 아직 나르지 않은 글이면 링크는 자리표시다.
     #[tool]
     async fn preview(
         &self,

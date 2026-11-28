@@ -11,6 +11,8 @@ use crate::{
 
 #[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct Preview {
+    /// Threads에 올라갈 본문(소개 문구)과 링크. 글이 글 DB 밖에 있어 소개 문구를 읽을 수 없으면 없다.
+    pub threads: Option<super::ThreadsPreview>,
     /// 티스토리 에디터 HTML(`data-ke-*` 마크업)
     pub tistory_html: String,
     /// 나르기 전 검사에서 걸린 것. 비어 있으면 걸린 것이 없다.
@@ -20,6 +22,7 @@ pub struct Preview {
 impl Ferry {
     pub async fn preview(&self, post_link: &str) -> Result<Preview, Error> {
         let page_id = link::page_id(post_link)?;
+        let post = self.read_post(&self.notion()?, &page_id).await?;
         let blocks = self
             .notion()?
             .block_tree(&page_id)
@@ -30,8 +33,10 @@ impl Ferry {
             })?;
         let converted = notion::to_ir(&blocks);
         Ok(Preview {
+            threads: post.threads_preview(),
             tistory_html: TistoryRenderer.render(&converted.blocks),
             problems: super::body_check::body_problems(&converted),
-        })
+        }
+        .with_post_problems(post.problems))
     }
 }

@@ -6,10 +6,17 @@
 mod error;
 mod problem;
 
-// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다)
+// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다): 본문, 글과 글 DB, 소개 문구
 mod body_check;
+mod intro;
+mod post;
+
+// 규격과 글 DB 찾기(도구와 연결이 같이 쓴다)
+mod posts_db;
+mod spec;
 
 // 도구
+mod prepare;
 mod preview;
 
 // 연결
@@ -23,11 +30,15 @@ use std::{sync::Arc, time::Duration};
 
 use url::Url;
 
-pub use connect_notion::NotionConnection;
+pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
+pub use intro::INTRO_LIMIT;
+pub use post::{TISTORY_LINK_PLACEHOLDER, ThreadsPreview};
+pub use prepare::Prepared;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use spec::SpecMismatch;
 pub use threads_token::ThreadsToken;
 pub use tistory_connection::TistoryConnection;
 

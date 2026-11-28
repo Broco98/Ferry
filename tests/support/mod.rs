@@ -26,7 +26,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use ferry::{
     Ferry, Outside,
     clock::Clock,
-    config::{Config, ConfigError, ConfigStore},
+    config::{Config, ConfigError, ConfigStore, PostPropertyIds},
     secrets::{SecretError, SecretKey, SecretStore},
 };
 use url::Url;
@@ -65,6 +65,15 @@ impl Harness {
         h
     }
 
+    /// `ferry connect notion`과 `prepare`를 마친 컴퓨터. 가짜 Notion은 fixture 글을 글 DB의 글로 돌려준다
+    /// (`notion/page_post.json`). 다른 글을 돌려주려면 [`notion::page`]로 덮어 건다.
+    pub async fn prepared() -> Self {
+        let h = Self::with_notion_connected().await;
+        h.config.put(prepared_config());
+        notion::default_page(&h.notion, notion::POST_ID, fixture("notion/page_post.json")).await;
+        h
+    }
+
     pub fn ferry(&self) -> Ferry {
         Ferry::new(Outside {
             notion: base_url(&self.notion),
@@ -79,6 +88,33 @@ impl Harness {
     /// 가짜 Notion이 받은 요청 전부(매치되지 않은 것도 포함).
     pub async fn notion_requests(&self) -> Vec<wiremock::Request> {
         self.notion.received_requests().await.unwrap_or_default()
+    }
+
+    /// 가짜 Notion이 받은 요청 가운데 이 메서드와 경로로 온 것.
+    pub async fn notion_requests_to(&self, method: &str, path: &str) -> Vec<wiremock::Request> {
+        self.notion_requests()
+            .await
+            .into_iter()
+            .filter(|r| r.method.as_str() == method && r.url.path() == path)
+            .collect()
+    }
+
+    /// 가짜 Notion이 받은 블록 읽기 요청(`GET /v1/blocks/{id}/children`).
+    pub async fn notion_block_reads(&self) -> Vec<wiremock::Request> {
+        self.notion_requests()
+            .await
+            .into_iter()
+            .filter(|r| r.method.as_str() == "GET" && r.url.path().ends_with("/children"))
+            .collect()
+    }
+
+    /// 가짜 Notion이 받은 쓰기 요청(GET이 아닌 것). 검색(`POST /v1/search`)은 읽기라서 뺀다.
+    pub async fn notion_writes(&self) -> Vec<wiremock::Request> {
+        self.notion_requests()
+            .await
+            .into_iter()
+            .filter(|r| r.method.as_str() != "GET" && r.url.path() != "/v1/search")
+            .collect()
     }
 }
 
@@ -153,6 +189,37 @@ impl FixedClock {
 impl Clock for FixedClock {
     fn now(&self) -> DateTime<Utc> {
         *self.0.lock().unwrap()
+    }
+}
+
+/// fixture 글 DB(`notion/data_source.json`)의 규격 속성 ID 대응표.
+pub fn fixture_property_ids() -> PostPropertyIds {
+    PostPropertyIds {
+        title: Some("title".into()),
+        intro: Some("In%3Ft".into()),
+        category: Some("Ca%3Bt".into()),
+        tags: Some("Tg%40s".into()),
+        tistory: Some("Ts%7Bt".into()),
+        threads: Some("Th%7Dr".into()),
+        carried_on: Some("Dt%3Ad".into()),
+    }
+}
+
+/// Ferry 페이지만 정한 컴퓨터의 설정(`ferry connect notion` 뒤, `prepare` 전).
+pub fn ferry_page_config() -> Config {
+    Config {
+        ferry_page_id: Some(notion::FERRY_PAGE_ID.into()),
+        ..Config::default()
+    }
+}
+
+/// `prepare`를 마친 컴퓨터의 설정. 글 DB는 fixture의 글 DB다.
+pub fn prepared_config() -> Config {
+    Config {
+        posts_database_id: Some(notion::DATABASE_ID.into()),
+        posts_data_source_id: Some(notion::DATA_SOURCE_ID.into()),
+        post_property_ids: Some(fixture_property_ids()),
+        ..ferry_page_config()
     }
 }
 

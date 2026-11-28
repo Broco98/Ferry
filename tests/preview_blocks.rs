@@ -9,7 +9,7 @@ use support::{Harness, fixture, notion};
 
 /// 블록 ID마다 그 자식 응답(`tests/fixtures/notion/{이름}.json`)을 걸고 글을 미리 본다.
 async fn preview_with(children: &[(&str, &str)]) -> (Harness, Preview) {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     for (block_id, name) in children {
         notion::children(&h.notion, block_id, fixture(&format!("notion/{name}.json"))).await;
     }
@@ -271,7 +271,7 @@ async fn preview_lists_every_unsupported_block_with_where_to_find_it() {
         r#"<p data-ke-size="size16">들어가며</p>"#
     );
     // 지원하지 않는 블록 안으로는 내려가지 않는다(토글, 열, 하위 페이지, 동기화 블록, 토글 제목, 탭).
-    assert_eq!(h.notion_requests().await.len(), 1);
+    assert_eq!(h.notion_block_reads().await.len(), 1);
 }
 
 #[tokio::test]
@@ -310,7 +310,7 @@ async fn preview_finds_unsupported_blocks_nested_inside_supported_ones() {
         .join("\n")
     );
     // 콜아웃 안의 토글 안으로는 내려가지 않는다. 그 밖의 바깥 블록은 모두 읽는다.
-    assert_eq!(h.notion_requests().await.len(), 6);
+    assert_eq!(h.notion_block_reads().await.len(), 6);
     let toggle_children = format!("/v1/blocks/{}/children", block(0x87));
     assert!(
         h.notion_requests()

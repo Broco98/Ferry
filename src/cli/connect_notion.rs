@@ -1,8 +1,14 @@
 //! `ferry connect notion`: 터미널에서 토큰을 받아 본체의 연결 로직에 넘긴다.
+//! 본체가 Ferry 페이지를 찾지 못하면 Ferry 페이지 링크를 물어 다시 넘긴다.
+
+use std::io::{BufRead, Write};
 
 use anyhow::Context;
 
-use crate::{Ferry, core::Error};
+use crate::{
+    Ferry,
+    core::{Error, FerryPageLookup, FerryPageSetup, PostsDbSetup},
+};
 
 const ATTEMPTS: usize = 3;
 
@@ -20,6 +26,23 @@ pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
                     "Notion에 연결했다(워크스페이스: {}).",
                     connection.workspace_name
                 );
+                let setup = match connection.ferry_page {
+                    FerryPageLookup::Found(setup) => setup,
+                    FerryPageLookup::NoneShared => {
+                        println!(
+                            "연동에 연결된 최상위 페이지를 찾지 못했다. 방금 연결했다면 Notion 검색에 늦게 잡힐 수 있다."
+                        );
+                        ask_ferry_page(ferry).await?
+                    }
+                    FerryPageLookup::Several(titles) => {
+                        println!(
+                            "연동에 연결된 최상위 페이지가 여럿이다: {}",
+                            titles.join(", ")
+                        );
+                        ask_ferry_page(ferry).await?
+                    }
+                };
+                print_setup(&setup);
                 return Ok(());
             }
             Err(e @ (Error::EmptyNotionToken | Error::InvalidNotionToken))
@@ -31,4 +54,37 @@ pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
         }
     }
     unreachable!("마지막 시도는 위에서 돌아간다")
+}
+
+async fn ask_ferry_page(ferry: &Ferry) -> anyhow::Result<FerryPageSetup> {
+    println!("Notion에서 Ferry 페이지를 열고, 링크를 복사해 넣어라.");
+    let stdin = std::io::stdin();
+    for attempt in 1..=ATTEMPTS {
+        print!("Ferry 페이지 링크: ");
+        std::io::stdout().flush()?;
+        let mut link = String::new();
+        if stdin.lock().read_line(&mut link)? == 0 {
+            anyhow::bail!("Ferry 페이지 링크를 받지 못했다");
+        }
+        match ferry.connect_ferry_page(&link).await {
+            Ok(setup) => return Ok(setup),
+            Err(e @ (Error::NotAFerryPageLink(_) | Error::FerryPageNotFound))
+                if attempt < ATTEMPTS =>
+            {
+                eprintln!("{e}");
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
+    unreachable!("마지막 시도는 위에서 돌아간다")
+}
+
+fn print_setup(setup: &FerryPageSetup) {
+    println!("Ferry 페이지: {}", setup.title);
+    match setup.posts_db {
+        PostsDbSetup::NotYet => println!(
+            "Ferry 페이지 안에 글 DB가 아직 없다. 채팅에서 \"Ferry 준비해 줘\"라고 하면 글 DB를 만든다."
+        ),
+        PostsDbSetup::Found => println!("Ferry 페이지 안의 글 DB를 찾아 속성을 맞췄다."),
+    }
 }
