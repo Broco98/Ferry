@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     config::PostPropertyIds,
-    notion::{self, Converted, Notion, NotionError, Parent},
+    notion::{self, Converted, Notion, Parent},
 };
 
 /// 티스토리에 나르기 전이라 아직 없는 링크의 자리표시.
@@ -73,10 +73,10 @@ impl Ferry {
         notion: &Notion,
         page_id: &str,
     ) -> Result<Converted, Error> {
-        let blocks = notion.block_tree(page_id).await.map_err(|e| match e {
-            NotionError::NotFound => Error::PostNotFound,
-            e => e.into(),
-        })?;
+        let blocks = notion
+            .block_tree(page_id)
+            .await
+            .map_err(Error::when_missing(Error::PostNotFound))?;
         Ok(notion::to_ir(&blocks))
     }
 
@@ -91,10 +91,10 @@ impl Ferry {
         else {
             return Err(Error::NotPrepared);
         };
-        let page = notion.page(page_id).await.map_err(|e| match e {
-            NotionError::NotFound => Error::PostNotFound,
-            e => e.into(),
-        })?;
+        let page = notion
+            .page(page_id)
+            .await
+            .map_err(Error::when_missing(Error::PostNotFound))?;
         if !matches!(&page.parent, Parent::DataSourceId { data_source_id: id, .. } if id == data_source_id)
         {
             return Ok(Post {

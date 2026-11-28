@@ -120,14 +120,13 @@ impl Ferry {
             .create_database(ferry_page_id, POSTS_DB_TITLE, &properties)
             .await
             .map_err(|e| match e {
-                NotionError::NotFound => Error::FerryPageNotFound,
                 e @ (NotionError::Timeout | NotionError::Network(_) | NotionError::Decode(_)) => {
                     Error::PostsDbMayHaveBeenCreated(e)
                 }
                 e @ NotionError::Api { status, .. } if status >= 500 => {
                     Error::PostsDbMayHaveBeenCreated(e)
                 }
-                e => e.into(),
+                e => Error::when_missing(Error::FerryPageNotFound)(e),
             })?;
         // 만들기 응답은 `{object, id}`만 있는 부분 응답일 수 있다. 그러면 다시 읽는다.
         let database = if database.data_source_ids.is_empty() {

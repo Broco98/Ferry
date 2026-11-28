@@ -115,6 +115,16 @@ pub enum Error {
     Config(#[from] ConfigError),
 }
 
+impl Error {
+    /// Notion이 찾지 못한 것(404)을 `missing`으로 바꾸는 `map_err` 인자. 그 밖의 Notion 실패는 그대로 바꾼다.
+    pub(super) fn when_missing(missing: Error) -> impl FnOnce(NotionError) -> Error {
+        move |e| match e {
+            NotionError::NotFound => missing,
+            e => e.into(),
+        }
+    }
+}
+
 impl From<NotionError> for Error {
     fn from(e: NotionError) -> Self {
         match e {

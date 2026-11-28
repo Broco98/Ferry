@@ -82,10 +82,10 @@ impl Ferry {
         let page_id = link::page_id(ferry_page_link)
             .map_err(|_| Error::NotAFerryPageLink(ferry_page_link.trim().to_owned()))?;
         let notion = self.notion()?;
-        let page = notion.page(&page_id).await.map_err(|e| match e {
-            NotionError::NotFound => Error::FerryPageNotFound,
-            e => e.into(),
-        })?;
+        let page = notion
+            .page(&page_id)
+            .await
+            .map_err(Error::when_missing(Error::FerryPageNotFound))?;
         self.use_ferry_page(&notion, &page).await
     }
 

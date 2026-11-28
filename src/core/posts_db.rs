@@ -69,10 +69,7 @@ pub(super) async fn in_ferry_page(
     let blocks = notion
         .block_children(ferry_page_id)
         .await
-        .map_err(|e| match e {
-            NotionError::NotFound => Error::FerryPageNotFound,
-            e => e.into(),
-        })?;
+        .map_err(Error::when_missing(Error::FerryPageNotFound))?;
     let databases: Vec<_> = blocks
         .iter()
         .filter(|b| b.kind == "child_database")
