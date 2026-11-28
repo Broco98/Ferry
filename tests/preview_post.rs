@@ -238,7 +238,7 @@ async fn preview_without_a_ferry_page_says_to_run_ferry_connect_notion() {
 
     let message = err.to_string();
     assert!(message.contains("Ferry 페이지"), "{message}");
-    assert!(message.contains("`ferry connect notion`"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
     assert!(h.notion_requests().await.is_empty());
 }
 

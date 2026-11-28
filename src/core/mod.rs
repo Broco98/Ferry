@@ -20,8 +20,14 @@ mod posts_db;
 mod spec;
 
 // 도구
+mod guide;
 mod prepare;
 mod preview;
+mod status;
+
+// '지금 상태 → 다음 할 일' 판단(`status`, `guide`, `ferry setup`, 도구의 안내가 같이 쓴다)
+mod setup;
+mod step;
 
 // 연결
 mod connect_notion;
@@ -38,12 +44,16 @@ pub use carry::{Carried, Outcome};
 pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
+pub use guide::Guide;
 pub use intro::INTRO_LIMIT;
 pub use post::{TISTORY_LINK_PLACEHOLDER, ThreadsPreview};
 pub use prepare::Prepared;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use setup::OpenedPage;
 pub use spec::SpecMismatch;
+pub use status::{NotionStatus, PreparedStatus, Status, ThreadsStatus, TistoryStatus};
+pub use step::{HandWork, Step, Todo};
 pub use threads_token::ThreadsToken;
 pub use tistory_connection::TistoryConnection;
 
@@ -67,6 +77,8 @@ pub struct Outside {
     pub secrets: Arc<dyn SecretStore>,
     pub config: Arc<dyn ConfigStore>,
     pub clock: Arc<dyn Clock>,
+    /// 주소를 여는 브라우저. Threads 인증 주소와 `ferry setup`의 단계별 페이지를 연다
+    pub browser: Arc<dyn Browser>,
 }
 
 impl Outside {
@@ -79,6 +91,7 @@ impl Outside {
             secrets: Arc::new(Keychain),
             config: Arc::new(ConfigFile::default_location()?),
             clock: Arc::new(SystemClock),
+            browser: Arc::new(SystemBrowser),
         })
     }
 }
@@ -87,8 +100,6 @@ impl Outside {
 pub struct ThreadsOutside {
     /// Threads Graph API 기본 주소(`/`로 끝난다)
     pub api: Url,
-    /// 인증 주소를 여는 브라우저
-    pub browser: Arc<dyn Browser>,
     /// 인증 요청마다 새 OAuth `state`를 만드는 곳
     pub state: Arc<dyn StateSource>,
 }
@@ -97,7 +108,6 @@ impl ThreadsOutside {
     pub fn on_this_mac() -> Self {
         Self {
             api: Url::parse(threads::GRAPH_BASE).expect("Threads API 주소"),
-            browser: Arc::new(SystemBrowser),
             state: Arc::new(RandomState),
         }
     }

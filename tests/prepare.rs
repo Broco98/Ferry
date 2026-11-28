@@ -69,7 +69,7 @@ async fn prepare_without_notion_connection_says_to_run_ferry_connect_notion() {
 
     let err = h.ferry().prepare().await.unwrap_err();
 
-    assert!(err.to_string().contains("`ferry connect notion`"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     assert!(h.notion_requests().await.is_empty());
 }
 
@@ -81,7 +81,7 @@ async fn prepare_without_a_ferry_page_says_to_run_ferry_connect_notion_to_find_i
 
     let message = err.to_string();
     assert!(message.contains("Ferry 페이지"), "{message}");
-    assert!(message.contains("`ferry connect notion`"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
     assert!(h.notion_requests().await.is_empty());
 }
 
@@ -95,7 +95,7 @@ async fn prepare_when_ferry_cannot_see_the_ferry_page_says_to_connect_it_again()
 
     let message = err.to_string();
     assert!(message.contains("Ferry 페이지를 찾지 못했다"), "{message}");
-    assert!(message.contains("`ferry connect notion`"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
     assert!(h.notion_writes().await.is_empty());
 }
 

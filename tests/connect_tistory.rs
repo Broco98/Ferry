@@ -55,7 +55,7 @@ async fn connect_tistory_keeps_nothing_when_the_window_is_closed_before_login() 
     let err = h.ferry().connect_tistory().await.unwrap_err();
 
     assert!(err.to_string().contains("창이 닫혔다"), "{err}");
-    assert!(err.to_string().contains("ferry connect tistory"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     assert_eq!(h.secrets.value(SecretKey::TistorySession), None);
     assert!(h.tistory.requests().await.is_empty());
 }
@@ -70,7 +70,7 @@ async fn connect_tistory_keeps_nothing_when_tistory_does_not_take_the_new_sessio
 
     let err = h.ferry().connect_tistory().await.unwrap_err();
 
-    assert!(err.to_string().contains("ferry connect tistory"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     assert_eq!(h.secrets.value(SecretKey::TistorySession), None);
 }
 

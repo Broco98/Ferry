@@ -19,7 +19,7 @@ pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
     for attempt in 1..=ATTEMPTS {
         // /dev/tty에서 읽는다. 터미널이 없으면(예: MCP 서버 안) 실패한다.
         let token = rpassword::prompt_password("Notion 연동 토큰: ")
-            .context("토큰은 터미널에서만 받는다. 터미널에서 `ferry connect notion`을 실행하라")?;
+            .context("토큰은 터미널에서만 받는다. 터미널에서 `ferry setup`을 실행하라")?;
         match ferry.connect_notion(&token).await {
             Ok(connection) => {
                 println!(

@@ -157,7 +157,7 @@ async fn preview_without_notion_connection_says_to_run_ferry_connect_notion() {
 
     let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
 
-    assert!(err.to_string().contains("`ferry connect notion`"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     assert!(h.notion_requests().await.is_empty());
 }
 
@@ -169,7 +169,7 @@ async fn preview_with_a_rejected_token_says_to_connect_notion_again() {
     let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
 
     let message = err.to_string();
-    assert!(message.contains("`ferry connect notion`"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
     assert!(!message.contains(support::NOTION_TOKEN), "{message}");
 }
 

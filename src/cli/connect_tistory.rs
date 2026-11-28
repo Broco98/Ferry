@@ -52,7 +52,7 @@ fn choose(blogs: &[Blog]) -> anyhow::Result<&Blog> {
             .context("터미널에서 번호를 읽지 못했다")?
             == 0
         {
-            bail!("입력이 끝났다. 터미널에서 `ferry connect tistory`를 다시 실행하라.");
+            bail!("입력이 끝났다. 터미널에서 `ferry setup`을 다시 실행하라.");
         }
         let line = line.trim();
         if line.is_empty() {
@@ -63,5 +63,5 @@ fn choose(blogs: &[Blog]) -> anyhow::Result<&Blog> {
             _ => eprintln!("1부터 {}까지의 번호를 넣어라.", blogs.len()),
         }
     }
-    bail!("블로그를 고르지 않았다. 터미널에서 `ferry connect tistory`를 다시 실행하라.")
+    bail!("블로그를 고르지 않았다. 터미널에서 `ferry setup`을 다시 실행하라.")
 }

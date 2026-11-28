@@ -19,7 +19,7 @@ async fn ask_threads_consent_opens_the_authorization_page_with_both_scopes_and_a
 
     let consent = h.ferry().ask_threads_consent(threads::app()).unwrap();
 
-    let opened = h.threads.browser.opened();
+    let opened = h.browser.opened();
     assert_eq!(opened.len(), 1, "{opened:?}");
     let url = &opened[0];
     assert_eq!(consent.authorize_url(), url);
@@ -70,7 +70,7 @@ async fn ask_threads_consent_refuses_a_redirect_that_is_not_https_or_is_localhos
         assert!(err.to_string().contains("HTTPS"), "{redirect_uri}: {err}");
     }
 
-    assert!(h.threads.browser.opened().is_empty());
+    assert!(h.browser.opened().is_empty());
 }
 
 #[tokio::test]
@@ -90,7 +90,7 @@ async fn ask_threads_consent_refuses_an_empty_app_id_or_secret() {
         assert!(err.to_string().contains("비어 있다"), "{err}");
     }
 
-    assert!(h.threads.browser.opened().is_empty());
+    assert!(h.browser.opened().is_empty());
 }
 
 #[tokio::test]
