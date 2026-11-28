@@ -6,6 +6,7 @@
 mod connect_notion;
 mod connect_threads;
 mod connect_tistory;
+mod setup;
 
 use std::sync::Arc;
 
@@ -28,6 +29,8 @@ pub struct Cli {
 pub enum Command {
     /// MCP 서버(stdio)로 돈다. 하위 명령 없이 실행해도 같다
     Serve,
+    /// 이 컴퓨터를 준비한다. 단계마다 필요한 페이지를 브라우저로 열고, 끝났는지 확인하고, 끝난 단계는 건너뛴다
+    Setup,
     /// 이 컴퓨터를 Notion이나 도착지에 연결한다. 비밀값은 터미널에서만 넣는다
     Connect {
         #[command(subcommand)]
@@ -49,6 +52,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
     let ferry = Ferry::new(Outside::on_this_mac()?);
     match cli.command.unwrap_or(Command::Serve) {
         Command::Serve => mcp::serve(Arc::new(ferry)).await,
+        Command::Setup => setup::run(&ferry).await,
         Command::Connect { target } => match target {
             ConnectTarget::Notion => connect_notion::run(&ferry).await,
             ConnectTarget::Threads => connect_threads::run(&ferry).await,
