@@ -179,3 +179,64 @@ async fn preview_of_a_post_ferry_cannot_see_says_what_to_check() {
     assert!(message.contains("글을 찾지 못했다"), "{message}");
     assert!(message.contains("Ferry 연동"), "{message}");
 }
+
+#[tokio::test]
+async fn preview_accepts_every_form_of_a_notion_post_link() {
+    let links = [
+        "https://www.notion.so/example-ws/Rust-a0000000000040008000000000000001",
+        "https://www.notion.so/example-ws/Rust-a0000000000040008000000000000001?pvs=4",
+        "https://www.notion.so/a0000000000040008000000000000001",
+        "https://notion.so/Rust-%EA%B3%B5%EB%B6%80-a0000000000040008000000000000001",
+        "https://app.notion.com/p/a0000000000040008000000000000001",
+        "https://app.notion.com/p/Rust-a0000000000040008000000000000001",
+        "https://app.notion.com/p/a0000000-0000-4000-8000-000000000001",
+        "https://example-ws.notion.site/Rust-a0000000000040008000000000000001",
+        "notion://www.notion.so/example-ws/Rust-a0000000000040008000000000000001",
+        "https://www.notion.so/example-ws/Rust-a0000000000040008000000000000001#b00000000000400080000000000000aa",
+        // 글 DB에서 '옆에서 보기'로 연 글
+        "https://www.notion.so/example-ws/db000000000040008000000000000001?v=7e000000000040008000000000000001&p=a0000000000040008000000000000001&pm=s",
+        "  <https://app.notion.com/p/Rust-a0000000000040008000000000000001>  ",
+        "a0000000000040008000000000000001",
+        "A0000000-0000-4000-8000-000000000001",
+    ];
+    let h = Harness::with_notion_connected().await;
+    // 이 글 ID로 온 요청에만 답한다. 다른 ID로 가면 404가 되어 미리보기가 실패한다.
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
+
+    for link in links {
+        let result = h.ferry().preview(link).await;
+        assert!(result.is_ok(), "{link}: {:?}", result.err());
+    }
+    assert_eq!(h.notion_requests().await.len(), links.len());
+}
+
+#[tokio::test]
+async fn preview_refuses_links_that_are_not_a_post_without_asking_notion() {
+    let cases = [
+        (
+            "https://www.notion.so/example-ws/db000000000040008000000000000001?v=7e000000000040008000000000000001",
+            "글 DB 링크",
+        ),
+        (
+            "https://www.notion.so/example-ws/Rust",
+            "글 ID를 찾지 못했다",
+        ),
+        (
+            "https://example.com/a0000000000040008000000000000001",
+            "Notion 링크가 아니다",
+        ),
+        ("소유권 정리 글", "Notion 링크가 아니다"),
+    ];
+    let h = Harness::with_notion_connected().await;
+
+    for (link, expected) in cases {
+        let err = h.ferry().preview(link).await.unwrap_err();
+        assert!(err.to_string().contains(expected), "{link}: {err}");
+    }
+    assert!(h.notion_requests().await.is_empty());
+}
