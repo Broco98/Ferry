@@ -5,7 +5,10 @@
 
 use chrono::{DateTime, Utc};
 
-use super::{SpecMismatch, Step};
+use super::{
+    SpecMismatch, Step,
+    step::why::{self, mismatches},
+};
 use crate::{
     config::ConfigError,
     notion::NotionError,
@@ -15,22 +18,11 @@ use crate::{
     tistory::{LoginError, TistoryError},
 };
 
-fn join(mismatches: &[SpecMismatch]) -> String {
-    mismatches
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("Notion이 연결되어 있지 않다. {}", Step::ConnectNotion.ask())]
     NotionNotConnected,
-    #[error(
-        "Notion이 저장된 연동 토큰을 받지 않았다. 토큰이 바뀌었거나 폐기됐을 수 있다. {}",
-        Step::ConnectNotion.ask()
-    )]
+    #[error("{} {}", why::NOTION_TOKEN_REJECTED, Step::ConnectNotion.ask())]
     NotionTokenRejected,
     #[error(
         "Notion에서 글을 찾지 못했다. 링크가 맞는지, 글이 Ferry 연동에 연결된 페이지(Ferry 페이지) 안에 있는지 확인하라."
@@ -42,7 +34,8 @@ pub enum Error {
     )]
     FerryPageNotSet,
     #[error(
-        "Notion에서 Ferry 페이지를 찾지 못했다. 지워졌거나 Ferry 연동에 연결되지 않았다. Ferry 페이지를 연동에 연결한 뒤 {}",
+        "{} Ferry 페이지를 연동에 연결한 뒤 {}",
+        why::FERRY_PAGE_NOT_FOUND,
         Step::ConnectNotion.ask()
     )]
     FerryPageNotFound,
@@ -56,7 +49,7 @@ pub enum Error {
     SeveralDatabasesInFerryPage,
     #[error(
         "Ferry 페이지 안의 글 DB에서 규격 속성을 맞추지 못했다: {}. Notion에서 글 DB 속성의 이름과 종류를 규격대로 고친 뒤 {} 속성이 없기만 하다면 채팅에서 \"Ferry 준비해 줘\"라고 해도 된다.",
-        join(.0),
+        mismatches(.0),
         Step::ConnectNotion.ask()
     )]
     PostsDbUnmatched(Vec<SpecMismatch>),
@@ -97,17 +90,14 @@ pub enum Error {
     #[error("Threads가 연결되어 있지 않다. {}", Step::ConnectThreads.ask())]
     ThreadsNotConnected,
     #[error(
-        "Threads 토큰이 {}에 만료됐다. 만료된 토큰은 갱신할 수 없다. {}",
-        expired_at.format("%Y-%m-%d %H:%M UTC"),
+        "{} {}",
+        why::threads_token_expired(expired_at),
         Step::ConnectThreads.ask()
     )]
     ThreadsTokenExpired { expired_at: DateTime<Utc> },
-    #[error(
-        "Threads가 저장된 토큰을 받지 않았다. 권한을 거뒀거나 토큰이 폐기됐을 수 있다. {}",
-        Step::ConnectThreads.ask()
-    )]
+    #[error("{} {}", why::THREADS_TOKEN_REJECTED, Step::ConnectThreads.ask())]
     ThreadsTokenRejected,
-    #[error("키체인의 Threads 값을 읽지 못했다. {}", Step::ConnectThreads.ask())]
+    #[error("{} {}", why::THREADS_KEYS_UNREADABLE, Step::ConnectThreads.ask())]
     ThreadsKeysUnreadable,
     #[error("Threads 앱 ID나 secret이 비어 있다.")]
     EmptyThreadsApp,
