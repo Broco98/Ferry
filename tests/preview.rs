@@ -78,3 +78,70 @@ async fn preview_keeps_bold_italic_underline_strikethrough_code_and_links() {
         .join("\n")
     );
 }
+
+#[tokio::test]
+async fn preview_reads_every_page_when_notion_splits_the_blocks() {
+    let h = Harness::with_notion_connected().await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_page1.json"),
+    )
+    .await;
+    notion::children_after(
+        &h.notion,
+        notion::POST_ID,
+        "cursor-2",
+        fixture("notion/children_page2.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    assert_eq!(
+        preview.tistory_html,
+        [
+            r#"<h3 data-ke-size="size23">첫 쪽</h3>"#,
+            r#"<p data-ke-size="size16">앞부분</p>"#,
+            r#"<p data-ke-size="size16">뒷부분</p>"#,
+        ]
+        .join("\n")
+    );
+    let queries: Vec<_> = h
+        .notion_requests()
+        .await
+        .iter()
+        .map(|r| r.url.query().unwrap_or_default().to_owned())
+        .collect();
+    assert_eq!(
+        queries,
+        ["page_size=100", "page_size=100&start_cursor=cursor-2"]
+    );
+}
+
+#[tokio::test]
+async fn preview_reads_with_the_stored_token_and_a_fixed_notion_version() {
+    let h = Harness::with_notion_connected().await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
+
+    h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    let requests = h.notion_requests().await;
+    assert_eq!(requests.len(), 1);
+    let header = |name: &str| {
+        requests[0]
+            .headers
+            .get(name)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(header("authorization"), "Bearer test-notion-token");
+    assert_eq!(header("notion-version"), "2026-03-11");
+}
