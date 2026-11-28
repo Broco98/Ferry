@@ -202,7 +202,7 @@ async fn carry_of_a_post_already_carried_to_threads_still_renews_the_token_and_i
     }
 }
 
-/// 가짜 Threads가 받은 게시 요청(컨테이너 만들기, 게시).
+/// 가짜 Threads가 받은 올리기 요청(컨테이너 만들기, `threads_publish`).
 async fn threads_posts(h: &Harness) -> Vec<wiremock::Request> {
     let mut posts = threads_requests_to(h, "POST", &container_path()).await;
     posts.extend(threads_requests_to(h, "POST", &publish_path()).await);
@@ -517,7 +517,7 @@ async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_at_t
 
     let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
 
-    // 만료 시각 전이어도 Threads가 받지 않으면 다시 연결해야 한다. 게시 요청은 보내지 않는다.
+    // 만료 시각 전이어도 Threads가 받지 않으면 다시 연결해야 한다. 올리기 요청은 보내지 않는다.
     assert_eq!(
         threads_connection_problem(&carried.problems),
         Error::ThreadsTokenRejected.to_string()

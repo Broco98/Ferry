@@ -151,7 +151,7 @@ async fn carry_downloads_the_pictures_uploads_them_to_tistory_and_puts_the_same_
     assert_eq!(posted, ["attach.json", "attach.json", "post.json"]);
 }
 
-/// 티스토리에 아무것도 올리지 않았다: 그림 올리기, 글 만들기, Threads 게시, Notion 쓰기가 없다.
+/// 티스토리에 아무것도 올리지 않았다: 그림 올리기, 글 만들기, Threads 올리기, Notion 쓰기가 없다.
 async fn assert_nothing_uploaded(h: &Harness) {
     assert!(h.tistory.image_uploads().await.is_empty());
     assert!(h.tistory.post_creations().await.is_empty());

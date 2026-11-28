@@ -199,7 +199,7 @@ async fn carry_finds_a_subcategory_by_its_name() {
     assert_eq!(json_body(&creations[0])["category"], 1000002);
 }
 
-/// 도착지 어디에도 올리지 않았다: 티스토리 글 만들기, Threads 게시, Notion 쓰기가 없다.
+/// 도착지 어디에도 올리지 않았다: 티스토리 글 만들기, Threads 올리기, Notion 쓰기가 없다.
 async fn assert_nothing_carried(h: &Harness) {
     assert!(h.tistory.post_creations().await.is_empty());
     assert!(threads_containers(h).await.is_empty());

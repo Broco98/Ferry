@@ -1,8 +1,8 @@
-//! 게시: 텍스트 컨테이너 만들기 → 게시 → 게시한 글의 permalink 읽기.
+//! 올리기: 텍스트 컨테이너 만들기 → 게시(`threads_publish`) → 올린 글의 permalink 읽기.
 //!
 //! - 컨테이너와 게시는 `docs/research/external-api-constraints.md` 2.1·2.4절을 따른다.
 //!   `media_type=TEXT`이고, 링크는 `link_attachment`로 붙인다(TEXT 글에서만 된다).
-//! - permalink는 게시 응답의 미디어 ID로 `GET /v1.0/{threads-media-id}?fields=permalink`를 불러 읽는다.
+//! - permalink는 `threads_publish` 응답의 미디어 ID로 `GET /v1.0/{threads-media-id}?fields=permalink`를 불러 읽는다.
 //!   출처(2026-11-28 확인): Meta 공식 문서
 //!   <https://developers.facebook.com/documentation/threads/retrieve-and-discover-posts/retrieve-posts>
 //!   ("Retrieve a single Threads media object", 응답 예시
@@ -51,7 +51,7 @@ impl Threads {
         Ok(self.send::<Created>(request).await?.id)
     }
 
-    /// `POST /v1.0/{user-id}/threads_publish`: 컨테이너를 게시하고, 게시한 글의 미디어 ID를 돌려준다.
+    /// `POST /v1.0/{user-id}/threads_publish`: 컨테이너를 게시하고, 올린 글의 미디어 ID를 돌려준다.
     pub async fn publish(
         &self,
         access_token: &str,
@@ -67,7 +67,7 @@ impl Threads {
         Ok(self.send::<Created>(request).await?.id)
     }
 
-    /// `GET /v1.0/{media-id}?fields=permalink`: 게시한 글의 주소.
+    /// `GET /v1.0/{media-id}?fields=permalink`: 올린 글의 주소.
     pub async fn permalink(
         &self,
         access_token: &str,

@@ -1,8 +1,8 @@
-//! Threads에 나르기: 소개 문구를 본문으로, 티스토리 나른 글 주소를 링크로 올리고(컨테이너 → 게시),
-//! 게시한 글의 permalink를 Notion의 Threads 칸에 적는다.
+//! Threads에 나르기: 소개 문구를 본문으로, 티스토리 나른 글 주소를 링크로 올리고(컨테이너 만들기 → `threads_publish`),
+//! 올린 글의 permalink를 Notion의 Threads 칸에 적는다.
 //!
 //! 어느 요청도 다시 보내지 않는다. 실패하면 Notion에 아무것도 적지 않으므로, 다시 부탁하면 다시 올린다.
-//! 다만 게시한 뒤에 멈추면(주소를 못 얻었거나 Notion에 못 적었으면) 나른 것으로 돌려주고,
+//! 다만 올린 뒤에 멈추면(주소를 못 얻었거나 Notion에 못 적었으면) 나른 것으로 돌려주고,
 //! broco가 주소를 손으로 적게 한다. 다시 부탁하면 한 번 더 올라가기 때문이다.
 
 use super::{Error, Ferry, Outcome, Problem, ThreadsToken, post::Post, spec::SpecProperty};
@@ -92,12 +92,12 @@ impl Ferry {
     }
 }
 
-/// 게시 요청이 실패한 이유. 답을 받지 못했으면 글이 올라갔을 수 있다.
+/// 올리기 요청(`threads_publish`)이 실패한 이유. 답을 받지 못했으면 글이 올라갔을 수 있다.
 fn publish_failed(e: ThreadsError) -> String {
     match e {
-        ThreadsError::Api { .. } => format!("Threads에 게시하지 못했다. {}", why(e)),
+        ThreadsError::Api { .. } => format!("Threads에 올리지 못했다. {}", why(e)),
         e => format!(
-            "Threads에 게시하는 요청에 제대로 된 답이 없었다({e}). 글이 올라갔을 수 있다. Threads에서 확인하고, 올라갔으면 그 주소를 Notion 글의 Threads 칸에 넣어라. 올라가지 않았으면 다시 부탁하라."
+            "Threads에 올리는 요청에 제대로 된 답이 없었다({e}). 글이 올라갔을 수 있다. Threads에서 확인하고, 올라갔으면 그 주소를 Notion 글의 Threads 칸에 넣어라. 올라가지 않았으면 다시 부탁하라."
         ),
     }
 }

@@ -91,12 +91,12 @@ pub async fn refresh_token(server: &MockServer, status: u16, body: Value) {
         .await;
 }
 
-/// fixture의 가짜 컨테이너 ID, 게시한 글의 미디어 ID, 그 글의 permalink.
+/// fixture의 가짜 컨테이너 ID, 올린 글의 미디어 ID, 그 글의 permalink.
 pub const CONTAINER_ID: &str = "3000000000000001";
 pub const MEDIA_ID: &str = "4000000000000001";
 pub const PERMALINK: &str = "https://www.threads.com/@example_user/post/AbCdEf12345";
 
-/// `POST /v1.0/{user-id}/threads`: 게시할 컨테이너 만들기.
+/// `POST /v1.0/{user-id}/threads`: 올릴 컨테이너 만들기.
 pub async fn create_container(server: &MockServer, status: u16, body: Value) {
     Mock::given(method("POST"))
         .and(path(format!("/v1.0/{USER_ID}/threads")))
@@ -114,7 +114,7 @@ pub async fn publish(server: &MockServer, status: u16, body: Value) {
         .await;
 }
 
-/// `GET /v1.0/{media-id}`: 게시한 글 읽기(permalink).
+/// `GET /v1.0/{media-id}`: 올린 글 읽기(permalink).
 pub async fn media(server: &MockServer, media_id: &str, status: u16, body: Value) {
     Mock::given(method("GET"))
         .and(path(format!("/v1.0/{media_id}")))
@@ -154,7 +154,7 @@ pub async fn token_checks(h: &Harness) -> Vec<wiremock::Request> {
         .collect()
 }
 
-/// 토큰 확인, 컨테이너 만들기, 게시, permalink 읽기가 모두 fixture대로 되는 Threads.
+/// 토큰 확인, 컨테이너 만들기, 컨테이너 게시, permalink 읽기가 모두 fixture대로 되는 Threads.
 pub async fn accepts_posts(server: &MockServer) {
     me(server, 200, fixture("threads/me.json")).await;
     create_container(server, 200, fixture("threads/container.json")).await;
