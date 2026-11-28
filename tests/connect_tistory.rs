@@ -61,6 +61,20 @@ async fn connect_tistory_keeps_nothing_when_the_window_is_closed_before_login() 
 }
 
 #[tokio::test]
+async fn connect_tistory_keeps_nothing_when_tistory_does_not_take_the_new_session() {
+    let h = Harness::new().await;
+    h.tistory.window.will_log_in(tistory::SESSION);
+    h.tistory
+        .my_blogs(401, serde_json::json!({ "error": "unauthorized" }))
+        .await;
+
+    let err = h.ferry().connect_tistory().await.unwrap_err();
+
+    assert!(err.to_string().contains("ferry connect tistory"), "{err}");
+    assert_eq!(h.secrets.value(SecretKey::TistorySession), None);
+}
+
+#[tokio::test]
 async fn connect_tistory_tells_to_make_a_blog_when_the_account_has_none() {
     let h = Harness::new().await;
     h.tistory.window.will_log_in(tistory::SESSION);

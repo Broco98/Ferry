@@ -31,6 +31,10 @@ pub enum Error {
     #[error("{0} 터미널에서 `ferry connect tistory`를 다시 실행하라.")]
     TistoryLogin(#[from] LoginError),
     #[error(
+        "티스토리가 방금 로그인한 세션을 받지 않았다. 로그인이 끝까지 되지 않았을 수 있다. 터미널에서 `ferry connect tistory`를 다시 실행하라."
+    )]
+    TistorySessionRejected,
+    #[error(
         "로그인한 카카오 계정에 티스토리 블로그가 없다. 티스토리에서 블로그를 만든 뒤 `ferry connect tistory`를 다시 실행하라."
     )]
     NoTistoryBlog,

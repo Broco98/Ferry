@@ -7,17 +7,27 @@
 //!   나르기는 창만 띄우고 바로 돌아간다([`Ferry::open_tistory_login`]).
 
 use super::{Error, Ferry};
-use crate::{secrets::SecretKey, tistory::Blog};
+use crate::{
+    secrets::SecretKey,
+    tistory::{Blog, TistoryError},
+};
 
 impl Ferry {
     /// Ferry 전용 Chrome 창을 띄우고 broco가 로그인을 마칠 때까지 기다린다.
-    /// 세션 쿠키를 키체인에 넣고, 로그인한 계정의 블로그 목록을 돌려준다.
+    /// 그 세션으로 내 블로그 목록을 받아 세션이 맞는지 확인한 뒤 세션 쿠키를 키체인에 넣고, 목록을 돌려준다.
     /// 목록에서 고른 블로그는 [`Ferry::choose_tistory_blog`]로 설정 파일에 둔다.
     pub async fn connect_tistory(&self) -> Result<Vec<Blog>, Error> {
         let login = self.out.tistory.login_window.open().await?;
         let session = login.await?;
+        let blogs = self
+            .tistory_with(&session)
+            .my_blogs()
+            .await
+            .map_err(|e| match e {
+                TistoryError::SessionExpired => Error::TistorySessionRejected,
+                e => e.into(),
+            })?;
         self.out.secrets.set(SecretKey::TistorySession, &session)?;
-        let blogs = self.tistory_with(&session).my_blogs().await?;
         if blogs.is_empty() {
             return Err(Error::NoTistoryBlog);
         }
