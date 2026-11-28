@@ -20,6 +20,9 @@ thiserror = "2"
 anyhow = "1"
 toml = "1.2"
 dirs = "7"
+chromiumoxide = { version = "0.9.1", default-features = false }
+futures = "0.3"
+async-trait = "0.1"
 unicode-segmentation = "1.13"
 
 [dev-dependencies]
