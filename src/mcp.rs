@@ -50,6 +50,24 @@ impl FerryMcp {
             .map_err(|e| e.to_string())
     }
 
+    /// Notion 글 하나를 티스토리·Threads로 나른다. broco가 나르기를 부탁했을 때만 부른다. 부탁이 곧 확인이다.
+    /// 나르기 전 검사(글이 글 DB에 있고 규격에 맞는지, 소개 문구가 있고 500자 안인지)에서 하나라도 걸리면
+    /// 아무 데도 올리지 않고 걸린 것을 모두 problems로 돌려준다. 검사를 지나면 도착지마다(tistory, threads)
+    /// 결과를 돌려준다: carried(나름, 주소), skipped(이미 나름, 주소), failed(실패, 이유), not_attempted(앞 도착지 실패로 하지 않음).
+    /// carried에 not_recorded가 있으면 Notion에 주소를 적지 못한 것이니, 그 내용을 broco에게 꼭 전하라.
+    /// 지금은 티스토리 칸이 이미 채워진 글만 Threads로 나를 수 있다.
+    #[tool]
+    async fn carry(
+        &self,
+        Parameters(PostArgs { post_link }): Parameters<PostArgs>,
+    ) -> Result<Json<crate::core::Carried>, String> {
+        self.ferry
+            .carry(&post_link)
+            .await
+            .map(Json)
+            .map_err(|e| e.to_string())
+    }
+
     /// 아무 데도 올리지 않고, Notion 글이 티스토리에 어떤 HTML로 올라갈지, Threads에 어떤 본문(소개 문구)과 링크로 올라갈지,
     /// 나르기 전 검사에서 걸린 것을 보여 준다. 티스토리에 아직 나르지 않은 글이면 링크는 자리표시다.
     #[tool]
