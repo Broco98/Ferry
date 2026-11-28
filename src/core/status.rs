@@ -1,7 +1,7 @@
 //! `status()`: Notion·티스토리·Threads 연결 상태, Threads 토큰 만료일, 준비 상태를 모으고,
-//! 남은 할 일을 판단([`step::todo`](super::step))에 맡긴다.
+//! 남은 할 일은 판단(`step::todo`)에 맡긴다.
 //!
-//! 상태는 이미 있는 확인을 그대로 쓴다: Threads는 [`Ferry::threads_token`](토큰이 필요하면 이때 갱신한다),
+//! 상태는 이미 있는 확인을 그대로 쓴다: Threads는 [`Ferry::threads_token`]이고 토큰이 필요하면 이때 갱신한다.
 //! 티스토리는 [`Ferry::tistory_connection`], Notion과 준비는 키체인의 연동 토큰, 설정 파일, 글 DB 찾기(`posts_db`)다.
 //! 어느 서비스에 닿지 못하면 그 서비스만 '알 수 없음'으로 두고 나머지는 계속 본다.
 
