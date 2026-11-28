@@ -2,7 +2,7 @@
 //! 블로그의 `content.css`가 에디터로 쓴 글과 같게 보여 준다.
 
 use super::Renderer;
-use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListKind};
+use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListKind, Table};
 
 pub struct TistoryRenderer;
 
@@ -21,6 +21,7 @@ impl Renderer for TistoryRenderer {
                 // Notion 인용은 왼쪽 세로줄 모양이라 슬라이스형(style2)이 가장 가깝다.
                 Block::Quote(lines) => quote("style2", lines),
                 Block::Code(c) => code(c),
+                Block::Table(t) => table(t),
                 Block::Divider => {
                     r#"<hr contenteditable="false" data-ke-type="horizontalRule" data-ke-style="style1">"#
                         .to_owned()
@@ -72,6 +73,40 @@ fn code_language(notion: Option<&str>) -> &str {
         }
         _ => "plaintext",
     }
+}
+
+/// 첫 행 머리글은 `thead`의 `th`로, 첫 열 머리글은 행마다 첫 칸의 `th`로 둔다.
+fn table(t: &Table) -> String {
+    let mut html = String::from(
+        r#"<table style="border-collapse: collapse; width: 100%;" data-ke-align="alignLeft" data-ke-style="style1">"#,
+    );
+    let (head, body) = match t.rows.split_first() {
+        Some((first, rest)) if t.column_header => (Some(first), rest),
+        _ => (None, t.rows.as_slice()),
+    };
+    if let Some(row) = head {
+        html.push_str("<thead>");
+        table_row(&mut html, row, |_| true);
+        html.push_str("</thead>");
+    }
+    if !body.is_empty() {
+        html.push_str("<tbody>");
+        for row in body {
+            table_row(&mut html, row, |i| t.row_header && i == 0);
+        }
+        html.push_str("</tbody>");
+    }
+    html.push_str("</table>");
+    html
+}
+
+fn table_row(out: &mut String, cells: &[Vec<Inline>], is_header: impl Fn(usize) -> bool) {
+    out.push_str("<tr>");
+    for (i, cell) in cells.iter().enumerate() {
+        let tag = if is_header(i) { "th" } else { "td" };
+        out.push_str(&format!("<{tag}>{}</{tag}>", inlines_html(cell)));
+    }
+    out.push_str("</tr>");
 }
 
 /// 인용 상자. 줄은 `<br>`로 잇는다.

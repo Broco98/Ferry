@@ -128,3 +128,39 @@ async fn preview_turns_a_divider_into_a_tistory_horizontal_rule() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_turns_a_table_into_a_tistory_table_with_its_headers() {
+    let (_, preview) = preview_with(&[
+        (notion::POST_ID, "children_tables"),
+        (block(0x20), "children_table_column_header"),
+        (block(0x23), "children_table_row_header"),
+    ])
+    .await;
+
+    // 행은 표 블록의 자식으로 읽는다. 첫 행 머리글은 thead의 th, 첫 열 머리글은 행마다 첫 칸의 th다.
+    let table = r#"<table style="border-collapse: collapse; width: 100%;" data-ke-align="alignLeft" data-ke-style="style1">"#;
+    assert_eq!(
+        preview.tistory_html,
+        [
+            [
+                table,
+                "<thead><tr><th>언어</th><th>특징</th></tr></thead>",
+                "<tbody><tr><td><strong>Rust</strong></td><td></td></tr></tbody>",
+                "</table>",
+            ]
+            .concat(),
+            [
+                table,
+                "<tbody>",
+                "<tr><th>Rust</th><td>빠르다<br>안전하다</td></tr>",
+                "<tr><th>Go</th><td>단순하다</td></tr>",
+                "</tbody>",
+                "</table>",
+            ]
+            .concat(),
+        ]
+        .join("\n")
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}

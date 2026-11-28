@@ -13,6 +13,17 @@ pub enum Block {
     Quote(Vec<Vec<Inline>>),
     Code(Code),
     Divider,
+    Table(Table),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Table {
+    /// 첫 행이 머리글이다.
+    pub column_header: bool,
+    /// 첫 열이 머리글이다.
+    pub row_header: bool,
+    /// 행마다 칸, 칸마다 글자 토막. 빈 칸은 빈 묶음이다.
+    pub rows: Vec<Vec<Vec<Inline>>>,
 }
 
 /// 코드 블록. 글자 서식은 담지 않는다.

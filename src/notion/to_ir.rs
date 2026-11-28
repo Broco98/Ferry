@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use super::NotionBlock;
-use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListItem, ListKind, Marks};
+use crate::ir::{Block, Code, HeadingLevel, Inline, List, ListItem, ListKind, Marks, Table};
 
 /// 바꾼 결과. 바꾸지 못한 블록은 버리지 않고 `unsupported`에 모은다.
 #[derive(Debug, Default)]
@@ -32,7 +32,7 @@ pub fn to_ir(blocks: &[NotionBlock]) -> Converted {
 /// 이 블록의 자식을 읽어야 하는지. 지원하는 블록 가운데 자식을 가질 수 있는 것만 내려간다.
 /// 지원하지 않는 블록 안으로는 내려가지 않는다. 그 블록 하나를 알리면 충분하다.
 pub(super) fn reads_children(block: &NotionBlock) -> bool {
-    list_kind(block).is_some()
+    list_kind(block).is_some() || block.kind == "table"
 }
 
 #[derive(Default)]
@@ -60,6 +60,7 @@ impl Converter {
                 "quote" => out.push(Block::Quote(vec![rich_text(block)])),
                 "code" => out.push(Block::Code(code(block))),
                 "divider" => out.push(Block::Divider),
+                "table" => out.push(Block::Table(table(block))),
                 _ => self.unsupported(block),
             }
         }
@@ -150,6 +151,41 @@ fn same_list(a: ListKind, b: ListKind) -> bool {
         (ListKind::Bulleted, ListKind::Bulleted)
             | (ListKind::Numbered { .. }, ListKind::Numbered { .. })
     )
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct TableBody {
+    has_column_header: bool,
+    has_row_header: bool,
+}
+
+#[derive(Deserialize, Default)]
+struct TableRowBody {
+    #[serde(default)]
+    cells: Vec<Vec<RichText>>,
+}
+
+/// 표의 행은 표 블록의 자식(`table_row`)으로 온다.
+fn table(block: &NotionBlock) -> Table {
+    let body: TableBody = serde_json::from_value(block.body.clone()).unwrap_or_default();
+    let rows = block
+        .children
+        .iter()
+        .filter(|row| row.kind == "table_row")
+        .map(|row| {
+            let row: TableRowBody = serde_json::from_value(row.body.clone()).unwrap_or_default();
+            row.cells
+                .into_iter()
+                .map(|cell| cell.into_iter().map(inline).collect())
+                .collect()
+        })
+        .collect();
+    Table {
+        column_header: body.has_column_header,
+        row_header: body.has_row_header,
+        rows,
+    }
 }
 
 #[derive(Deserialize, Default)]
