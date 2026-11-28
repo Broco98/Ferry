@@ -10,13 +10,10 @@
 
 use super::{
     Ferry, Problem,
-    body_check::{Body, ImageFormat, downloaded_image_format, file_name, images},
+    body_check::{Body, downloaded_image_format, file_name, images, upload_name},
     carry_tistory::LOG_IN_AGAIN,
 };
-use crate::{
-    render::UploadedImage,
-    tistory::{Tistory, TistoryError},
-};
+use crate::tistory::{AttachedImage, ImageFormat, Tistory, TistoryError};
 
 /// 그림을 티스토리에 올리지 못했다.
 pub(super) enum ImagesNotCarried {
@@ -33,7 +30,7 @@ impl Ferry {
         tistory: &Tistory,
         blog: &str,
         body: &mut Body,
-    ) -> Result<Vec<UploadedImage>, ImagesNotCarried> {
+    ) -> Result<Vec<AttachedImage>, ImagesNotCarried> {
         let images: Vec<_> = images(&body.blocks).collect();
         let mut kept = std::mem::take(&mut body.downloaded).into_iter();
 
@@ -65,27 +62,15 @@ impl Ferry {
 
         let mut uploaded = Vec::with_capacity(images.len());
         for ((image, file), format) in images.iter().zip(downloaded).zip(formats) {
-            let size = pixel_size(&file.bytes);
-            let name = format.upload_name(image);
+            let name = upload_name(image, format);
             let attached = tistory
-                .attach_image(blog, &name, format.mime, file.bytes)
+                .attach_image(blog, &name, format, file.bytes)
                 .await
                 .map_err(|e| ImagesNotCarried::Failed(upload_failed(&name, uploaded.len(), e)))?;
-            uploaded.push(UploadedImage {
-                reference: attached.reference,
-                size,
-            });
+            uploaded.push(attached);
         }
         Ok(uploaded)
     }
-}
-
-/// 그림의 픽셀 크기(가로, 세로). 읽지 못하면 없다.
-fn pixel_size(bytes: &[u8]) -> Option<(u32, u32)> {
-    let size = imagesize::blob_size(bytes).ok()?;
-    let width = u32::try_from(size.width).ok()?;
-    let height = u32::try_from(size.height).ok()?;
-    (width > 0 && height > 0).then_some((width, height))
 }
 
 /// 그림 올리기가 실패한 이유와 할 일. 앞서 올린 그림은 티스토리에 남는다.

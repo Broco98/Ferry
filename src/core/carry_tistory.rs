@@ -151,7 +151,7 @@ impl Ferry {
             tags: post.tags.clone(),
             // 나르기는 언제나 공개로 올린다.
             visibility: Visibility::Public,
-            attachments: images.into_iter().map(|i| i.reference).collect(),
+            images,
         };
         let url = match tistory.create_post(&blog, &new_post).await {
             Ok(url) => url,

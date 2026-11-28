@@ -9,4 +9,4 @@ pub trait Renderer {
     fn render(&self, blocks: &[Block]) -> String;
 }
 
-pub use tistory::{TistoryRenderer, UploadedImage};
+pub use tistory::TistoryRenderer;
