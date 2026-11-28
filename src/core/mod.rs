@@ -23,6 +23,7 @@ pub use problem::Problem;
 
 use crate::{
     clock::{Clock, SystemClock},
+    config::{ConfigError, ConfigFile, ConfigStore},
     notion::{self, Notion},
     secrets::{Keychain, SecretKey, SecretStore},
 };
@@ -32,17 +33,19 @@ pub struct Outside {
     /// Notion API 기본 주소(`/`로 끝난다)
     pub notion: Url,
     pub secrets: Arc<dyn SecretStore>,
+    pub config: Arc<dyn ConfigStore>,
     pub clock: Arc<dyn Clock>,
 }
 
 impl Outside {
-    /// 이 Mac의 실제 바깥: 실제 서비스 주소, 로그인 키체인, 시스템 시계.
-    pub fn on_this_mac() -> Self {
-        Self {
+    /// 이 Mac의 실제 바깥: 실제 서비스 주소, 로그인 키체인, 기본 위치의 설정 파일, 시스템 시계.
+    pub fn on_this_mac() -> Result<Self, ConfigError> {
+        Ok(Self {
             notion: Url::parse(notion::API_BASE).expect("Notion API 주소"),
             secrets: Arc::new(Keychain),
+            config: Arc::new(ConfigFile::default_location()?),
             clock: Arc::new(SystemClock),
-        }
+        })
     }
 }
 

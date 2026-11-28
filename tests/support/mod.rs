@@ -2,6 +2,7 @@
 //!
 //! - Notion: 테스트 안에서 띄우는 가짜 HTTP 서버(wiremock). 본체에 그 주소를 넘긴다.
 //! - 키체인: 메모리 비밀값 저장소
+//! - 설정 파일: 메모리 설정 저장소
 //! - 시계: 고정 시계
 //!
 //! 테스트는 도구가 돌려준 결과와 가짜 서버가 받은 요청만 본다.
@@ -21,6 +22,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use ferry::{
     Ferry, Outside,
     clock::Clock,
+    config::{Config, ConfigError, ConfigStore},
     secrets::{SecretError, SecretKey, SecretStore},
 };
 use url::Url;
@@ -33,6 +35,7 @@ pub const NOTION_TOKEN: &str = "test-notion-token";
 pub struct Harness {
     pub notion: MockServer,
     pub secrets: Arc<MemorySecrets>,
+    pub config: Arc<MemoryConfig>,
     pub clock: Arc<FixedClock>,
 }
 
@@ -42,6 +45,7 @@ impl Harness {
         Self {
             notion: MockServer::start().await,
             secrets: Arc::new(MemorySecrets::default()),
+            config: Arc::new(MemoryConfig::default()),
             clock: Arc::new(FixedClock::at("2026-11-28T10:00:00+09:00")),
         }
     }
@@ -57,6 +61,7 @@ impl Harness {
         Ferry::new(Outside {
             notion: base_url(&self.notion),
             secrets: self.secrets.clone(),
+            config: self.config.clone(),
             clock: self.clock.clone(),
         })
     }
@@ -92,6 +97,31 @@ impl SecretStore for MemorySecrets {
 
     fn set(&self, key: SecretKey, value: &str) -> Result<(), SecretError> {
         self.put(key, value);
+        Ok(())
+    }
+}
+
+/// 설정 파일 대신 쓰는 메모리 저장소.
+#[derive(Default)]
+pub struct MemoryConfig(Mutex<Config>);
+
+impl MemoryConfig {
+    pub fn put(&self, config: Config) {
+        *self.0.lock().unwrap() = config;
+    }
+
+    pub fn value(&self) -> Config {
+        self.0.lock().unwrap().clone()
+    }
+}
+
+impl ConfigStore for MemoryConfig {
+    fn load(&self) -> Result<Config, ConfigError> {
+        Ok(self.value())
+    }
+
+    fn save(&self, config: &Config) -> Result<(), ConfigError> {
+        self.put(config.clone());
         Ok(())
     }
 }

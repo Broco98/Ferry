@@ -1,6 +1,8 @@
 //! 도구가 실패로 돌려주는 것. 문구는 그대로 broco에게 보이므로 할 일을 함께 적는다.
 
-use crate::{notion::NotionError, notion::link::LinkError, secrets::SecretError};
+use crate::{
+    config::ConfigError, notion::NotionError, notion::link::LinkError, secrets::SecretError,
+};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -28,6 +30,8 @@ pub enum Error {
     Notion(NotionError),
     #[error(transparent)]
     Secrets(#[from] SecretError),
+    #[error(transparent)]
+    Config(#[from] ConfigError),
 }
 
 impl From<NotionError> for Error {

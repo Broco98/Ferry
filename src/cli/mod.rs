@@ -40,7 +40,7 @@ pub enum ConnectTarget {
 }
 
 pub async fn run(cli: Cli) -> anyhow::Result<()> {
-    let ferry = Ferry::new(Outside::on_this_mac());
+    let ferry = Ferry::new(Outside::on_this_mac()?);
     match cli.command.unwrap_or(Command::Serve) {
         Command::Serve => mcp::serve(Arc::new(ferry)).await,
         Command::Connect { target } => match target {

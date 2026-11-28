@@ -18,6 +18,9 @@ rpassword = "7.5"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
 thiserror = "2"
 anyhow = "1"
+toml = "1.2"
+dirs = "7"
 
 [dev-dependencies]
 wiremock = "0.6.5"
+tempfile = "3"
