@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use super::{Error, Ferry, Problem};
 use crate::{
-    notion::{self, link},
+    notion::{self, NotionError, link},
     render::{Renderer, TistoryRenderer},
 };
 
@@ -20,7 +20,14 @@ pub struct Preview {
 impl Ferry {
     pub async fn preview(&self, post_link: &str) -> Result<Preview, Error> {
         let page_id = link::page_id(post_link)?;
-        let blocks = self.notion()?.block_children(&page_id).await?;
+        let blocks = self
+            .notion()?
+            .block_children(&page_id)
+            .await
+            .map_err(|e| match e {
+                NotionError::NotFound => Error::PostNotFound,
+                e => e.into(),
+            })?;
         let converted = notion::to_ir(&blocks);
         Ok(Preview {
             tistory_html: TistoryRenderer.render(&converted.blocks),

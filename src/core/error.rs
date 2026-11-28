@@ -12,6 +12,10 @@ pub enum Error {
         "Notion이 저장된 연동 토큰을 받지 않았다. 토큰이 바뀌었거나 폐기됐을 수 있다. 터미널에서 `ferry connect notion`을 다시 실행하라."
     )]
     NotionTokenRejected,
+    #[error(
+        "Notion에서 글을 찾지 못했다. 링크가 맞는지, 글이 Ferry 연동에 연결된 페이지(Ferry 페이지) 안에 있는지 확인하라."
+    )]
+    PostNotFound,
     #[error(transparent)]
     Link(#[from] LinkError),
     #[error("{0}")]

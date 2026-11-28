@@ -145,3 +145,37 @@ async fn preview_reads_with_the_stored_token_and_a_fixed_notion_version() {
     assert_eq!(header("authorization"), "Bearer test-notion-token");
     assert_eq!(header("notion-version"), "2026-03-11");
 }
+
+#[tokio::test]
+async fn preview_without_notion_connection_says_to_run_ferry_connect_notion() {
+    let h = Harness::new().await;
+
+    let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
+
+    assert!(err.to_string().contains("`ferry connect notion`"), "{err}");
+    assert!(h.notion_requests().await.is_empty());
+}
+
+#[tokio::test]
+async fn preview_with_a_rejected_token_says_to_connect_notion_again() {
+    let h = Harness::with_notion_connected().await;
+    notion::fail_everything(&h.notion, 401, fixture("notion/error_401.json")).await;
+
+    let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
+
+    let message = err.to_string();
+    assert!(message.contains("`ferry connect notion`"), "{message}");
+    assert!(!message.contains(support::NOTION_TOKEN), "{message}");
+}
+
+#[tokio::test]
+async fn preview_of_a_post_ferry_cannot_see_says_what_to_check() {
+    let h = Harness::with_notion_connected().await;
+    notion::fail_everything(&h.notion, 404, fixture("notion/error_404.json")).await;
+
+    let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
+
+    let message = err.to_string();
+    assert!(message.contains("글을 찾지 못했다"), "{message}");
+    assert!(message.contains("Ferry 연동"), "{message}");
+}
