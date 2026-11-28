@@ -34,7 +34,7 @@ impl Ferry {
         let converted = notion::to_ir(&blocks);
         Ok(Preview {
             threads: post.threads_preview(),
-            tistory_html: TistoryRenderer.render(&converted.blocks),
+            tistory_html: TistoryRenderer::PREVIEW.render(&converted.blocks),
             problems: super::body_check::body_problems(&converted),
         }
         .with_post_problems(post))

@@ -57,7 +57,8 @@ impl FerryMcp {
     /// carried에 not_recorded가 있으면 Notion에 주소를 적지 못한 것이니, 그 내용을 broco에게 꼭 전하라.
     /// login_window_opened가 참이면 티스토리 로그인이 끊겨 Ferry 전용 Chrome 창을 띄운 것이니, broco에게 그 창에서 로그인한 뒤 다시 부탁하라고 전하라.
     /// 실패 이유에 "글이 생겼을 수 있다"가 있으면 다시 부르지 말고 broco에게 티스토리에서 확인하라고 전하라.
-    /// 그림이 있는 글은 아직 나를 수 없다.
+    /// 그림은 나르기 안에서 Notion에서 내려받아 티스토리에 올린다. 내려받은 그림이 티스토리가 받지 않는 형식이면
+    /// 아무 데도 올리지 않고 problems로 돌려준다. 그림 올리기가 하나라도 실패하면 글을 만들지 않는다.
     #[tool]
     async fn carry(
         &self,

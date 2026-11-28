@@ -3,6 +3,7 @@
 //! - Notion: 테스트 안에서 띄우는 가짜 HTTP 서버(wiremock). 본체에 그 주소를 넘긴다.
 //! - Threads: 가짜 HTTP 서버, 고정 OAuth `state`(`threads.rs`)
 //! - 티스토리: 가짜 HTTP 서버, 띄웠다는 기록만 남기는 Ferry 전용 Chrome 창(`tistory.rs`)
+//! - 글의 그림 파일: 가짜 HTTP 서버. Notion 글의 그림 주소가 이 서버를 가리키게 한다(`files.rs`)
 //! - 키체인: 메모리 비밀값 저장소
 //! - 설정 파일: 메모리 설정 저장소
 //! - 시계: 고정 시계
@@ -13,6 +14,7 @@
 // 테스트 파일마다 이 모듈을 따로 컴파일하므로, 한 파일에서 안 쓰는 도우미가 생긴다.
 #![allow(dead_code)]
 
+pub mod files;
 pub mod notion;
 pub mod threads;
 pub mod tistory;

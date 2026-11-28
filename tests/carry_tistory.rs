@@ -1,5 +1,5 @@
 //! `carry(글 링크)`의 티스토리 나르기: 아직 나르지 않은 글을 티스토리에 공개 글로 올리고, 그 주소를 곧바로
-//! Notion에 적은 뒤 Threads로 이어 나른다. 그림이 있는 글은 아직 나르지 않는다(#9).
+//! Notion에 적은 뒤 Threads로 이어 나른다. 그림 나르기는 `carry_images.rs`에서 본다.
 
 mod support;
 
@@ -257,25 +257,6 @@ async fn carry_lists_the_block_intro_and_category_problems_at_once_and_posts_not
     );
     assert_nothing_carried(&h).await;
     assert!(h.tistory.post_searches().await.is_empty());
-}
-
-#[tokio::test]
-async fn carry_of_a_post_with_pictures_stops_saying_pictures_cannot_be_carried_yet() {
-    let h = ready(
-        fixture("notion/page_post.json"),
-        fixture("notion/children_images.json"),
-    )
-    .await;
-    h.tistory.accepts_posts().await;
-    threads::accepts_posts(&h.threads.server).await;
-
-    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
-
-    assert_eq!(
-        carried.problems,
-        [Problem::ImagesCannotBeCarriedYet { count: 2 }]
-    );
-    assert_nothing_carried(&h).await;
 }
 
 /// 다시 로그인한 뒤의 가짜 티스토리 세션 쿠키 값.

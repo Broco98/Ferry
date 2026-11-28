@@ -4,8 +4,10 @@
 //! 2. 아직 나르지 않은 도착지에 필요한 검사만 모두 하고 걸린 것을 모은다.
 //!    하나라도 걸리면 아무 도착지에도 올리지 않는다.
 //!    - Threads: 소개 문구, Threads 토큰(필요하면 이때 갱신한다)
-//!    - 티스토리: 본문(블록, 그림), 카테고리, 티스토리 세션. 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
+//!    - 티스토리: 본문(블록, 그림 형식), 카테고리, 티스토리 세션. 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
 //! 3. 티스토리에 나른다(`carry_tistory`). 이미 나른 글이면 건너뛴다. 같은 제목의 글이 있으면 올리지 않는다.
+//!    그림은 이때 내려받아 실제 형식을 보고 올린다(`carry_images`). 받지 않는 형식이면 아무것도 올리지 않고
+//!    2의 검사에서 걸린 것처럼 돌려준다.
 //! 4. Threads에 나른다(`carry_threads`). 이미 나른 글이면 건너뛰고, 붙일 티스토리 주소가 없으면 하지 않는다.
 //! 5. 나르면 곧바로 나른 글 주소를 Notion에 적는다([`Ferry::record_carried`]).
 //!
@@ -118,7 +120,13 @@ impl Ferry {
 
         let tistory = match tistory {
             TistoryPlan::AlreadyCarried(url) => Outcome::Skipped { url },
-            TistoryPlan::Carry(ready) => self.carry_to_tistory(&notion, &mut post, ready).await,
+            // 내려받은 그림의 실제 형식에서 걸리면 아무 도착지에도 올리지 않은 것이므로 검사에서 걸린 것으로 돌려준다.
+            TistoryPlan::Carry(ready) => {
+                match self.carry_to_tistory(&notion, &mut post, ready).await {
+                    Ok(outcome) => outcome,
+                    Err(problems) => return Ok(Carried::stopped(problems, false)),
+                }
+            }
         };
 
         let threads = if let Some(url) = &post.threads_url {
