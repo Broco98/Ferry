@@ -2,6 +2,7 @@
 
 mod support;
 
+use ferry::core::Problem;
 use support::{Harness, fixture, notion};
 
 #[tokio::test]
@@ -239,4 +240,32 @@ async fn preview_refuses_links_that_are_not_a_post_without_asking_notion() {
         assert!(err.to_string().contains(expected), "{link}: {err}");
     }
     assert!(h.notion_requests().await.is_empty());
+}
+
+#[tokio::test]
+async fn preview_lists_blocks_it_cannot_carry_instead_of_dropping_them_silently() {
+    let h = Harness::with_notion_connected().await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_with_to_do.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    assert_eq!(
+        preview.problems,
+        [Problem::UnsupportedBlock {
+            block_type: "to_do".into()
+        }]
+    );
+    assert_eq!(
+        preview.tistory_html,
+        [
+            r#"<p data-ke-size="size16">앞 문단</p>"#,
+            r#"<p data-ke-size="size16">뒤 문단</p>"#,
+        ]
+        .join("\n")
+    );
 }
