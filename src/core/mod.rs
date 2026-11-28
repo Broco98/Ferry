@@ -18,6 +18,10 @@ mod spec;
 // 도구
 mod prepare;
 mod preview;
+mod status;
+
+// '지금 상태 → 다음 할 일' 판단(`status`, `guide`, `ferry setup`, 도구의 안내가 같이 쓴다)
+mod step;
 
 // 연결
 mod connect_notion;
@@ -39,6 +43,8 @@ pub use prepare::Prepared;
 pub use preview::Preview;
 pub use problem::Problem;
 pub use spec::SpecMismatch;
+pub use status::{NotionStatus, PreparedStatus, Status, ThreadsStatus, TistoryStatus};
+pub use step::{HandWork, Step, Todo};
 pub use threads_token::ThreadsToken;
 pub use tistory_connection::TistoryConnection;
 
