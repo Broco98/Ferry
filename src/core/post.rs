@@ -11,7 +11,10 @@ use super::{
     intro::intro_problem,
     spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatch},
 };
-use crate::notion::{Notion, NotionError, Parent};
+use crate::{
+    config::PostPropertyIds,
+    notion::{Notion, NotionError, Parent},
+};
 
 /// 티스토리에 나르기 전이라 아직 없는 링크의 자리표시.
 pub const TISTORY_LINK_PLACEHOLDER: &str = "{티스토리 나른 글 주소}";
@@ -27,12 +30,21 @@ pub struct ThreadsPreview {
 
 /// 글 DB의 글 하나에서 읽은 것과 걸린 것.
 pub(super) struct Post {
+    pub page_id: String,
     /// 소개 문구. 글이 글 DB 밖에 있거나 소개 문구 속성이 규격과 다르면 없다
     pub intro: Option<String>,
-    /// 티스토리 나른 글 주소. 아직 나르지 않았으면 없다
+    /// 나르기 기록: 티스토리 나른 글 주소. 아직 나르지 않았으면 없다
     pub tistory_url: Option<String>,
-    /// 글 DB 밖, 글 DB 규격, 소개 문구에서 걸린 것
+    /// 나르기 기록: Threads 나른 글 주소. 아직 나르지 않았으면 없다
+    pub threads_url: Option<String>,
+    /// 나르기 기록: 나른 날짜가 이미 적혀 있는지
+    pub carried_on: bool,
+    /// 나르기 기록을 적을 속성 ID(설정의 대응표). `problems`가 비어 있으면 규격 속성이 모두 이 ID로 있다
+    pub ids: PostPropertyIds,
+    /// 글 DB 밖, 글 DB 규격에서 걸린 것. 걸린 것이 있으면 위 나르기 기록은 믿을 수 없다
     pub problems: Vec<Problem>,
+    /// 소개 문구에서 걸린 것. Threads에 나를 때만 나르기를 막는다
+    pub intro_problem: Option<Problem>,
 }
 
 impl Post {
@@ -48,9 +60,10 @@ impl Post {
 }
 
 impl Preview {
-    /// 글 검사에서 걸린 것을 본문 검사에서 걸린 것 앞에 둔다.
-    pub(super) fn with_post_problems(mut self, problems: Vec<Problem>) -> Self {
-        self.problems.splice(0..0, problems);
+    /// 글 검사에서 걸린 것(글 DB, 소개 문구 순서)을 본문 검사에서 걸린 것 앞에 둔다.
+    pub(super) fn with_post_problems(mut self, post: Post) -> Self {
+        self.problems
+            .splice(0..0, post.problems.into_iter().chain(post.intro_problem));
         self
     }
 }
@@ -74,15 +87,20 @@ impl Ferry {
         if !matches!(&page.parent, Parent::DataSourceId { data_source_id: id, .. } if id == data_source_id)
         {
             return Ok(Post {
+                page_id: page_id.to_owned(),
                 intro: None,
                 tistory_url: None,
+                threads_url: None,
+                carried_on: false,
+                ids: ids.clone(),
                 problems: vec![Problem::NotInPostsDb],
+                intro_problem: None,
             });
         }
 
         // 글 DB 안의 페이지에는 그 DB의 속성이 모두 온다. 그래서 스키마를 따로 읽지 않고 페이지로 검사한다.
         let found = find_spec_properties(&page.schema(), ids, Lookup::ById);
-        let mut problems: Vec<_> = found
+        let problems: Vec<_> = found
             .iter()
             .filter_map(|(spec, f)| mismatch(*spec, f))
             .map(|mismatch| Problem::PostsDbMismatch { mismatch })
@@ -93,14 +111,16 @@ impl Ferry {
                 _ => None,
             })
         };
+        let url = |wanted: SpecProperty| value(wanted).and_then(|p| p.url()).map(str::to_owned);
         let intro = value(SpecProperty::Intro).and_then(|p| p.plain_text());
-        problems.extend(intro.as_deref().and_then(intro_problem));
-        let tistory_url = value(SpecProperty::Tistory)
-            .and_then(|p| p.url())
-            .map(str::to_owned);
         Ok(Post {
+            page_id: page_id.to_owned(),
+            intro_problem: intro.as_deref().and_then(intro_problem),
             intro,
-            tistory_url,
+            tistory_url: url(SpecProperty::Tistory),
+            threads_url: url(SpecProperty::Threads),
+            carried_on: value(SpecProperty::CarriedOn).is_some_and(|p| p.date_start().is_some()),
+            ids: ids.clone(),
             problems,
         })
     }

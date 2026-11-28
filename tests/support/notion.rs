@@ -99,6 +99,15 @@ pub async fn default_page(server: &MockServer, page_id: &str, body: Value) {
         .await;
 }
 
+/// `PATCH /v1/pages/{page_id}`: 페이지 속성 쓰기. 응답은 고친 뒤의 페이지다.
+pub async fn update_page(server: &MockServer, page_id: &str, status: u16, body: Value) {
+    Mock::given(method("PATCH"))
+        .and(path(format!("/v1/pages/{page_id}")))
+        .respond_with(ResponseTemplate::new(status).set_body_json(body))
+        .mount(server)
+        .await;
+}
+
 /// `GET /v1/databases/{database_id}`
 pub async fn database(server: &MockServer, database_id: &str, body: Value) {
     Mock::given(method("GET"))

@@ -37,6 +37,6 @@ impl Ferry {
             tistory_html: TistoryRenderer.render(&converted.blocks),
             problems: super::body_check::body_problems(&converted),
         }
-        .with_post_problems(post.problems))
+        .with_post_problems(post))
     }
 }
