@@ -81,7 +81,7 @@ impl Ferry {
 
         let state = self.out.threads.state.new_state();
         let authorize_url = threads::authorize_url(app_id, redirect_uri, &state);
-        let opened_in_browser = self.out.threads.browser.open(&authorize_url).is_ok();
+        let opened_in_browser = self.out.browser.open(&authorize_url).is_ok();
         Ok(ThreadsConsent {
             app_id: app_id.to_owned(),
             app_secret: app_secret.to_owned(),

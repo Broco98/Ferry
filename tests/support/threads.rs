@@ -1,11 +1,10 @@
-//! 가짜 Threads: 가짜 Graph API 서버, 연 주소를 기록만 하는 브라우저, 고정 `state`.
+//! 가짜 Threads: 가짜 Graph API 서버와 고정 `state`. 인증 주소를 연 기록은 [`Harness::browser`]에 남는다.
 //! 응답 본문은 `tests/fixtures/threads/`의 예시를 쓴다.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use ferry::{browser::Browser, core::ThreadsOutside, oauth::StateSource};
+use ferry::{core::ThreadsOutside, oauth::StateSource};
 use serde_json::Value;
-use url::Url;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
     matchers::{method, path},
@@ -34,21 +33,18 @@ pub const EXPIRES_IN: i64 = 5_183_944;
 /// 가짜 Threads 한 벌.
 pub struct FakeThreads {
     pub server: MockServer,
-    pub browser: Arc<RecordingBrowser>,
 }
 
 impl FakeThreads {
     pub async fn start() -> Self {
         Self {
             server: MockServer::start().await,
-            browser: Arc::new(RecordingBrowser::default()),
         }
     }
 
     pub fn outside(&self) -> ThreadsOutside {
         ThreadsOutside {
             api: super::base_url(&self.server),
-            browser: self.browser.clone(),
             state: Arc::new(FixedState),
         }
     }
@@ -56,23 +52,6 @@ impl FakeThreads {
     /// 가짜 Threads가 받은 요청 전부(매치되지 않은 것도 포함).
     pub async fn requests(&self) -> Vec<wiremock::Request> {
         self.server.received_requests().await.unwrap_or_default()
-    }
-}
-
-/// 주소를 열지 않고 기록만 하는 브라우저.
-#[derive(Default)]
-pub struct RecordingBrowser(Mutex<Vec<Url>>);
-
-impl RecordingBrowser {
-    pub fn opened(&self) -> Vec<Url> {
-        self.0.lock().unwrap().clone()
-    }
-}
-
-impl Browser for RecordingBrowser {
-    fn open(&self, url: &Url) -> std::io::Result<()> {
-        self.0.lock().unwrap().push(url.clone());
-        Ok(())
     }
 }
 
