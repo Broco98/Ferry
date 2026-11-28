@@ -16,6 +16,7 @@ mod posts_db;
 mod spec;
 
 // 도구
+mod guide;
 mod prepare;
 mod preview;
 mod status;
@@ -37,6 +38,7 @@ use url::Url;
 pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
+pub use guide::Guide;
 pub use intro::INTRO_LIMIT;
 pub use post::{TISTORY_LINK_PLACEHOLDER, ThreadsPreview};
 pub use prepare::Prepared;

@@ -19,7 +19,7 @@
 use rmcp::schemars;
 use serde::Serialize;
 
-use super::{NotionStatus, PreparedStatus, ThreadsStatus, TistoryStatus};
+use super::{NotionStatus, PreparedStatus, Status, ThreadsStatus, TistoryStatus};
 
 /// 판단이 남은 할 일로 내놓는 단계. 순서대로 한다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
@@ -219,4 +219,24 @@ pub(super) fn todo(
         .into_iter()
         .flatten()
         .collect()
+}
+
+impl Status {
+    /// 상태를 확인하지 못한 것과 그 이유. 판단은 이것을 할 일로 넣지 않으므로, 다 됐다고 단정하기 전에 본다.
+    pub(super) fn unchecked(&self) -> Vec<String> {
+        let mut unchecked = Vec::new();
+        if let NotionStatus::Unknown { reason } = &self.notion {
+            unchecked.push(format!("Notion 연결을 확인하지 못했다: {reason}"));
+        }
+        if let PreparedStatus::Unknown { reason } = &self.prepared {
+            unchecked.push(format!("글 DB를 확인하지 못했다: {reason}"));
+        }
+        if let ThreadsStatus::Unknown { reason } = &self.threads {
+            unchecked.push(format!("Threads 토큰을 확인하지 못했다: {reason}"));
+        }
+        if let TistoryStatus::Unknown { reason, .. } = &self.tistory {
+            unchecked.push(format!("티스토리 로그인을 확인하지 못했다: {reason}"));
+        }
+        unchecked
+    }
 }
