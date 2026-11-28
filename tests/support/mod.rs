@@ -1,6 +1,7 @@
 //! 테스트 틀. 본체(`Ferry`)를 직접 부르고, 바깥은 이렇게 갈아 끼운다.
 //!
 //! - Notion: 테스트 안에서 띄우는 가짜 HTTP 서버(wiremock). 본체에 그 주소를 넘긴다.
+//! - Threads: 가짜 HTTP 서버, 연 주소를 기록만 하는 브라우저, 고정 OAuth `state`(`threads.rs`)
 //! - 키체인: 메모리 비밀값 저장소
 //! - 설정 파일: 메모리 설정 저장소
 //! - 시계: 고정 시계
@@ -11,6 +12,7 @@
 #![allow(dead_code)]
 
 pub mod notion;
+pub mod threads;
 
 use std::{
     collections::HashMap,
@@ -34,6 +36,7 @@ pub const NOTION_TOKEN: &str = "test-notion-token";
 /// 바깥을 모두 가짜로 바꾼 본체 하나와, 그 가짜들.
 pub struct Harness {
     pub notion: MockServer,
+    pub threads: threads::FakeThreads,
     pub secrets: Arc<MemorySecrets>,
     pub config: Arc<MemoryConfig>,
     pub clock: Arc<FixedClock>,
@@ -44,6 +47,7 @@ impl Harness {
     pub async fn new() -> Self {
         Self {
             notion: MockServer::start().await,
+            threads: threads::FakeThreads::start().await,
             secrets: Arc::new(MemorySecrets::default()),
             config: Arc::new(MemoryConfig::default()),
             clock: Arc::new(FixedClock::at("2026-11-28T10:00:00+09:00")),
@@ -60,6 +64,7 @@ impl Harness {
     pub fn ferry(&self) -> Ferry {
         Ferry::new(Outside {
             notion: base_url(&self.notion),
+            threads: self.threads.outside(),
             secrets: self.secrets.clone(),
             config: self.config.clone(),
             clock: self.clock.clone(),

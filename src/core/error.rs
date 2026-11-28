@@ -1,7 +1,11 @@
 //! 도구가 실패로 돌려주는 것. 문구는 그대로 broco에게 보이므로 할 일을 함께 적는다.
 
 use crate::{
-    config::ConfigError, notion::NotionError, notion::link::LinkError, secrets::SecretError,
+    config::ConfigError,
+    notion::NotionError,
+    notion::link::LinkError,
+    secrets::SecretError,
+    threads::{ReturnedUrlError, ThreadsError},
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -28,6 +32,14 @@ pub enum Error {
     Link(#[from] LinkError),
     #[error("{0}")]
     Notion(NotionError),
+    #[error(transparent)]
+    Threads(#[from] ThreadsError),
+    #[error(transparent)]
+    ThreadsReturnedUrl(#[from] ReturnedUrlError),
+    #[error(
+        "Threads가 code를 받지 않았다({0}). code는 1시간 안에 한 번만 쓸 수 있다. 인증 주소에서 다시 동의하고 새로 돌아온 주소를 붙여 넣어라."
+    )]
+    ThreadsCodeRejected(String),
     #[error(transparent)]
     Secrets(#[from] SecretError),
     #[error(transparent)]

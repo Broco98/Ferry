@@ -1,0 +1,9 @@
+{
+  "error": {
+    "message": "Invalid verification code format.",
+    "type": "OAuthException",
+    "code": 100,
+    "error_subcode": 36008,
+    "fbtrace_id": "AFakeTraceId000000001"
+  }
+}
