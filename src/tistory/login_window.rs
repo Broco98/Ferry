@@ -11,13 +11,13 @@ use std::{future::Future, path::PathBuf, pin::Pin, time::Duration};
 
 use async_trait::async_trait;
 use chromiumoxide::{
-    Browser, BrowserConfig,
+    Browser, BrowserConfig, Page,
     cdp::browser_protocol::network::{Cookie, DeleteCookiesParams},
 };
 use futures::StreamExt;
 use tokio::{task::JoinHandle, time::Instant};
 
-use super::SESSION_COOKIE;
+use super::{SESSION_COOKIE, client::is_login_page};
 
 /// 띄운 로그인 창. 기다리면 broco가 로그인을 마쳤을 때 창을 닫고 `TSSESSION` 쿠키 값을 준다.
 pub type LoginInProgress = Pin<Box<dyn Future<Output = Result<String, LoginError>> + Send>>;
@@ -92,12 +92,15 @@ impl LoginWindow for ChromeLoginWindow {
         // CDP 메시지는 이 스트림을 끝까지 돌려야 흐른다.
         let pump = tokio::spawn(async move { while handler.next().await.is_some() {} });
 
-        if let Err(e) = show_login_page(&browser).await {
-            close(&mut browser, pump).await;
-            return Err(e);
-        }
+        let page = match show_login_page(&browser).await {
+            Ok(page) => page,
+            Err(e) => {
+                close(&mut browser, pump).await;
+                return Err(e);
+            }
+        };
         Ok(Box::pin(async move {
-            let result = wait_for_session(&mut browser, &pump).await;
+            let result = wait_for_session(&mut browser, &page, &pump).await;
             close(&mut browser, pump).await;
             result
         }))
@@ -115,7 +118,7 @@ fn is_session_cookie(cookie: &Cookie) -> bool {
 /// 지난 로그인에서 남은 세션 쿠키를 지우고 로그인 화면을 연다.
 /// 남은 쿠키를 지워야 이번 로그인으로 생긴 쿠키만 꺼낸다(남은 쿠키는 이미 끊겼을 수 있다).
 /// 카카오 쪽 쿠키('로그인 상태 유지')는 건드리지 않는다.
-async fn show_login_page(browser: &Browser) -> Result<(), LoginError> {
+async fn show_login_page(browser: &Browser) -> Result<Page, LoginError> {
     let page = browser.new_page("about:blank").await.map_err(cdp)?;
     let stale: Vec<DeleteCookiesParams> = browser
         .get_cookies()
@@ -135,12 +138,14 @@ async fn show_login_page(browser: &Browser) -> Result<(), LoginError> {
         page.delete_cookies(stale).await.map_err(cdp)?;
     }
     page.goto(LOGIN_PAGE).await.map_err(cdp)?;
-    Ok(())
+    Ok(page)
 }
 
-/// 세션 쿠키가 생길 때까지 기다린다. broco가 창을 닫거나 [`WAIT_UP_TO`]가 지나면 멈춘다.
+/// 로그인이 끝날 때까지 기다린다. 세션 쿠키가 있고 창이 로그인 화면(티스토리·카카오)을 떠났으면 끝난 것으로 본다.
+/// broco가 창을 닫거나 [`WAIT_UP_TO`]가 지나면 멈춘다.
 async fn wait_for_session(
     browser: &mut Browser,
+    page: &Page,
     pump: &JoinHandle<()>,
 ) -> Result<String, LoginError> {
     let deadline = Instant::now() + WAIT_UP_TO;
@@ -160,7 +165,15 @@ async fn wait_for_session(
             Err(e) => return Err(cdp(e)),
         };
         if let Some(cookie) = cookies.into_iter().find(is_session_cookie) {
-            return Ok(cookie.value);
+            let still_logging_in = page
+                .url()
+                .await
+                .ok()
+                .flatten()
+                .is_none_or(|url| is_login_page(&url));
+            if !still_logging_in {
+                return Ok(cookie.value);
+            }
         }
         // macOS의 Chrome은 마지막 창을 닫아도 앱이 남는다. 탭이 하나도 없으면 닫은 것으로 본다.
         if browser.pages().await.map_err(cdp)?.is_empty() {

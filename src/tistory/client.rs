@@ -178,7 +178,7 @@ impl Tistory {
     }
 }
 
-/// 티스토리·카카오 로그인 화면 주소인가.
-fn is_login_page(location: &str) -> bool {
-    location.contains("/auth/login") || location.contains("accounts.kakao.com")
+/// 티스토리·카카오 로그인 화면(또는 로그인 도중 거치는 주소)인가.
+pub(super) fn is_login_page(url: &str) -> bool {
+    url.contains("/auth/login") || url.contains("/auth/kakao") || url.contains("accounts.kakao.com")
 }
