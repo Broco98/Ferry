@@ -109,7 +109,11 @@ impl Ferry {
             )
             .await
             .map_err(|e| match e {
-                ThreadsError::Api { message, .. } => Error::ThreadsCodeRejected(message),
+                ThreadsError::Api {
+                    status: 400..=499,
+                    message,
+                    ..
+                } => Error::ThreadsCodeRejected(message),
                 e => e.into(),
             })?;
         let long = api

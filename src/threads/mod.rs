@@ -9,6 +9,6 @@ mod oauth;
 
 pub use client::{GRAPH_BASE, Threads, ThreadsError};
 pub use oauth::{
-    AUTHORIZE_URL, BadRedirectUri, LongLivedToken, ReturnedUrlError, SCOPES, ShortLivedToken,
-    authorize_url, check_redirect_uri, code_from_returned_url,
+    BadRedirectUri, LongLivedToken, ReturnedUrlError, ShortLivedToken, authorize_url,
+    check_redirect_uri, code_from_returned_url,
 };
