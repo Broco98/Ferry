@@ -1,6 +1,5 @@
-//! 준비가 안 됐거나 연결이 끊긴 상태에서 도구를 부르면, 실패 문구가 할 일과 `ferry setup` 실행을 안내한다.
-//! 안내는 도구마다 붙이지 않고 실패(`Error`)가 문구로 바뀌는 곳에서 붙는다. 그래서 Threads 토큰을 쓰는 도구
-//! (`carry`)도 [`Ferry::threads_token`]의 실패로 같은 안내를 받는다.
+//! 준비가 안 됐거나 연결이 끊긴 상태에서 `prepare`, `carry`, `preview`를 부르면, 실패 문구가 할 일과
+//! `ferry setup` 실행을 안내한다. 안내는 도구마다 붙이지 않고 실패(`Error`)가 문구로 바뀌는 곳에서 붙는다.
 
 mod support;
 
@@ -14,61 +13,76 @@ fn assert_guides_to_setup(message: &str, todo: &str) {
     assert!(!message.contains("ferry connect"), "{message}");
 }
 
+/// 세 도구를 모두 불러 실패 문구를 모은다.
+async fn every_tool_fails(h: &Harness) -> [String; 3] {
+    let ferry = h.ferry();
+    [
+        ferry.prepare().await.unwrap_err().to_string(),
+        ferry
+            .carry(notion::POST_LINK)
+            .await
+            .unwrap_err()
+            .to_string(),
+        ferry
+            .preview(notion::POST_LINK)
+            .await
+            .unwrap_err()
+            .to_string(),
+    ]
+}
+
 #[tokio::test]
 async fn tools_on_a_computer_without_notion_guide_to_connecting_notion_with_ferry_setup() {
     let h = Harness::new().await;
-    let ferry = h.ferry();
 
-    let preview = ferry.preview(notion::POST_LINK).await.unwrap_err();
-    let prepare = ferry.prepare().await.unwrap_err();
-
-    assert_guides_to_setup(&preview.to_string(), "Notion을 연결");
-    assert_guides_to_setup(&prepare.to_string(), "Notion을 연결");
+    for message in every_tool_fails(&h).await {
+        assert_guides_to_setup(&message, "Notion을 연결");
+    }
 }
 
 #[tokio::test]
 async fn tools_with_a_notion_token_notion_no_longer_takes_guide_to_ferry_setup() {
     let h = Harness::prepared().await;
     notion::fail_everything(&h.notion, 401, fixture("notion/error_401.json")).await;
-    let ferry = h.ferry();
 
-    let preview = ferry.preview(notion::POST_LINK).await.unwrap_err();
-    let prepare = ferry.prepare().await.unwrap_err();
-
-    assert_guides_to_setup(&preview.to_string(), "Notion을 연결");
-    assert_guides_to_setup(&prepare.to_string(), "Notion을 연결");
+    for message in every_tool_fails(&h).await {
+        assert_guides_to_setup(&message, "Notion을 연결");
+    }
 }
 
 #[tokio::test]
 async fn tools_without_a_ferry_page_guide_to_ferry_setup() {
     let h = Harness::with_notion_connected().await;
-    let ferry = h.ferry();
 
-    let preview = ferry.preview(notion::POST_LINK).await.unwrap_err();
-    let prepare = ferry.prepare().await.unwrap_err();
-
-    assert_guides_to_setup(&preview.to_string(), "Notion을 연결");
-    assert_guides_to_setup(&prepare.to_string(), "Notion을 연결");
+    for message in every_tool_fails(&h).await {
+        assert_guides_to_setup(&message, "Notion을 연결");
+    }
 }
 
 #[tokio::test]
-async fn preview_before_preparing_guides_to_preparing_in_chat_or_with_ferry_setup() {
+async fn carry_and_preview_before_preparing_guide_to_preparing_in_chat_or_with_ferry_setup() {
     let h = Harness::with_notion_connected().await;
     h.config.put(support::ferry_page_config());
+    let ferry = h.ferry();
 
-    let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
+    let carry = ferry.carry(notion::POST_LINK).await.unwrap_err();
+    let preview = ferry.preview(notion::POST_LINK).await.unwrap_err();
 
-    assert_guides_to_setup(&err.to_string(), "Ferry 준비해 줘");
+    assert_guides_to_setup(&carry.to_string(), "Ferry 준비해 줘");
+    assert_guides_to_setup(&preview.to_string(), "Ferry 준비해 줘");
 }
 
 #[tokio::test]
-async fn threads_without_a_connection_or_with_an_expired_token_guides_to_ferry_setup() {
-    let h = Harness::new().await;
-    let not_connected = h.ferry().threads_token().await.unwrap_err();
+async fn carry_without_threads_or_with_an_expired_token_guides_to_ferry_setup() {
+    let h = Harness::prepared().await;
+    let not_connected = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
     assert_guides_to_setup(&not_connected.to_string(), "Threads를 연결");
 
     threads::connect(&h).await;
     h.clock.advance(TimeDelta::days(61));
-    let expired = h.ferry().threads_token().await.unwrap_err();
+    let expired = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
     assert_guides_to_setup(&expired.to_string(), "Threads를 연결");
+
+    // 어디에도 올리지 않았다.
+    assert!(h.notion_writes().await.is_empty());
 }
