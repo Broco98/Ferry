@@ -10,7 +10,9 @@ use ferry::{
     secrets::SecretKey,
 };
 use serde_json::{Value, json};
-use support::{Harness, fixture, notion, threads, tistory, tistory::FakeTistory};
+use support::{
+    Harness, failure_reason, fixture, json_body, notion, threads, tistory, tistory::FakeTistory,
+};
 use wiremock::ResponseTemplate;
 
 /// fixture 글(`notion/page_post.json`)의 제목, 태그.
@@ -19,28 +21,13 @@ const TITLE: &str = "Rust 소유권 정리";
 /// fixture 카테고리 목록(`tistory/category.json`)에서 '공부'의 ID.
 const CATEGORY_STUDY: u64 = 1000001;
 
-/// 준비, Threads 연결, 티스토리 연결을 마친 컴퓨터. 가짜 Notion은 이 글과 그 본문을 돌려주고 속성 쓰기를 받는다.
-async fn ready(post: Value, body: Value) -> Harness {
-    let h = Harness::prepared().await;
-    threads::connect(&h).await;
-    h.mark_tistory_connected();
-    notion::page(&h.notion, notion::POST_ID, post.clone()).await;
-    notion::children(&h.notion, notion::POST_ID, body).await;
-    notion::update_page(&h.notion, notion::POST_ID, 200, post).await;
-    h
-}
-
 /// 아직 아무 데도 나르지 않은 글과 문단 하나짜리 본문.
 async fn ready_with_a_new_post() -> Harness {
-    ready(
+    Harness::with_post_and_body(
         fixture("notion/page_post.json"),
         fixture("notion/children_paragraph.json"),
     )
     .await
-}
-
-fn json_body(request: &wiremock::Request) -> Value {
-    serde_json::from_slice(&request.body).unwrap()
 }
 
 /// 가짜 Threads가 받은 컨테이너 만들기 요청의 파라미터.
@@ -139,13 +126,6 @@ async fn carry_makes_a_public_tistory_post_records_its_address_then_carries_on_t
     assert_eq!(param(&containers[0], "link_attachment"), tistory_url);
 }
 
-/// fixture 글의 속성 하나를 바꾼 페이지 응답.
-fn post_with(name: &str, value: Value) -> Value {
-    let mut page = fixture("notion/page_post.json");
-    page["properties"][name] = value;
-    page
-}
-
 fn category(name: Option<&str>) -> Value {
     let select = name
         .map(|n| json!({"id": "5e100000-0000-4000-8000-000000000009", "name": n, "color": "gray"}));
@@ -154,8 +134,8 @@ fn category(name: Option<&str>) -> Value {
 
 #[tokio::test]
 async fn carry_posts_a_post_without_a_category_as_uncategorized_without_reading_the_categories() {
-    let h = ready(
-        post_with("카테고리", category(None)),
+    let h = Harness::with_post_and_body(
+        notion::post_with(|p| p["카테고리"] = category(None)),
         fixture("notion/children_paragraph.json"),
     )
     .await;
@@ -184,8 +164,8 @@ async fn carry_posts_a_post_without_a_category_as_uncategorized_without_reading_
 
 #[tokio::test]
 async fn carry_finds_a_subcategory_by_its_name() {
-    let h = ready(
-        post_with("카테고리", category(Some("Rust"))),
+    let h = Harness::with_post_and_body(
+        notion::post_with(|p| p["카테고리"] = category(Some("Rust"))),
         fixture("notion/children_paragraph.json"),
     )
     .await;
@@ -208,8 +188,8 @@ async fn assert_nothing_carried(h: &Harness) {
 
 #[tokio::test]
 async fn carry_posts_nothing_when_the_category_is_not_on_tistory_and_says_which() {
-    let h = ready(
-        post_with("카테고리", category(Some("여행"))),
+    let h = Harness::with_post_and_body(
+        notion::post_with(|p| p["카테고리"] = category(Some("여행"))),
         fixture("notion/children_paragraph.json"),
     )
     .await;
@@ -232,9 +212,9 @@ async fn carry_posts_nothing_when_the_category_is_not_on_tistory_and_says_which(
 
 #[tokio::test]
 async fn carry_lists_the_block_intro_and_category_problems_at_once_and_posts_nothing() {
-    let mut post = post_with("카테고리", category(Some("여행")));
+    let mut post = notion::post_with(|p| p["카테고리"] = category(Some("여행")));
     post["properties"]["소개 문구"] = json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []});
-    let h = ready(post, fixture("notion/children_with_to_do.json")).await;
+    let h = Harness::with_post_and_body(post, fixture("notion/children_with_to_do.json")).await;
     h.tistory.accepts_posts().await;
     threads::accepts_posts(&h.threads.server).await;
 
@@ -321,13 +301,6 @@ async fn wait_for<T>(mut probe: impl FnMut() -> Option<T>) -> Option<T> {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     None
-}
-
-fn failure_reason(outcome: Option<Outcome>) -> String {
-    match outcome {
-        Some(Outcome::Failed { reason }) => reason,
-        other => panic!("실패가 아니다: {other:?}"),
-    }
 }
 
 /// 티스토리가 실패해 Threads는 하지 않았고, 어디에도 기록하지 않았다.
@@ -520,7 +493,7 @@ async fn carry_before_connecting_tistory_posts_nothing_and_guides_to_ferry_setup
 async fn carry_opens_the_ferry_window_for_an_expired_session_even_when_other_checks_fail() {
     let mut post = fixture("notion/page_post.json");
     post["properties"]["소개 문구"] = json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []});
-    let h = ready(post, fixture("notion/children_with_to_do.json")).await;
+    let h = Harness::with_post_and_body(post, fixture("notion/children_with_to_do.json")).await;
     h.tistory
         .category_json(tistory::BLOG, FakeTistory::redirect_to_login(tistory::BLOG))
         .await;
@@ -549,7 +522,7 @@ async fn carry_opens_the_ferry_window_for_an_expired_session_even_when_other_che
 
 #[tokio::test]
 async fn carry_checks_the_threads_connection_and_the_category_even_when_the_posts_db_differs() {
-    let mut post = post_with("카테고리", category(Some("여행")));
+    let mut post = notion::post_with(|p| p["카테고리"] = category(Some("여행")));
     post["properties"]
         .as_object_mut()
         .unwrap()

@@ -5,18 +5,11 @@ mod support;
 
 use chrono::TimeDelta;
 use ferry::core::{Problem, SpecMismatch, ThreadsPreview};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use support::{Harness, fixture, notion, threads, tistory, tistory::FakeTistory};
 
 /// 티스토리에 나르기 전, Threads 본문에 붙을 링크 자리.
 const LINK_PLACEHOLDER: &str = "{티스토리 나른 글 주소}";
-
-/// fixture 글의 속성 맵을 고친 페이지 응답.
-fn post_with(change: impl FnOnce(&mut Map<String, Value>)) -> Value {
-    let mut page = fixture("notion/page_post.json");
-    change(page["properties"].as_object_mut().unwrap());
-    page
-}
 
 fn intro(text: &str) -> Value {
     json!({
@@ -61,7 +54,7 @@ async fn preview_shows_the_intro_as_the_threads_text_with_a_placeholder_for_the_
 
 #[tokio::test]
 async fn preview_links_the_threads_text_to_the_tistory_post_once_it_has_been_carried() {
-    let (_, preview) = preview_of(Some(post_with(|p| {
+    let (_, preview) = preview_of(Some(notion::post_with(|p| {
         p["티스토리"] =
             json!({"id": "Ts%7Bt", "type": "url", "url": "https://example-blog.tistory.com/12"});
     })))
@@ -75,7 +68,7 @@ async fn preview_links_the_threads_text_to_the_tistory_post_once_it_has_been_car
 
 #[tokio::test]
 async fn preview_finds_properties_by_id_even_after_they_are_renamed() {
-    let (_, preview) = preview_of(Some(post_with(|p| {
+    let (_, preview) = preview_of(Some(notion::post_with(|p| {
         let intro = p.remove("소개 문구").unwrap();
         p.insert("Threads 문구".into(), intro);
         let tistory = p.remove("티스토리").unwrap();
@@ -120,7 +113,7 @@ async fn preview_of_a_post_in_another_db_says_it_is_not_in_the_posts_db() {
 
 #[tokio::test]
 async fn preview_says_what_differs_when_the_posts_db_does_not_match_the_spec() {
-    let (_, preview) = preview_of(Some(post_with(|p| {
+    let (_, preview) = preview_of(Some(notion::post_with(|p| {
         p.remove("나른 날짜");
         p["티스토리"] = json!({"id": "Ts%7Bt", "type": "rich_text", "rich_text": []});
     })))
@@ -161,7 +154,7 @@ async fn preview_says_when_the_intro_is_empty() {
         json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []}),
         intro("  \n "),
     ] {
-        let (_, preview) = preview_of(Some(post_with(|p| {
+        let (_, preview) = preview_of(Some(notion::post_with(|p| {
             p["소개 문구"] = empty;
         })))
         .await;
@@ -176,14 +169,14 @@ async fn preview_counts_the_intro_in_graphemes_and_says_when_it_is_over_500() {
     let hangul = "\u{1112}\u{1161}\u{11AB}";
     let family = "👨‍👩‍👧‍👦";
     let exactly_500 = format!("{}{}", hangul.repeat(499), family);
-    let (_, preview) = preview_of(Some(post_with(|p| {
+    let (_, preview) = preview_of(Some(notion::post_with(|p| {
         p["소개 문구"] = intro(&exactly_500);
     })))
     .await;
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
     assert_eq!(preview.threads.unwrap().text, exactly_500);
 
-    let (_, preview) = preview_of(Some(post_with(|p| {
+    let (_, preview) = preview_of(Some(notion::post_with(|p| {
         p["소개 문구"] = intro(&format!("{exactly_500}!"));
     })))
     .await;
@@ -202,7 +195,7 @@ async fn preview_lists_post_problems_together_with_blocks_it_cannot_carry() {
     notion::page(
         &h.notion,
         notion::POST_ID,
-        post_with(|p| {
+        notion::post_with(|p| {
             p["소개 문구"] = json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []});
         }),
     )
@@ -316,7 +309,7 @@ async fn preview_asks_to_connect_threads_again_when_threads_rejects_the_token() 
 
 #[tokio::test]
 async fn preview_says_when_the_category_is_not_on_tistory() {
-    let (h, preview) = preview_of(Some(post_with(|p| {
+    let (h, preview) = preview_of(Some(notion::post_with(|p| {
         p["카테고리"] = json!({"id": "Ca%3Bt", "type": "select", "select": {"id": "5e100000-0000-4000-8000-000000000009", "name": "여행", "color": "gray"}});
     })))
     .await;
@@ -343,7 +336,7 @@ async fn preview_does_not_check_destinations_already_carried_but_still_shows_the
     notion::page(
         &h.notion,
         notion::POST_ID,
-        post_with(|p| {
+        notion::post_with(|p| {
             p["티스토리"] =
                 json!({"id": "Ts%7Bt", "type": "url", "url": "https://example-blog.tistory.com/12"});
             p["Threads"] = json!({"id": "Th%7Dr", "type": "url", "url": "https://www.threads.com/@example_user/post/AbCdEf12345"});
@@ -375,7 +368,7 @@ async fn preview_renews_the_threads_token_after_24_hours_and_is_not_stopped_when
         notion::page(
             &h.notion,
             notion::POST_ID,
-            post_with(|p| {
+            notion::post_with(|p| {
                 p["Threads"] = json!({"id": "Th%7Dr", "type": "url", "url": "https://www.threads.com/@example_user/post/AbCdEf12345"});
             }),
         )

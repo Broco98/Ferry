@@ -8,8 +8,8 @@ use std::collections::HashMap;
 
 use chrono::TimeDelta;
 use ferry::core::{Error, Outcome, Problem, SpecMismatch};
-use serde_json::{Map, Value, json};
-use support::{Harness, fixture, notion, threads};
+use serde_json::{Value, json};
+use support::{Harness, failure_reason, fixture, json_body, notion, threads};
 
 /// 손으로 올려 두고 Notion 티스토리 칸에 넣었다고 치는 티스토리 글 주소.
 const TISTORY_URL: &str = "https://example-blog.tistory.com/12";
@@ -17,34 +17,12 @@ const TISTORY_URL: &str = "https://example-blog.tistory.com/12";
 /// fixture 글의 소개 문구(`notion/page_post.json`).
 const INTRO: &str = "소유권을 처음 공부하며 헷갈렸던 세 가지를 정리했다.";
 
-/// fixture 글의 속성 맵을 고친 페이지 응답.
-fn post_with(change: impl FnOnce(&mut Map<String, Value>)) -> Value {
-    let mut page = fixture("notion/page_post.json");
-    change(page["properties"].as_object_mut().unwrap());
-    page
-}
-
 /// 티스토리 칸만 채워진 글.
 fn post_carried_to_tistory() -> Value {
-    post_with(|p| {
+    notion::post_with(|p| {
         p["티스토리"] = json!({"id": "Ts%7Bt", "type": "url", "url": TISTORY_URL});
         p["나른 날짜"] = json!({"id": "Dt%3Ad", "type": "date", "date": {"start": "2026-11-20", "end": null, "time_zone": null}});
     })
-}
-
-/// 준비와 Threads 연결을 마친 컴퓨터. 가짜 Notion은 이 글을 돌려준다.
-async fn ready(post: Value) -> Harness {
-    let h = Harness::prepared().await;
-    threads::connect(&h).await;
-    notion::page(&h.notion, notion::POST_ID, post).await;
-    h
-}
-
-/// [`ready`]에 더해 가짜 Notion이 속성 쓰기를 받는다.
-async fn ready_with(post: Value) -> Harness {
-    let h = ready(post.clone()).await;
-    notion::update_page(&h.notion, notion::POST_ID, 200, post).await;
-    h
 }
 
 /// 가짜 Threads가 이 메서드와 경로로 받은 요청.
@@ -72,13 +50,9 @@ fn params(request: &wiremock::Request) -> HashMap<String, String> {
     params
 }
 
-fn json_body(request: &wiremock::Request) -> Value {
-    serde_json::from_slice(&request.body).unwrap()
-}
-
 #[tokio::test]
 async fn carry_posts_the_intro_with_the_tistory_link_to_threads_and_records_the_threads_address() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::accepts_posts(&h.threads.server).await;
 
     let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
@@ -139,7 +113,7 @@ fn post_carried_everywhere() -> Value {
 
 #[tokio::test]
 async fn carry_skips_both_destinations_of_a_post_already_carried_everywhere_without_any_request() {
-    let h = ready_with(post_carried_everywhere()).await;
+    let h = Harness::recording_post(post_carried_everywhere()).await;
     threads::accepts_posts(&h.threads.server).await;
     let before = h.threads.requests().await.len();
 
@@ -182,7 +156,7 @@ async fn carry_skips_threads_without_checking_the_intro_or_the_token_once_it_has
 async fn carry_of_a_post_already_carried_to_threads_still_renews_the_token_and_is_not_stopped_when_renewal_fails()
  {
     for (status, body, renewed) in threads::renewal_cases() {
-        let h = ready_with(post_carried_everywhere()).await;
+        let h = Harness::recording_post(post_carried_everywhere()).await;
         threads::refresh_token(&h.threads.server, status, body).await;
         h.clock.advance(TimeDelta::hours(25));
 
@@ -233,7 +207,7 @@ async fn carry_posts_nothing_when_the_intro_is_empty_or_over_500_and_says_so() {
     ] {
         let mut post = post_carried_to_tistory();
         post["properties"]["소개 문구"] = intro(&text);
-        let h = ready_with(post).await;
+        let h = Harness::recording_post(post).await;
         threads::accepts_posts(&h.threads.server).await;
 
         let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
@@ -251,7 +225,7 @@ async fn carry_of_a_page_outside_the_posts_db_posts_nothing_and_says_it_is_not_i
     let mut page = fixture("notion/page_ferry.json");
     page["id"] = json!(notion::POST_ID);
     page["parent"] = json!({"type": "page_id", "page_id": notion::FERRY_PAGE_ID});
-    let h = ready_with(page).await;
+    let h = Harness::recording_post(page).await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -283,7 +257,7 @@ async fn carry_lists_every_problem_at_once_when_the_posts_db_differs_and_the_int
     properties.remove("나른 날짜");
     properties["Threads"] = json!({"id": "Th%7Dr", "type": "rich_text", "rich_text": []});
     properties["소개 문구"] = json!({"id": "In%3Ft", "type": "rich_text", "rich_text": []});
-    let h = ready_with(post).await;
+    let h = Harness::recording_post(post).await;
     threads::accepts_posts(&h.threads.server).await;
 
     let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
@@ -315,7 +289,7 @@ async fn carry_lists_every_problem_at_once_when_the_posts_db_differs_and_the_int
 
 #[tokio::test]
 async fn carry_renews_the_threads_token_after_24_hours_and_posts_with_the_renewed_token() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::accepts_posts(&h.threads.server).await;
     threads::refresh_token(
         &h.threads.server,
@@ -337,16 +311,9 @@ async fn carry_renews_the_threads_token_after_24_hours_and_posts_with_the_renewe
     }
 }
 
-fn failure_reason(outcome: Option<Outcome>) -> String {
-    match outcome {
-        Some(Outcome::Failed { reason }) => reason,
-        other => panic!("실패가 아니다: {other:?}"),
-    }
-}
-
 #[tokio::test]
 async fn carry_says_why_threads_failed_records_nothing_and_tries_again_when_asked_again() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::create_container(
         &h.threads.server,
         400,
@@ -390,7 +357,7 @@ async fn carry_says_why_threads_failed_records_nothing_and_tries_again_when_aske
 
 #[tokio::test]
 async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_while_posting() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::create_container(
         &h.threads.server,
         400,
@@ -412,7 +379,7 @@ async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_whil
 
 #[tokio::test]
 async fn carry_says_the_post_may_be_up_when_threads_answers_the_publish_request_strangely() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::create_container(&h.threads.server, 200, fixture("threads/container.json")).await;
     threads::publish(&h.threads.server, 200, json!("<html>busy</html>")).await;
 
@@ -430,7 +397,7 @@ async fn carry_says_the_post_may_be_up_when_threads_answers_the_publish_request_
 #[tokio::test]
 async fn carry_that_posted_but_could_not_get_the_threads_address_says_it_was_carried_and_what_to_do()
  {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::create_container(&h.threads.server, 200, fixture("threads/container.json")).await;
     threads::publish(&h.threads.server, 200, fixture("threads/published.json")).await;
     threads::media(
@@ -458,7 +425,7 @@ async fn carry_that_posted_but_could_not_get_the_threads_address_says_it_was_car
 
 #[tokio::test]
 async fn carry_returns_the_threads_address_when_it_cannot_be_recorded_in_notion() {
-    let h = ready(post_carried_to_tistory()).await;
+    let h = Harness::with_post(post_carried_to_tistory()).await;
     threads::accepts_posts(&h.threads.server).await;
     notion::update_page(
         &h.notion,
@@ -493,7 +460,7 @@ fn threads_connection_problem(problems: &[Problem]) -> &str {
 
 #[tokio::test]
 async fn carry_with_an_expired_threads_token_posts_nothing_and_asks_to_connect_threads_again() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::accepts_posts(&h.threads.server).await;
     h.clock.advance(TimeDelta::days(61));
 
@@ -511,7 +478,7 @@ async fn carry_with_an_expired_threads_token_posts_nothing_and_asks_to_connect_t
 
 #[tokio::test]
 async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_at_the_check() {
-    let h = ready_with(post_carried_to_tistory()).await;
+    let h = Harness::recording_post(post_carried_to_tistory()).await;
     threads::accepts_posts(&h.threads.server).await;
     threads::rejects_the_token(&h.threads.server).await;
 
@@ -561,7 +528,7 @@ async fn carry_before_connecting_notion_or_preparing_says_what_to_do() {
 
 #[tokio::test]
 async fn carry_records_todays_date_with_the_threads_address_when_the_carried_date_is_empty() {
-    let h = ready_with(post_with(|p| {
+    let h = Harness::recording_post(notion::post_with(|p| {
         p["티스토리"] = json!({"id": "Ts%7Bt", "type": "url", "url": TISTORY_URL});
     }))
     .await;

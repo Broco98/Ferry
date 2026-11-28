@@ -8,9 +8,9 @@ mod support;
 use ferry::core::Outcome;
 use serde_json::{Value, json};
 use support::{
-    Harness,
+    Harness, failure_reason,
     files::{FakeFiles, image_bytes},
-    fixture, notion, threads,
+    fixture, json_body, notion, threads,
     tistory::FakeTistory,
 };
 use wiremock::ResponseTemplate;
@@ -24,20 +24,9 @@ const EXTERNAL_PHOTO: &str = "/photos/photo-123";
 const FIRST_REF: &str = "kage@fake01/aaaaaaaaaaa/AAAAAAAAAAAAAAAAAAAAAFAKEKEY1/img.png?credential=fakecredential1&amp;expires=1796050799&amp;allow_ip=&amp;allow_referer=&amp;signature=fakesignature1%3D";
 const SECOND_REF: &str = "kage@fake02/bbbbbbbbbbb/BBBBBBBBBBBBBBBBBBBBBFAKEKEY2/img.gif?credential=fakecredential2&amp;expires=1796050799&amp;allow_ip=&amp;allow_referer=&amp;signature=fakesignature2%3D";
 
-/// 준비, Threads 연결, 티스토리 연결을 마친 컴퓨터. 가짜 Notion은 아직 나르지 않은 글과 이 본문을 돌려준다.
+/// 준비와 연결을 마친 컴퓨터. 가짜 Notion은 아직 나르지 않은 글과 이 본문을 돌려준다.
 async fn ready(body: Value) -> Harness {
-    let h = Harness::prepared().await;
-    threads::connect(&h).await;
-    h.mark_tistory_connected();
-    let post = fixture("notion/page_post.json");
-    notion::page(&h.notion, notion::POST_ID, post.clone()).await;
-    notion::children(&h.notion, notion::POST_ID, body).await;
-    notion::update_page(&h.notion, notion::POST_ID, 200, post).await;
-    h
-}
-
-fn json_body(request: &wiremock::Request) -> Value {
-    serde_json::from_slice(&request.body).unwrap()
+    Harness::with_post_and_body(fixture("notion/page_post.json"), body).await
 }
 
 /// 바이트열 안에 `needle`이 들어 있는가.
@@ -280,13 +269,6 @@ async fn carry_stops_at_the_check_on_a_picture_address_tistory_does_not_take_wit
     assert_eq!(paths, [EXTERNAL_PHOTO]);
     assert!(h.tistory.post_searches().await.is_empty());
     assert_nothing_uploaded(&h).await;
-}
-
-fn failure_reason(outcome: Option<Outcome>) -> String {
-    match outcome {
-        Some(Outcome::Failed { reason }) => reason,
-        other => panic!("실패가 아니다: {other:?}"),
-    }
 }
 
 /// 두 그림을 모두 받을 수 있는 가짜 파일 서버.
