@@ -205,7 +205,7 @@ fn notion_failure(e: NotionError) -> NotionStatus {
 
 /// 설정에 둔 글 DB를 Notion에서 읽어 규격과 맞는지 본다. 속성은 설정의 대응표에 있는 ID로만 찾는다.
 async fn prepared_status(notion: &Notion, config: &Config) -> PreparedStatus {
-    let Some(ids) = &config.post_property_ids else {
+    let Some(ids) = &config.posts_db.property_ids else {
         return PreparedStatus::NotPrepared;
     };
     match posts_db::stored(notion, config).await {

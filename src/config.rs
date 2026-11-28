@@ -12,16 +12,29 @@ use serde::{Deserialize, Serialize};
 pub struct Config {
     /// Ferry 페이지의 페이지 ID
     pub ferry_page_id: Option<String>,
-    /// 글 DB(database, 컨테이너)의 ID
-    pub posts_database_id: Option<String>,
-    /// 글 DB의 data source ID. 속성 스키마가 여기에 있다
-    pub posts_data_source_id: Option<String>,
     /// Meta 앱에 등록한 Threads redirect 주소(HTTPS)
     pub threads_redirect_uri: Option<String>,
     /// 나를 티스토리 블로그 이름(`{이름}.tistory.com`)
     pub tistory_blog_name: Option<String>,
-    /// 글 DB 속성 ID 대응표. TOML에서 표(table)는 값 뒤에 와야 하므로 마지막에 둔다
-    pub post_property_ids: Option<PostPropertyIds>,
+    /// 이 컴퓨터가 쓰는 글 DB. 파일에는 묶지 않고 예전 이름 그대로 쓴다. 속성 ID 대응표가 TOML 표(table)라
+    /// 값 뒤에 와야 하므로 마지막에 둔다
+    #[serde(flatten)]
+    pub posts_db: PostsDbConfig,
+}
+
+/// 이 컴퓨터가 쓰는 글 DB의 ID들. 셋은 함께 정해지고 함께 지워진다.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PostsDbConfig {
+    /// 글 DB(database, 컨테이너)의 ID
+    #[serde(rename = "posts_database_id")]
+    pub database_id: Option<String>,
+    /// 글 DB의 data source ID. 속성 스키마가 여기에 있다
+    #[serde(rename = "posts_data_source_id")]
+    pub data_source_id: Option<String>,
+    /// 글 DB 속성 ID 대응표
+    #[serde(rename = "post_property_ids")]
+    pub property_ids: Option<PostPropertyIds>,
 }
 
 /// 규격 일곱 속성 → 글 DB의 속성 ID. 속성은 이름이 아니라 이 ID로 찾는다.

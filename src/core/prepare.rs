@@ -19,7 +19,7 @@ use super::{
     spec::{Found, POSTS_DB, POSTS_DB_TITLE, SpecMismatch, SpecProperty, mismatch},
 };
 use crate::{
-    config::Config,
+    config::{Config, PostsDbConfig},
     notion::{Notion, NotionError},
 };
 
@@ -125,9 +125,11 @@ impl Ferry {
         let Some(data_source_id) = database.data_source_ids.first().cloned() else {
             return Err(NotionError::Decode("새 글 DB에 data source가 없다".into()).into());
         };
-        posts_db::forget_posts_db(config);
-        config.posts_database_id = Some(database.id.clone());
-        config.posts_data_source_id = Some(data_source_id.clone());
+        config.posts_db = PostsDbConfig {
+            database_id: Some(database.id.clone()),
+            data_source_id: Some(data_source_id.clone()),
+            property_ids: None,
+        };
         self.out.config.save(config)?;
 
         let data_source = notion.data_source(&data_source_id).await?;

@@ -86,9 +86,10 @@ impl Ferry {
         if config.ferry_page_id.is_none() {
             return Err(Error::FerryPageNotSet);
         }
-        let (Some(data_source_id), Some(ids)) =
-            (&config.posts_data_source_id, &config.post_property_ids)
-        else {
+        let (Some(data_source_id), Some(ids)) = (
+            &config.posts_db.data_source_id,
+            &config.posts_db.property_ids,
+        ) else {
             return Err(Error::NotPrepared);
         };
         let page = notion

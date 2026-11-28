@@ -320,7 +320,7 @@ async fn prepare_makes_a_new_posts_db_when_the_one_in_the_config_is_gone_from_no
     let h = connected_with_an_empty_ferry_page().await;
     // 설정에는 글 DB가 있지만 Notion에는 없다(이 data source에는 404가 간다).
     let mut config = support::prepared_config();
-    config.posts_data_source_id = Some("d5000000-0000-4000-8000-0000000000dd".into());
+    config.posts_db.data_source_id = Some("d5000000-0000-4000-8000-0000000000dd".into());
     h.config.put(config);
     notion::create_database(&h.notion, 200, fixture("notion/database.json")).await;
     notion::data_source(
@@ -355,7 +355,7 @@ async fn prepare_makes_a_new_posts_db_when_the_one_in_the_config_is_in_the_trash
 
     assert_eq!(prepared.created, names(&EVERYTHING));
     assert_eq!(
-        h.config.value().posts_data_source_id.as_deref(),
+        h.config.value().posts_db.data_source_id.as_deref(),
         Some(NEW_DATA_SOURCE_ID)
     );
 }
@@ -386,7 +386,7 @@ async fn prepare_takes_up_a_deleted_property_that_broco_made_again_with_the_spec
         }
     );
     assert!(h.notion_writes().await.is_empty());
-    let ids = h.config.value().post_property_ids.unwrap();
+    let ids = h.config.value().posts_db.property_ids.unwrap();
     assert_eq!(ids.carried_on.as_deref(), Some("Nd%3Aw"));
 }
 

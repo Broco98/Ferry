@@ -8,7 +8,7 @@ use super::{
     spec::{Found, Lookup, SpecProperty, find_spec_properties},
 };
 use crate::{
-    config::{Config, PostPropertyIds},
+    config::{Config, PostPropertyIds, PostsDbConfig},
     notion::{DataSource, Notion, NotionError},
 };
 
@@ -21,15 +21,17 @@ pub(super) struct PostsDb {
 impl PostsDb {
     /// 이 글 DB를 설정에 적는다. 속성 ID 대응표는 `ids`로 바꾼다.
     pub fn write_to(&self, config: &mut Config, ids: PostPropertyIds) {
-        config.posts_database_id = Some(self.database_id.clone());
-        config.posts_data_source_id = Some(self.data_source.id.clone());
-        config.post_property_ids = Some(ids);
+        config.posts_db = PostsDbConfig {
+            database_id: Some(self.database_id.clone()),
+            data_source_id: Some(self.data_source.id.clone()),
+            property_ids: Some(ids),
+        };
     }
 
     /// 설정에 둔 속성 ID 대응표. 설정의 글 DB가 이 글 DB가 아니면 빈 대응표다.
     pub fn stored_ids(&self, config: &Config) -> PostPropertyIds {
-        if config.posts_data_source_id.as_deref() == Some(self.data_source.id.as_str()) {
-            config.post_property_ids.clone().unwrap_or_default()
+        if config.posts_db.data_source_id.as_deref() == Some(self.data_source.id.as_str()) {
+            config.posts_db.property_ids.clone().unwrap_or_default()
         } else {
             PostPropertyIds::default()
         }
@@ -38,16 +40,15 @@ impl PostsDb {
 
 /// 설정에서 글 DB를 지운다(Ferry 페이지가 바뀌었거나, 글 DB를 찾지 못했을 때).
 pub(super) fn forget_posts_db(config: &mut Config) {
-    config.posts_database_id = None;
-    config.posts_data_source_id = None;
-    config.post_property_ids = None;
+    config.posts_db = PostsDbConfig::default();
 }
 
 /// 설정에 둔 글 DB를 Notion에서 읽는다. 설정에 없거나, Notion에서 찾지 못하거나, 휴지통에 들었으면 `None`이다.
 pub(super) async fn stored(notion: &Notion, config: &Config) -> Result<Option<PostsDb>, Error> {
-    let (Some(database_id), Some(data_source_id)) =
-        (&config.posts_database_id, &config.posts_data_source_id)
-    else {
+    let (Some(database_id), Some(data_source_id)) = (
+        &config.posts_db.database_id,
+        &config.posts_db.data_source_id,
+    ) else {
         return Ok(None);
     };
     match notion.data_source(data_source_id).await {

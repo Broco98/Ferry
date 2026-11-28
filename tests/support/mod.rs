@@ -30,7 +30,7 @@ use ferry::{
     Ferry, Outside,
     browser::Browser,
     clock::Clock,
-    config::{Config, ConfigError, ConfigStore, PostPropertyIds},
+    config::{Config, ConfigError, ConfigStore, PostPropertyIds, PostsDbConfig},
     core::Outcome,
     secrets::{SecretError, SecretKey, SecretStore},
 };
@@ -288,9 +288,11 @@ pub fn ferry_page_config() -> Config {
 /// `prepare`를 마친 컴퓨터의 설정. 글 DB는 fixture의 글 DB다.
 pub fn prepared_config() -> Config {
     Config {
-        posts_database_id: Some(notion::DATABASE_ID.into()),
-        posts_data_source_id: Some(notion::DATA_SOURCE_ID.into()),
-        post_property_ids: Some(fixture_property_ids()),
+        posts_db: PostsDbConfig {
+            database_id: Some(notion::DATABASE_ID.into()),
+            data_source_id: Some(notion::DATA_SOURCE_ID.into()),
+            property_ids: Some(fixture_property_ids()),
+        },
         ..ferry_page_config()
     }
 }
