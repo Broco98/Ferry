@@ -1,7 +1,8 @@
 //! Threads 장기 토큰: 키체인에 넣는 모양과 갱신 규칙.
 //!
-//! 갱신 판단은 [`Ferry::threads_token`] 한 곳에만 둔다. Threads에 닿는 도구(나르기, 상태)는
-//! 모두 이것을 불러 토큰을 얻는다.
+//! 갱신 판단은 [`Ferry::threads_token`] 한 곳에만 둔다. 갱신은 도구가 돌 때 한다(명세 모듈 6):
+//! Threads에 닿는 도구(Threads를 나를 때의 검사, 상태)는 이것을 불러 토큰을 얻고, Threads가 필요 없는 도구
+//! (`prepare`, Threads에 이미 나른 글의 `carry`·`preview`)는 [`Ferry::renew_threads_token_if_due`]로 갱신 규칙만 돈다.
 
 use std::fmt;
 
@@ -90,6 +91,12 @@ impl Ferry {
             user_id: keys.user_id,
             access_token: keys.access_token,
         })
+    }
+
+    /// 갱신 규칙만 돈다. Threads가 필요 없는 도구가 부르므로, 갱신하지 못해도(연결하지 않음, 만료, Threads에 닿지 못함 등)
+    /// 그 도구를 막지 않는다. 그런 상태는 Threads를 나를 때의 검사와 `status`가 알린다.
+    pub(super) async fn renew_threads_token_if_due(&self) {
+        let _ = self.threads_token().await;
     }
 
     fn threads_keys(&self) -> Result<Option<ThreadsKeys>, Error> {

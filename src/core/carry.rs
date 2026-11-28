@@ -1,25 +1,25 @@
 //! `carry(글 링크)`: 글 하나를 도착지에 나른다. 나르기 규칙은 모두 여기 있다(ADR 0010).
 //!
 //! 1. 글을 읽고, 글이 글 DB에 있는지와 글 DB가 규격에 맞는지 본다. 나르기 기록(주소 칸)도 읽는다.
-//! 2. 아직 나르지 않은 도착지에 필요한 검사만 모두 하고 걸린 것을 모은다.
-//!    하나라도 걸리면 아무 도착지에도 올리지 않는다.
-//!    - Threads: 소개 문구, Threads 토큰(필요하면 이때 갱신한다)
-//!    - 티스토리: 본문(블록, 그림 형식), 카테고리, 티스토리 세션. 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
+//! 2. 아직 나르지 않은 도착지에 필요한 검사를 모두 하고 걸린 것을 모은다([`Ferry::check_before_carrying`]).
+//!    하나라도 걸리면 아무 도착지에도 올리지 않는다. 연결하지 않았거나 끊긴 것도 걸린 것으로 함께 돌려준다.
+//!    - Threads: 소개 문구, 연결과 토큰(필요하면 이때 갱신한다)
+//!    - 티스토리: 본문(블록, 그림 형식), 연결과 세션, 카테고리. 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
 //! 3. 티스토리에 나른다(`carry_tistory`). 이미 나른 글이면 건너뛴다. 같은 제목의 글이 있으면 올리지 않는다.
 //!    그림은 이때 내려받아 실제 형식을 보고 올린다(`carry_images`). 받지 않는 형식이면 아무것도 올리지 않고
 //!    2의 검사에서 걸린 것처럼 돌려준다.
 //! 4. Threads에 나른다(`carry_threads`). 이미 나른 글이면 건너뛰고, 붙일 티스토리 주소가 없으면 하지 않는다.
 //! 5. 나르면 곧바로 나른 글 주소를 Notion에 적는다([`Ferry::record_carried`]).
 //!
-//! 연결이나 준비가 안 됐으면(Notion·Threads·티스토리 미연결, Threads 토큰 만료, 글 DB 없음 등) 결과가 아니라
-//! 그 상태의 [`Error`]로 돌려준다. 할 일 안내는 그 에러가 맡는다.
+//! 글 자체를 읽을 수 없으면(Notion 미연결, Ferry 페이지 없음, 글 DB 없음 등) 결과가 아니라 그 상태의 [`Error`]로 돌려준다.
+//! 할 일 안내는 그 에러가 맡는다.
 
 use rmcp::schemars;
 use serde::Serialize;
 
 use super::{
     Error, Ferry, Problem,
-    carry_tistory::TistoryPlan,
+    check::{Caller, Checked, Plan},
     post::Post,
     spec::{Found, SpecProperty, mismatch},
 };
@@ -94,51 +94,44 @@ impl Ferry {
         let notion = self.notion()?;
         let mut post = self.read_post(&notion, &page_id).await?;
 
-        // 나르기 전 검사. 글 DB에서 걸렸으면 나르기 기록을 믿을 수 없으니, Threads 칸을 읽지 못했어도
-        // 소개 문구 검사는 함께 돌려준다. 토큰은 나를 수 있는 글일 때만 확인한다.
-        let threads_pending = post.threads_url.is_none();
-        let mut problems = post.problems.clone();
-        if threads_pending {
-            problems.extend(post.intro_problem.clone());
-        }
-        let threads_token = if threads_pending && post.problems.is_empty() {
-            Some(self.threads_token().await?)
-        } else {
-            None
+        let Checked {
+            problems,
+            login_window_opened,
+            tistory,
+            threads,
+        } = self
+            .check_before_carrying(&notion, &post, Caller::Carry)
+            .await?;
+        let tistory = tistory.plan(|pending| Some((pending.target?, pending.body)));
+        let threads = threads.plan(|token| token);
+        let (true, Some(tistory), Some(threads)) = (problems.is_empty(), tistory, threads) else {
+            return Ok(Carried::stopped(problems, login_window_opened));
         };
-        // 티스토리도 같다. 글 DB에서 걸렸으면 본문만 보고, 세션과 카테고리는 나를 수 있는 글일 때만 티스토리에 묻는다.
-        let tistory = match self.check_tistory(&notion, &post).await? {
-            Ok(plan) => plan,
-            Err(stopped) => {
-                problems.extend(stopped.problems);
-                return Ok(Carried::stopped(problems, stopped.login_window_opened));
-            }
-        };
-        if !problems.is_empty() {
-            return Ok(Carried::stopped(problems, false));
-        }
 
         let tistory = match tistory {
-            TistoryPlan::AlreadyCarried(url) => Outcome::Skipped { url },
+            Plan::Skip(url) => Outcome::Skipped { url },
             // 내려받은 그림의 실제 형식에서 걸리면 아무 도착지에도 올리지 않은 것이므로 검사에서 걸린 것으로 돌려준다.
-            TistoryPlan::Carry(ready) => {
-                match self.carry_to_tistory(&notion, &mut post, ready).await {
+            Plan::Carry((target, body)) => {
+                match self
+                    .carry_to_tistory(&notion, &mut post, target, body)
+                    .await
+                {
                     Ok(outcome) => outcome,
                     Err(problems) => return Ok(Carried::stopped(problems, false)),
                 }
             }
         };
 
-        let threads = if let Some(url) = &post.threads_url {
-            Outcome::Skipped { url: url.clone() }
-        } else if let (Some(token), Some(link)) = (&threads_token, tistory.url()) {
-            let text = post.intro.clone().unwrap_or_default();
-            self.carry_to_threads(&notion, &mut post, token, &text, link)
-                .await
-        } else {
-            Outcome::NotAttempted {
-                reason: THREADS_NEEDS_TISTORY.into(),
+        let threads = match (threads, tistory.url()) {
+            (Plan::Skip(url), _) => Outcome::Skipped { url },
+            (Plan::Carry(token), Some(link)) => {
+                let text = post.intro.clone().unwrap_or_default();
+                self.carry_to_threads(&notion, &mut post, &token, &text, link)
+                    .await
             }
+            (Plan::Carry(_), None) => Outcome::NotAttempted {
+                reason: THREADS_NEEDS_TISTORY.into(),
+            },
         };
 
         Ok(Carried {

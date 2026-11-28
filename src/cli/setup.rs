@@ -1,7 +1,7 @@
-//! `ferry setup`: 준비 마법사. 본체의 판단(`guide`)이 정한 다음 할 일을 하고, 판단을 다시 봐서 그 단계가 끝났는지
+//! `ferry setup`: 처음 쓰는 컴퓨터에서 할 일(연결과 준비)을 하는 마법사. 본체의 판단(`guide`)이 정한 다음 할 일을 하고, 판단을 다시 봐서 그 단계가 끝났는지
 //! 확인한 뒤 넘어간다. 끝난 단계는 건너뛰므로 몇 번을 다시 실행해도 된다. 비밀값은 터미널에서만 받는다.
 //!
-//! 단계(1~6)는 `core::step`의 설명을 따른다. 1·4단계는 손으로 할 일이라 페이지를 열어 주고 Enter를 기다린다.
+//! 단계(1~6)와 그 번호는 `core::step`이 갖는다. 1·4단계는 손으로 할 일이라 페이지를 열어 주고 Enter를 기다린다.
 //! 끝났는지는 이어지는 연결(2·5단계)이 되었는지로 본다.
 
 use std::io::{self, BufRead, IsTerminal, Write};
@@ -18,7 +18,9 @@ pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
     if !io::stdin().is_terminal() {
         bail!("`ferry setup`은 터미널에서 실행한다. 비밀값은 터미널에서만 받는다.");
     }
-    println!("Ferry를 준비한다. 단계마다 끝났는지 확인하고 넘어가며, 이미 끝난 단계는 건너뛴다.");
+    println!(
+        "이 컴퓨터에서 Ferry를 쓸 수 있게 연결과 준비를 한다. 단계마다 끝났는지 확인하고 넘어가며, 이미 끝난 단계는 건너뛴다."
+    );
 
     let mut tried: Option<Step> = None;
     loop {
@@ -46,22 +48,11 @@ pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
     }
 }
 
-/// 단계 번호: 손으로 할 일(1·4단계)이 있으면 그 번호와, 이 단계 자체의 번호.
-fn stage_numbers(step: Step) -> (Option<u8>, u8) {
-    match step {
-        Step::ConnectNotion => (Some(1), 2),
-        Step::Prepare => (None, 3),
-        Step::ConnectThreads => (Some(4), 5),
-        Step::ConnectTistory => (None, 6),
-    }
-}
-
 async fn run_step(ferry: &Ferry, todo: &Todo) -> anyhow::Result<()> {
-    let (hand_stage, stage) = stage_numbers(todo.step);
     println!();
     println!("{}", todo.why);
-    if let (Some(hand_stage), Some(work)) = (hand_stage, todo.step.hand_work()) {
-        println!("[{hand_stage}단계] {}", work.title);
+    if let Some(work) = todo.step.hand_work() {
+        println!("[{}단계] {}", work.number, work.title);
         for line in work.instructions {
             println!("  - {line}");
         }
@@ -74,7 +65,7 @@ async fn run_step(ferry: &Ferry, todo: &Todo) -> anyhow::Result<()> {
         }
         wait_for_enter("마쳤으면(이미 했다면 바로) Enter를 눌러라.")?;
     }
-    println!("[{stage}단계] {}", todo.title);
+    println!("[{}단계] {}", todo.step.number(), todo.title);
     match todo.step {
         Step::ConnectNotion => connect_notion::run(ferry).await,
         Step::Prepare => prepare(ferry).await,

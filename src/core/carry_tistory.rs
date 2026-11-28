@@ -1,122 +1,109 @@
-//! 티스토리에 나르기: 나르기 전 검사(본문, 카테고리, 세션)와 나르기(같은 제목의 글 찾기 → 그림 내려받아 올리기
+//! 티스토리에 나르기: 나르기 전 검사(본문, 연결과 세션, 카테고리)와 나르기(같은 제목의 글 찾기 → 그림 내려받아 올리기
 //! (`carry_images`) → 공개 글 만들기 → 티스토리 주소를 Notion에 적기).
 //!
 //! 글 만들기는 다시 보내면 글이 하나 더 생긴다. 그래서 어느 요청도 다시 보내지 않고, 글 만들기에 제대로 된 답이 없으면
 //! "글이 생겼을 수 있다"고 알린다. 다시 부탁해도 같은 제목의 글이 있으면 멈추므로 글이 둘 생기지 않는다.
 
 use super::{
-    Error, Ferry, Outcome, Problem, TistoryConnection, body_check::body_problems_before_download,
-    carry_images::ImagesNotCarried, post::Post, spec::SpecProperty,
+    Error, Ferry, Outcome, Problem, TistoryConnection, body_check::Body,
+    carry_images::ImagesNotCarried, check::Caller, post::Post, spec::SpecProperty,
 };
 use crate::{
-    ir::Block,
-    notion::{self, Notion, NotionError},
+    notion::Notion,
     render::{Renderer, TistoryRenderer},
     secrets::SecretKey,
     tistory::{CategoryId, ExistingPost, NewPost, Tistory, TistoryError, Visibility},
 };
 
-/// 티스토리를 어떻게 할지. 검사에서 걸리지 않았을 때만 생긴다.
-pub(super) enum TistoryPlan {
-    /// 이미 나른 글: Notion에 적힌 티스토리 주소
-    AlreadyCarried(String),
-    /// 검사를 통과해 나를 글
-    Carry(Box<ReadyForTistory>),
-}
-
-/// 검사를 통과해 티스토리에 나를 글. 본문은 그림을 올린 뒤에 HTML로 바꾼다.
-pub(super) struct ReadyForTistory {
-    tistory: Tistory,
-    blog: String,
-    title: String,
-    body: Vec<Block>,
-    category: CategoryId,
-    tags: Vec<String>,
-}
-
-/// 티스토리 검사에서 걸렸다.
-pub(super) struct TistoryStopped {
-    /// 티스토리 검사에서 걸린 것. 글과 글 DB에서 걸려 티스토리 검사를 다 하지 못했으면 비어 있을 수 있다
+/// 티스토리 검사에서 걸린 것과 검사 결과.
+pub(super) struct TistoryChecked {
     pub problems: Vec<Problem>,
     /// 세션이 끊겨 Ferry 전용 Chrome 창을 띄웠다
     pub login_window_opened: bool,
+    pub pending: TistoryPending,
+}
+
+/// 아직 티스토리에 나르지 않은 글의 검사 결과.
+pub(super) struct TistoryPending {
+    /// 읽고 검사한 본문. 그림을 올린 뒤에 HTML로 바꾼다
+    pub body: Body,
+    /// 연결·세션·카테고리 검사를 지났으면 나를 곳
+    pub target: Option<TistoryTarget>,
+}
+
+/// 나를 티스토리 블로그와 카테고리.
+pub(super) struct TistoryTarget {
+    tistory: Tistory,
+    blog: String,
+    category: CategoryId,
 }
 
 impl Ferry {
     /// 티스토리 칸이 빈 글을 티스토리에 나르기 전에 검사한다. 걸린 것은 모두 모은다.
     ///
-    /// - 본문: 지원하지 않는 블록, 주소의 확장자로 본 그림 형식. 글 DB 밖의 페이지는 보지 않는다.
-    ///   주소로 형식을 알 수 없는 그림은 나를 때 내려받아 실제 형식으로 본다([`Ferry::carry_images`]).
-    /// - 카테고리와 세션은 티스토리에 물어야 하므로 글과 글 DB에서 걸린 것이 없을 때만 본다.
-    ///   세션이 끊겼으면 Ferry 전용 Chrome 창을 띄우고(로그인은 기다리지 않는다) 카테고리는 보지 않는다.
+    /// - 본문: 지원하지 않는 블록, 그림 형식([`Ferry::check_body`])
+    /// - 연결과 세션: 연결하지 않았으면 걸린 것이다. 세션이 끊겼으면 카테고리는 보지 않는다. `carry`면 Ferry 전용
+    ///   Chrome 창을 띄운다(로그인은 기다리지 않는다).
+    /// - 카테고리: 티스토리에 같은 이름의 카테고리가 있는지
     ///
-    /// `ferry connect tistory`를 마치지 않았거나 티스토리가 끊겼는지 알 수 없으면(403, 시간 초과 등) 에러다.
+    /// 티스토리가 끊겼는지 알 수 없으면(403, 시간 초과 등) 에러다.
     pub(super) async fn check_tistory(
         &self,
         notion: &Notion,
         post: &Post,
-    ) -> Result<Result<TistoryPlan, TistoryStopped>, Error> {
-        if let Some(url) = &post.tistory_url {
-            return Ok(Ok(TistoryPlan::AlreadyCarried(url.clone())));
-        }
-        let mut stopped = TistoryStopped {
-            problems: Vec::new(),
-            login_window_opened: false,
-        };
-        let mut body = Vec::new();
-        if post.in_posts_db() {
-            let blocks = notion
-                .block_tree(&post.page_id)
-                .await
-                .map_err(|e| match e {
-                    NotionError::NotFound => Error::PostNotFound,
-                    e => e.into(),
-                })?;
-            let converted = notion::to_ir(&blocks);
-            stopped
-                .problems
-                .extend(body_problems_before_download(&converted));
-            body = converted.blocks;
-        }
-        if !post.problems.is_empty() {
-            return Ok(Err(stopped));
-        }
+        caller: Caller,
+    ) -> Result<TistoryChecked, Error> {
+        let converted = self.read_body(notion, &post.page_id).await?;
+        let (body, mut problems) = self.check_body(converted).await;
+        let mut login_window_opened = false;
 
-        let blog = match self.tistory_connection().await? {
-            TistoryConnection::NotConnected => return Err(Error::TistoryNotConnected),
-            TistoryConnection::Disconnected { .. } => {
-                self.open_tistory_login().await?;
-                stopped.problems.push(Problem::TistoryLoggedOut);
-                stopped.login_window_opened = true;
-                return Ok(Err(stopped));
+        let target = match self.tistory_connection().await? {
+            TistoryConnection::NotConnected => {
+                problems.push(Problem::TistoryNotConnected {
+                    message: Error::TistoryNotConnected.to_string(),
+                });
+                None
             }
-            TistoryConnection::Connected { blog_name } => blog_name,
+            TistoryConnection::Disconnected { .. } => {
+                if caller == Caller::Carry {
+                    self.open_tistory_login().await?;
+                    login_window_opened = true;
+                }
+                problems.push(Problem::TistoryLoggedOut);
+                None
+            }
+            TistoryConnection::Connected { blog_name } => {
+                // 세션이 살아 있으면 키체인에 있다. 그사이 사라졌으면 빈 쿠키로 보내 끊김으로 실패한다.
+                let session = self
+                    .out
+                    .secrets
+                    .get(SecretKey::TistorySession)?
+                    .unwrap_or_default();
+                let tistory = self.tistory_with(&session);
+                match tistory
+                    .category_id(&blog_name, post.category.as_deref())
+                    .await?
+                {
+                    Some(category) => Some(TistoryTarget {
+                        tistory,
+                        blog: blog_name,
+                        category,
+                    }),
+                    None => {
+                        problems.push(Problem::TistoryCategoryMissing {
+                            category: post.category.clone().unwrap_or_default(),
+                        });
+                        None
+                    }
+                }
+            }
         };
-        // 세션이 살아 있으면 키체인에 있다. 그사이 사라졌으면 빈 쿠키로 보내 끊김으로 실패한다.
-        let session = self
-            .out
-            .secrets
-            .get(SecretKey::TistorySession)?
-            .unwrap_or_default();
-        let tistory = self.tistory_with(&session);
-        let category = tistory.category_id(&blog, post.category.as_deref()).await?;
-        let Some(category) = category else {
-            stopped.problems.push(Problem::TistoryCategoryMissing {
-                category: post.category.clone().unwrap_or_default(),
-            });
-            return Ok(Err(stopped));
-        };
-        if !stopped.problems.is_empty() {
-            return Ok(Err(stopped));
-        }
-        Ok(Ok(TistoryPlan::Carry(Box::new(ReadyForTistory {
-            tistory,
-            blog,
-            title: post.title.clone(),
-            body,
-            category,
-            tags: post.tags.clone(),
-        }))))
+
+        Ok(TistoryChecked {
+            problems,
+            login_window_opened,
+            pending: TistoryPending { body, target },
+        })
     }
 
     /// 검사를 통과한 글을 티스토리에 나르고, 나른 글 주소를 곧바로 Notion의 티스토리 칸에 적는다.
@@ -127,17 +114,15 @@ impl Ferry {
         &self,
         notion: &Notion,
         post: &mut Post,
-        ready: Box<ReadyForTistory>,
+        target: TistoryTarget,
+        mut body: Body,
     ) -> Result<Outcome, Vec<Problem>> {
-        let ReadyForTistory {
+        let TistoryTarget {
             tistory,
             blog,
-            title,
-            body,
             category,
-            tags,
-        } = *ready;
-        match tistory.find_post_titled(&blog, &title).await {
+        } = target;
+        match tistory.find_post_titled(&blog, &post.title).await {
             Ok(None) => {}
             Ok(Some(existing)) => {
                 return Ok(Outcome::Failed {
@@ -154,19 +139,19 @@ impl Ferry {
                 });
             }
         }
-        let images = match self.carry_images(&tistory, &blog, &body).await {
+        let images = match self.carry_images(&tistory, &blog, &mut body).await {
             Ok(images) => images,
             Err(ImagesNotCarried::Problems(problems)) => return Err(problems),
             Err(ImagesNotCarried::Failed(reason)) => return Ok(Outcome::Failed { reason }),
         };
         let new_post = NewPost {
-            title,
-            content: TistoryRenderer::with_uploaded(&images).render(&body),
+            title: post.title.clone(),
+            content: TistoryRenderer::with_uploaded(&images).render(&body.blocks),
             category,
-            tags,
+            tags: post.tags.clone(),
             // 나르기는 언제나 공개로 올린다.
             visibility: Visibility::Public,
-            attachments: images.into_iter().map(|i| i.reference).collect(),
+            images,
         };
         let url = match tistory.create_post(&blog, &new_post).await {
             Ok(url) => url,

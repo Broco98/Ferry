@@ -1,4 +1,4 @@
-//! 글 읽기와 나르기 전 검사 가운데 글에 대한 것: 글이 글 DB에 있는지, 글 DB가 규격에 맞는지,
+//! 글 읽기(속성과 본문)와 나르기 전 검사 가운데 글에 대한 것: 글이 글 DB에 있는지, 글 DB가 규격에 맞는지,
 //! 소개 문구가 있고 한도 안인지. 나르기 기록(도착지마다 주소 칸, 나른 날짜)도 읽는다.
 //! `preview`와 `carry`가 같이 쓴다.
 //!
@@ -8,13 +8,13 @@ use rmcp::schemars;
 use serde::Serialize;
 
 use super::{
-    Error, Ferry, Preview, Problem,
+    Error, Ferry, Problem,
     intro::intro_problem,
-    spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatch},
+    spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatches},
 };
 use crate::{
     config::PostPropertyIds,
-    notion::{Notion, NotionError, Parent},
+    notion::{self, Converted, Notion, Parent},
 };
 
 /// 티스토리에 나르기 전이라 아직 없는 링크의 자리표시.
@@ -55,11 +55,6 @@ pub(super) struct Post {
 }
 
 impl Post {
-    /// 글 DB 안의 글인가. 글 DB 밖의 페이지는 본문도 보지 않는다
-    pub fn in_posts_db(&self) -> bool {
-        !self.problems.contains(&Problem::NotInPostsDb)
-    }
-
     pub fn threads_preview(&self) -> Option<ThreadsPreview> {
         Some(ThreadsPreview {
             text: self.intro.clone()?,
@@ -71,31 +66,36 @@ impl Post {
     }
 }
 
-impl Preview {
-    /// 글 검사에서 걸린 것(글 DB, 소개 문구 순서)을 본문 검사에서 걸린 것 앞에 둔다.
-    pub(super) fn with_post_problems(mut self, post: Post) -> Self {
-        self.problems
-            .splice(0..0, post.problems.into_iter().chain(post.intro_problem));
-        self
-    }
-}
-
 impl Ferry {
+    /// 글 본문(블록 트리)을 읽어 IR로 바꾼다. 지원하지 않는 블록은 빠짐없이 모아 둔다.
+    pub(super) async fn read_body(
+        &self,
+        notion: &Notion,
+        page_id: &str,
+    ) -> Result<Converted, Error> {
+        let blocks = notion
+            .block_tree(page_id)
+            .await
+            .map_err(Error::when_missing(Error::PostNotFound))?;
+        Ok(notion::to_ir(&blocks))
+    }
+
     /// 글을 읽고 검사한다. Ferry 페이지나 글 DB가 아직 없으면 할 일을 안내하는 에러다.
     pub(super) async fn read_post(&self, notion: &Notion, page_id: &str) -> Result<Post, Error> {
         let config = self.out.config.load()?;
         if config.ferry_page_id.is_none() {
             return Err(Error::FerryPageNotSet);
         }
-        let (Some(data_source_id), Some(ids)) =
-            (&config.posts_data_source_id, &config.post_property_ids)
-        else {
+        let (Some(data_source_id), Some(ids)) = (
+            &config.posts_db.data_source_id,
+            &config.posts_db.property_ids,
+        ) else {
             return Err(Error::NotPrepared);
         };
-        let page = notion.page(page_id).await.map_err(|e| match e {
-            NotionError::NotFound => Error::PostNotFound,
-            e => e.into(),
-        })?;
+        let page = notion
+            .page(page_id)
+            .await
+            .map_err(Error::when_missing(Error::PostNotFound))?;
         if !matches!(&page.parent, Parent::DataSourceId { data_source_id: id, .. } if id == data_source_id)
         {
             return Ok(Post {
@@ -115,9 +115,8 @@ impl Ferry {
 
         // 글 DB 안의 페이지에는 그 DB의 속성이 모두 온다. 그래서 스키마를 따로 읽지 않고 페이지로 검사한다.
         let found = find_spec_properties(&page.schema(), ids, Lookup::ById);
-        let problems: Vec<_> = found
-            .iter()
-            .filter_map(|(spec, f)| mismatch(*spec, f))
+        let problems: Vec<_> = mismatches(&found)
+            .into_iter()
             .map(|mismatch| Problem::PostsDbMismatch { mismatch })
             .collect();
         let value = |wanted: SpecProperty| {

@@ -6,8 +6,9 @@
 mod error;
 mod problem;
 
-// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다): 본문, 글과 글 DB, 소개 문구
+// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다): 검사 모으기, 본문, 글과 글 DB, 소개 문구
 mod body_check;
+mod check;
 mod intro;
 mod post;
 
@@ -43,7 +44,7 @@ use std::{sync::Arc, time::Duration};
 use url::Url;
 
 pub use carry::{Carried, Outcome};
-pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
+pub use connect_notion::{ChosenFerryPage, FerryPageLookup, NotionConnection, PostsDbLookup};
 pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
 pub use guide::Guide;
@@ -148,10 +149,7 @@ pub struct Ferry {
 
 impl Ferry {
     pub fn new(out: Outside) -> Self {
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(30))
-            .connect_timeout(Duration::from_secs(5))
-            .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
+        let http = crate::http::client_builder(Duration::from_secs(30))
             .build()
             .expect("HTTP 클라이언트");
         Self {

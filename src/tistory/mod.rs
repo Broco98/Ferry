@@ -20,7 +20,7 @@ mod session;
 pub use blogs::Blog;
 pub use categories::CategoryId;
 pub use client::{Hosts, Tistory, TistoryError, http_client};
-pub use images::AttachedImage;
+pub use images::{AttachedImage, ImageFormat, accepted_image_format, takes_image_extension};
 pub use login_window::{ChromeLoginWindow, LoginError, LoginInProgress, LoginWindow};
 pub use posts::{ExistingPost, NewPost, Visibility};
 

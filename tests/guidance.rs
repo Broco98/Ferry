@@ -4,6 +4,7 @@
 mod support;
 
 use chrono::TimeDelta;
+use ferry::core::Problem;
 use support::{Harness, fixture, notion, threads};
 
 /// 할 일(단계 이름이 든 안내)과 `ferry setup`이 들어 있고, 옛 `ferry connect …` 안내는 없다.
@@ -72,16 +73,45 @@ async fn carry_and_preview_before_preparing_guide_to_preparing_in_chat_or_with_f
     assert_guides_to_setup(&preview.to_string(), "Ferry 준비해 줘");
 }
 
+/// 나르기 전 검사에서 걸린 것 가운데 이 연결의 문구.
+fn connection_message(problems: &[Problem], threads: bool) -> &str {
+    problems
+        .iter()
+        .find_map(|p| match p {
+            Problem::ThreadsNotConnected { message } if threads => Some(message.as_str()),
+            Problem::TistoryNotConnected { message } if !threads => Some(message.as_str()),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("연결에서 걸린 것이 없다: {problems:?}"))
+}
+
 #[tokio::test]
-async fn carry_without_threads_or_with_an_expired_token_guides_to_ferry_setup() {
+async fn carry_without_threads_or_tistory_or_with_an_expired_token_guides_to_ferry_setup() {
     let h = Harness::prepared().await;
-    let not_connected = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
-    assert_guides_to_setup(&not_connected.to_string(), "Threads를 연결");
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
+    // 연결이 안 된 것은 다른 검사 결과와 함께 돌려주도록 검사에서 걸린 것으로 온다.
+    let not_connected = h.ferry().carry(notion::POST_LINK).await.unwrap();
+    assert_guides_to_setup(
+        connection_message(&not_connected.problems, true),
+        "Threads를 연결",
+    );
+    assert_guides_to_setup(
+        connection_message(&not_connected.problems, false),
+        "티스토리",
+    );
 
     threads::connect(&h).await;
     h.clock.advance(TimeDelta::days(61));
-    let expired = h.ferry().carry(notion::POST_LINK).await.unwrap_err();
-    assert_guides_to_setup(&expired.to_string(), "Threads를 연결");
+    let expired = h.ferry().carry(notion::POST_LINK).await.unwrap();
+    assert_guides_to_setup(
+        connection_message(&expired.problems, true),
+        "Threads를 연결",
+    );
 
     // 어디에도 올리지 않았다.
     assert!(h.notion_writes().await.is_empty());

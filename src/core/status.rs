@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::{
     Error, Ferry, SpecMismatch, TistoryConnection, posts_db,
-    spec::{Lookup, find_spec_properties, mismatch},
+    spec::{Lookup, find_spec_properties, mismatches},
     step::{self, Todo},
 };
 use crate::{
@@ -205,17 +205,17 @@ fn notion_failure(e: NotionError) -> NotionStatus {
 
 /// 설정에 둔 글 DB를 Notion에서 읽어 규격과 맞는지 본다. 속성은 설정의 대응표에 있는 ID로만 찾는다.
 async fn prepared_status(notion: &Notion, config: &Config) -> PreparedStatus {
-    let Some(ids) = &config.post_property_ids else {
+    let Some(ids) = &config.posts_db.property_ids else {
         return PreparedStatus::NotPrepared;
     };
     match posts_db::stored(notion, config).await {
         Ok(None) => PreparedStatus::NotPrepared,
         Ok(Some(db)) => {
-            let mismatches: Vec<_> =
-                find_spec_properties(&db.data_source.properties, ids, Lookup::ById)
-                    .iter()
-                    .filter_map(|(spec, found)| mismatch(*spec, found))
-                    .collect();
+            let mismatches = mismatches(&find_spec_properties(
+                &db.data_source.properties,
+                ids,
+                Lookup::ById,
+            ));
             if mismatches.is_empty() {
                 PreparedStatus::Ready
             } else {

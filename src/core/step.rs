@@ -1,9 +1,9 @@
-//! 준비 단계와 '지금 상태 → 다음 할 일' 판단.
+//! 처음 쓰는 컴퓨터에서 할 일(연결과 준비)의 단계와 '지금 상태 → 다음 할 일' 판단.
 //!
 //! `status`, `guide`, `ferry setup`이 이 판단([`todo`])을 쓰고, 도구가 연결·준비 안 됨을 실패로 돌려줄 때는
 //! [`Error`](super::Error)의 문구 끝에 그 단계의 안내([`Step::ask`])가 붙는다.
 //!
-//! 처음 쓰는 컴퓨터의 준비는 여섯 단계다.
+//! 처음 쓰는 컴퓨터에서 할 일은 여섯 단계다. 번호는 [`Step::number`]와 [`HandWork::number`]가 갖는다.
 //!
 //! 1. Notion 연동과 Ferry 페이지 만들기(브라우저)
 //! 2. `connect notion`
@@ -20,6 +20,38 @@ use rmcp::schemars;
 use serde::Serialize;
 
 use super::{NotionStatus, PreparedStatus, Status, ThreadsStatus, TistoryStatus};
+
+/// 연결이나 준비가 안 된 까닭. 도구의 실패 문구([`Error`](super::Error))와 남은 할 일의 까닭([`Todo::why`])이
+/// 같이 쓴다. 같은 상태를 두 곳에서 따로 적지 않도록 문구는 여기에만 둔다.
+pub(super) mod why {
+    use chrono::{DateTime, Utc};
+
+    use super::super::SpecMismatch;
+
+    pub const NOTION_TOKEN_REJECTED: &str =
+        "Notion이 저장된 연동 토큰을 받지 않았다. 토큰이 바뀌었거나 폐기됐을 수 있다.";
+    pub const FERRY_PAGE_NOT_FOUND: &str =
+        "Notion에서 Ferry 페이지를 찾지 못했다. 지워졌거나 Ferry 연동에 연결되지 않았다.";
+    pub const THREADS_TOKEN_REJECTED: &str =
+        "Threads가 저장된 토큰을 받지 않았다. 권한을 거뒀거나 토큰이 폐기됐을 수 있다.";
+    pub const THREADS_KEYS_UNREADABLE: &str = "키체인의 Threads 값을 읽지 못했다.";
+
+    pub fn threads_token_expired(expired_at: &DateTime<Utc>) -> String {
+        format!(
+            "Threads 토큰이 {}에 만료됐다. 만료된 토큰은 갱신할 수 없다.",
+            expired_at.format("%Y-%m-%d %H:%M UTC")
+        )
+    }
+
+    /// 글 DB가 규격과 다른 곳들(쉼표로 잇는다)
+    pub fn mismatches(mismatches: &[SpecMismatch]) -> String {
+        mismatches
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
 
 /// 판단이 남은 할 일로 내놓는 단계. 순서대로 한다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
@@ -38,6 +70,8 @@ pub enum Step {
 /// broco가 브라우저에서 손으로 하는 일(1·4단계). 연결 단계 바로 앞에 한다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HandWork {
+    /// 처음 쓰는 컴퓨터에서 할 일 가운데 이 일의 단계 번호
+    pub number: u8,
     pub title: &'static str,
     pub instructions: &'static [&'static str],
     /// 브라우저로 열 페이지
@@ -45,6 +79,7 @@ pub struct HandWork {
 }
 
 const NOTION_HAND_WORK: HandWork = HandWork {
+    number: 1,
     title: "Notion 연동과 Ferry 페이지 만들기",
     instructions: &[
         "Notion 연동 관리 페이지에서 내부 연동을 하나 만든다. 권한은 읽기·고치기·만들기를 모두 켠다. 다른 컴퓨터에서 이미 만들었다면 그 연동을 그대로 쓴다.",
@@ -55,6 +90,7 @@ const NOTION_HAND_WORK: HandWork = HandWork {
 };
 
 const THREADS_HAND_WORK: HandWork = HandWork {
+    number: 4,
     title: "Meta 앱 만들기와 Threads Tester 등록",
     instructions: &[
         "Meta 개발자 페이지에서 'Access the Threads API' 사용 사례로 앱을 만든다. 다른 컴퓨터에서 이미 만들었다면 그 앱을 그대로 쓴다.",
@@ -69,9 +105,19 @@ impl Step {
     pub fn title(self) -> &'static str {
         match self {
             Self::ConnectNotion => "Notion 연결",
-            Self::Prepare => "준비",
+            Self::Prepare => "글 DB 준비",
             Self::ConnectThreads => "Threads 연결",
             Self::ConnectTistory => "티스토리 연결",
+        }
+    }
+
+    /// 처음 쓰는 컴퓨터에서 할 일 가운데 이 단계의 번호. 앞에 손으로 하는 일이 있으면 그 일은 바로 앞 번호다.
+    pub fn number(self) -> u8 {
+        match self {
+            Self::ConnectNotion => 2,
+            Self::Prepare => 3,
+            Self::ConnectThreads => 5,
+            Self::ConnectTistory => 6,
         }
     }
 
@@ -163,13 +209,9 @@ pub(super) fn todo(
 ) -> Vec<Todo> {
     let notion = match notion {
         NotionStatus::NotConnected => Some("이 컴퓨터에 Notion 연동 토큰이 없다."),
-        NotionStatus::TokenRejected => {
-            Some("Notion이 저장된 연동 토큰을 받지 않는다. 토큰이 바뀌었거나 폐기됐을 수 있다.")
-        }
+        NotionStatus::TokenRejected => Some(why::NOTION_TOKEN_REJECTED),
         NotionStatus::FerryPageNotSet => Some("Ferry 페이지가 정해지지 않았다."),
-        NotionStatus::FerryPageNotFound => {
-            Some("Notion에서 Ferry 페이지를 찾지 못했다. 지워졌거나 Ferry 연동에 연결되지 않았다.")
-        }
+        NotionStatus::FerryPageNotFound => Some(why::FERRY_PAGE_NOT_FOUND),
         NotionStatus::Connected { .. } | NotionStatus::Unknown { .. } => None,
     }
     .map(|why| Todo::new(Step::ConnectNotion, why));
@@ -186,14 +228,7 @@ pub(super) fn todo(
             ),
             ..Todo::new(
                 Step::Prepare,
-                format!(
-                    "글 DB가 규격과 다르다: {}.",
-                    mismatches
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
+                format!("글 DB가 규격과 다르다: {}.", why::mismatches(mismatches)),
             )
         }),
         PreparedStatus::NotionFirst | PreparedStatus::Ready | PreparedStatus::Unknown { .. } => {
@@ -202,15 +237,9 @@ pub(super) fn todo(
     };
     let threads = match threads {
         ThreadsStatus::NotConnected => Some("이 컴퓨터에 Threads 토큰이 없다.".to_owned()),
-        ThreadsStatus::Expired { expired_at } => Some(format!(
-            "Threads 토큰이 {}에 만료됐다. 만료된 토큰은 갱신할 수 없다.",
-            expired_at.format("%Y-%m-%d %H:%M UTC")
-        )),
-        ThreadsStatus::TokenRejected => Some(
-            "Threads가 저장된 토큰을 받지 않는다. 권한을 거뒀거나 토큰이 폐기됐을 수 있다."
-                .to_owned(),
-        ),
-        ThreadsStatus::Unreadable => Some("키체인의 Threads 값을 읽지 못한다.".to_owned()),
+        ThreadsStatus::Expired { expired_at } => Some(why::threads_token_expired(expired_at)),
+        ThreadsStatus::TokenRejected => Some(why::THREADS_TOKEN_REJECTED.to_owned()),
+        ThreadsStatus::Unreadable => Some(why::THREADS_KEYS_UNREADABLE.to_owned()),
         ThreadsStatus::Connected { .. } | ThreadsStatus::Unknown { .. } => None,
     }
     .map(|why| Todo::new(Step::ConnectThreads, why));

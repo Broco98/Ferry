@@ -12,7 +12,7 @@ use reqwest::Method;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{CategoryId, Tistory, TistoryError, client::is_login_page};
+use super::{AttachedImage, CategoryId, Tistory, TistoryError, client::is_login_page};
 
 /// 글 목록을 넘겨 볼 가장 많은 쪽 수. 제목 검색이라 보통 첫 쪽에서 끝난다.
 const MAX_PAGES: u32 = 20;
@@ -44,9 +44,9 @@ pub struct NewPost {
     pub category: CategoryId,
     pub tags: Vec<String>,
     pub visibility: Visibility,
-    /// 본문에 넣은 그림의 참조([`super::AttachedImage::reference`]) 차례대로. 본문 자리표시자 안의 참조와
+    /// 본문에 넣은 그림 차례대로. 글 만들기의 `attachments`를 이 그림들의 참조로 채운다. 본문 자리표시자 안의 참조와
     /// 글자 하나까지 같아야 그림이 글에 붙는다. 빠뜨리면 당장은 보여도 나중에 깨진다.
-    pub attachments: Vec<String>,
+    pub images: Vec<AttachedImage>,
 }
 
 /// 블로그에 이미 있는 글.
@@ -128,7 +128,7 @@ impl Tistory {
             "published": 1,
             "password": "",
             "type": "post",
-            "attachments": post.attachments,
+            "attachments": post.images.iter().map(|i| i.reference.as_str()).collect::<Vec<_>>(),
             "uselessMarginForEntry": 1,
             "cclCommercial": 0,
             "cclDerive": 0,

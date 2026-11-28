@@ -10,7 +10,7 @@ use reqwest::Method;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::{Notion, NotionError, PropertySchema};
+use super::{Notion, NotionError, PropertyKind, PropertySchema};
 
 /// database(컨테이너) 하나.
 #[derive(Debug, Clone, Deserialize)]
@@ -31,11 +31,11 @@ pub struct DataSource {
     pub properties: Vec<PropertySchema>,
 }
 
-/// 새로 만들 속성 하나: 이름과 Notion 종류(예: `rich_text`).
-#[derive(Debug, Clone, Copy)]
+/// 새로 만들 속성 하나: 이름과 Notion 종류.
+#[derive(Debug, Clone)]
 pub struct NewProperty<'a> {
     pub name: &'a str,
-    pub kind: &'a str,
+    pub kind: PropertyKind,
 }
 
 #[derive(Deserialize)]
@@ -85,7 +85,7 @@ impl From<RawDataSource> for DataSource {
                 Some(PropertySchema {
                     id: schema.id,
                     name,
-                    kind: schema.kind,
+                    kind: PropertyKind::from(schema.kind.as_str()),
                 })
             })
             .collect();
@@ -102,7 +102,7 @@ fn property_configs(properties: &[NewProperty]) -> Value {
     Value::Object(
         properties
             .iter()
-            .map(|p| (p.name.to_owned(), json!({ p.kind: {} })))
+            .map(|p| (p.name.to_owned(), json!({ p.kind.as_str(): {} })))
             .collect(),
     )
 }

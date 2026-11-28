@@ -30,9 +30,11 @@ use ferry::{
     Ferry, Outside,
     browser::Browser,
     clock::Clock,
-    config::{Config, ConfigError, ConfigStore, PostPropertyIds},
+    config::{Config, ConfigError, ConfigStore, PostPropertyIds, PostsDbConfig},
+    core::Outcome,
     secrets::{SecretError, SecretKey, SecretStore},
 };
+use serde_json::Value;
 use url::Url;
 use wiremock::MockServer;
 
@@ -77,6 +79,41 @@ impl Harness {
         let h = Self::with_notion_connected().await;
         h.config.put(prepared_config());
         notion::default_page(&h.notion, notion::POST_ID, fixture("notion/page_post.json")).await;
+        h
+    }
+
+    /// 준비와 연결을 모두 마친 컴퓨터: Threads 토큰과 티스토리 세션이 살아 있다. 가짜 Notion은 fixture 글을 돌려준다.
+    pub async fn ready_to_carry() -> Self {
+        let h = Self::prepared().await;
+        threads::connect(&h).await;
+        h.mark_tistory_connected();
+        h.tistory
+            .category_json(tistory::BLOG, tistory::FakeTistory::category_list())
+            .await;
+        h
+    }
+
+    /// 준비와 Threads 연결을 마친 컴퓨터. 가짜 Notion은 이 글을 돌려준다. 티스토리는 연결하지 않았다.
+    pub async fn with_post(post: Value) -> Self {
+        let h = Self::prepared().await;
+        threads::connect(&h).await;
+        notion::page(&h.notion, notion::POST_ID, post).await;
+        h
+    }
+
+    /// [`Harness::with_post`]에 더해 가짜 Notion이 그 글의 속성 쓰기(나르기 기록)를 받는다.
+    pub async fn recording_post(post: Value) -> Self {
+        let h = Self::with_post(post.clone()).await;
+        notion::update_page(&h.notion, notion::POST_ID, 200, post).await;
+        h
+    }
+
+    /// 준비, Threads 연결, 티스토리 연결을 마친 컴퓨터. 가짜 Notion은 이 글과 그 본문을 돌려주고 속성 쓰기를 받는다.
+    /// 가짜 티스토리와 Threads의 응답은 테스트가 건다.
+    pub async fn with_post_and_body(post: Value, body: Value) -> Self {
+        let h = Self::recording_post(post).await;
+        h.mark_tistory_connected();
+        notion::children(&h.notion, notion::POST_ID, body).await;
         h
     }
 
@@ -251,10 +288,25 @@ pub fn ferry_page_config() -> Config {
 /// `prepare`를 마친 컴퓨터의 설정. 글 DB는 fixture의 글 DB다.
 pub fn prepared_config() -> Config {
     Config {
-        posts_database_id: Some(notion::DATABASE_ID.into()),
-        posts_data_source_id: Some(notion::DATA_SOURCE_ID.into()),
-        post_property_ids: Some(fixture_property_ids()),
+        posts_db: PostsDbConfig {
+            database_id: Some(notion::DATABASE_ID.into()),
+            data_source_id: Some(notion::DATA_SOURCE_ID.into()),
+            property_ids: Some(fixture_property_ids()),
+        },
         ..ferry_page_config()
+    }
+}
+
+/// 요청 본문(JSON).
+pub fn json_body(request: &wiremock::Request) -> Value {
+    serde_json::from_slice(&request.body).unwrap()
+}
+
+/// 도착지 결과가 실패이면 그 이유.
+pub fn failure_reason(outcome: Option<Outcome>) -> String {
+    match outcome {
+        Some(Outcome::Failed { reason }) => reason,
+        other => panic!("실패가 아니다: {other:?}"),
     }
 }
 

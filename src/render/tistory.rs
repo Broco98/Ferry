@@ -2,20 +2,14 @@
 //! 블로그의 `content.css`가 에디터로 쓴 글과 같게 보여 준다.
 
 use super::Renderer;
-use crate::ir::{Block, Code, HeadingLevel, Image, Inline, List, ListKind, Table};
+use crate::{
+    ir::{Block, Code, HeadingLevel, Image, Inline, List, ListKind, Table},
+    tistory::AttachedImage,
+};
 
 pub struct TistoryRenderer<'a> {
     /// 본문 그림마다 차례대로, 티스토리에 올린 그림. 없으면(미리보기) 글쓰기 쪽 그림 주소를 그대로 쓴다.
-    uploaded: Option<&'a [UploadedImage]>,
-}
-
-/// 티스토리에 올린 그림 하나.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UploadedImage {
-    /// 그림 올리기가 돌려준 참조(`kage@…`). 글 만들기의 `attachments`에도 글자 하나까지 같게 넣는다.
-    pub reference: String,
-    /// 픽셀 크기(가로, 세로). 모르면 없다.
-    pub size: Option<(u32, u32)>,
+    uploaded: Option<&'a [AttachedImage]>,
 }
 
 impl TistoryRenderer<'static> {
@@ -25,7 +19,7 @@ impl TistoryRenderer<'static> {
 
 impl<'a> TistoryRenderer<'a> {
     /// 나르기: 본문 그림을 차례대로 `uploaded`의 그림 자리표시자로 쓴다. `uploaded`는 본문 그림 수만큼 있어야 한다.
-    pub fn with_uploaded(uploaded: &'a [UploadedImage]) -> Self {
+    pub fn with_uploaded(uploaded: &'a [AttachedImage]) -> Self {
         Self {
             uploaded: Some(uploaded),
         }
@@ -53,10 +47,7 @@ impl Renderer for TistoryRenderer<'_> {
                 Block::Image(i) => {
                     let uploaded = self.uploaded.and_then(|u| u.get(images));
                     images += 1;
-                    match uploaded {
-                        Some(uploaded) => image_placeholder(uploaded, &i.caption),
-                        None => image(i),
-                    }
+                    image(i, uploaded)
                 }
                 Block::Divider => {
                     r#"<hr contenteditable="false" data-ke-type="horizontalRule" data-ke-style="style1">"#
@@ -112,40 +103,35 @@ fn code_language(notion: Option<&str>) -> &str {
     }
 }
 
-/// 티스토리에 올린 그림: 에디터가 쓰는 자리표시자 `[##_Image|{참조}|CDM|1.3|{json}_##]`. 티스토리가 공개 화면에서
-/// 이것을 그림으로 바꾼다. 모양은 kim-se-hee/tistory-mcp `docs/api.md` §5.3의 에디터 실측 캡처를 따른다.
-/// 자리표시자는 문단으로 감싸지 않는다(에디터 캡처가 그렇다). 참조는 받은 그대로 넣는다(`&amp;`가 이미 들어 있다).
-/// 크기를 모르면 `widthOrigin`으로 둔다.
+/// 그림과 캡션. 나를 때는 티스토리에 올린 그림의 자리표시자를, 미리보기에서는 글쓰기 쪽 그림 주소의 `img`를 쓴다.
+/// 그 밖의 모양은 같다.
 ///
 /// 캡션을 자리표시자 안에 넣는 방법은 알려진 것이 없다. 그래서 오픈소스(kyuob/postrail `src/tistory-format.js`,
-/// yonghyeonjee/test `pipeline/tistory_publish.py` `image_html()`)처럼 자리표시자 바깥, 그림 바로 아래에 둔다.
-/// 코드 캡션처럼 문단으로 둔다.
-fn image_placeholder(uploaded: &UploadedImage, caption: &[Inline]) -> String {
-    let (width, height, style) = match uploaded.size {
-        Some((w, h)) => (w, h, "alignCenter"),
-        None => (0, 0, "widthOrigin"),
+/// yonghyeonjee/test `pipeline/tistory_publish.py` `image_html()`)처럼 그림 바로 아래에 둔다. 코드 캡션처럼 문단으로 둔다.
+fn image(i: &Image, uploaded: Option<&AttachedImage>) -> String {
+    let mut html = match uploaded {
+        Some(uploaded) => image_placeholder(uploaded),
+        None => format!(r#"<img src="{}">"#, escape_attr(&i.url)),
     };
-    let mut html = format!(
-        r#"[##_Image|{}|CDM|1.3|{{"originWidth":{width},"originHeight":{height},"style":"{style}"}}_##]"#,
-        uploaded.reference
-    );
-    if !caption.iter().all(|i| i.text.is_empty()) {
+    if !i.caption.iter().all(|c| c.text.is_empty()) {
         html.push('\n');
-        html.push_str(&paragraph(caption));
+        html.push_str(&paragraph(&i.caption));
     }
     html
 }
 
-/// 그림과 캡션. 미리보기에서는 글쓰기 쪽 그림 주소를 그대로 쓴다.
-fn image(i: &Image) -> String {
-    let caption = if i.caption.iter().all(|c| c.text.is_empty()) {
-        String::new()
-    } else {
-        format!("<figcaption>{}</figcaption>", inlines_html(&i.caption))
+/// 티스토리에 올린 그림: 에디터가 쓰는 자리표시자 `[##_Image|{참조}|CDM|1.3|{json}_##]`. 티스토리가 공개 화면에서
+/// 이것을 그림으로 바꾼다. 모양은 kim-se-hee/tistory-mcp `docs/api.md` §5.3의 에디터 실측 캡처를 따른다.
+/// 자리표시자는 문단으로 감싸지 않는다(에디터 캡처가 그렇다). 참조는 받은 그대로 넣는다(`&amp;`가 이미 들어 있다).
+/// 크기를 모르면 `widthOrigin`으로 둔다.
+fn image_placeholder(uploaded: &AttachedImage) -> String {
+    let (width, height, style) = match uploaded.size {
+        Some((w, h)) => (w, h, "alignCenter"),
+        None => (0, 0, "widthOrigin"),
     };
     format!(
-        r#"<figure><img src="{}">{caption}</figure>"#,
-        escape_attr(&i.url)
+        r#"[##_Image|{}|CDM|1.3|{{"originWidth":{width},"originHeight":{height},"style":"{style}"}}_##]"#,
+        uploaded.reference
     )
 }
 

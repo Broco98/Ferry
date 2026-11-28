@@ -16,6 +16,12 @@ pub enum Problem {
     IntroEmpty,
     /// 소개 문구가 Threads 한도를 넘는다. 글자(grapheme) 단위로 센다
     IntroTooLong { length: usize, limit: usize },
+    /// 이 컴퓨터에서 Threads를 연결하지 않았거나 연결이 끊겼다(토큰 만료, Threads가 토큰을 받지 않음,
+    /// 키체인 값을 읽지 못함). broco가 터미널의 `ferry setup`에서 다시 연결한다
+    ThreadsNotConnected {
+        /// 까닭과 할 일(`ferry setup` 안내)
+        message: String,
+    },
 
     /// 규격이 지원하지 않는 블록
     UnsupportedBlock {
@@ -40,15 +46,21 @@ pub enum Problem {
         /// 글 DB에서 고른 카테고리 이름
         category: String,
     },
-    /// 티스토리 로그인이 끊겼다. Ferry 전용 Chrome 창을 띄웠다(`login_window_opened`).
-    /// 그 창에서 카카오로 로그인한 뒤 다시 부탁하면 이어서 나른다
+    /// 이 컴퓨터에서 티스토리를 연결하지 않았다(로그인하고 나를 블로그를 고르지 않았다).
+    /// broco가 터미널의 `ferry setup`에서 연결한다
+    TistoryNotConnected {
+        /// 까닭과 할 일(`ferry setup` 안내)
+        message: String,
+    },
+    /// 티스토리 로그인이 끊겼다. `carry`는 Ferry 전용 Chrome 창을 띄운다(`login_window_opened`).
+    /// 그 창에서 카카오로 로그인한 뒤 다시 부탁하면 이어서 나른다. `preview`는 창을 띄우지 않는다
     TistoryLoggedOut,
 
-    /// 티스토리가 받지 않는 그림 형식. `preview`는 그림 주소의 확장자로 본다. `carry`는 그림을 내려받아
-    /// 파일의 실제 형식으로도 본다(확장자가 없는 그림도 받는 형식이면 나른다)
+    /// 티스토리가 받지 않는 그림 형식. 나르기 전 검사(`preview`와 `carry`)는 그림 주소의 확장자로 보고, 확장자가 없는
+    /// 그림은 그것만 내려받아 파일의 실제 형식으로 본다. `carry`는 나를 때 그림을 모두 내려받아 실제 형식으로 한 번 더 본다
     UnsupportedImageFormat {
-        /// 형식 이름(소문자, 예: `svg`). 그림 주소의 확장자, 또는 `carry`가 내려받았을 때 응답이 알려 준 형식이다.
-        /// 형식을 알 수 없으면 `null`이다.
+        /// 형식 이름(소문자, 예: `svg`). 그림 주소의 확장자, 또는 내려받았을 때 응답이 알려 준 형식이다.
+        /// 형식을 알 수 없으면(확장자가 없고 내려받지도 못했으면) `null`이다.
         format: Option<String>,
         /// 그림 파일 이름(주소의 마지막 조각)
         file_name: String,

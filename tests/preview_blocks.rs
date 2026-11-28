@@ -5,11 +5,12 @@ mod support;
 
 use ferry::core::Preview;
 use serde_json::json;
-use support::{Harness, fixture, notion};
+use support::{Harness, files::FakeFiles, fixture, notion};
+use wiremock::ResponseTemplate;
 
-/// 블록 ID마다 그 자식 응답(`tests/fixtures/notion/{이름}.json`)을 걸고 글을 미리 본다.
+/// 준비와 연결을 마친 컴퓨터에서, 블록 ID마다 그 자식 응답(`tests/fixtures/notion/{이름}.json`)을 걸고 글을 미리 본다.
 async fn preview_with(children: &[(&str, &str)]) -> (Harness, Preview) {
-    let h = Harness::prepared().await;
+    let h = Harness::ready_to_carry().await;
     for (block_id, name) in children {
         notion::children(&h.notion, block_id, fixture(&format!("notion/{name}.json"))).await;
     }
@@ -170,17 +171,18 @@ async fn preview_turns_a_table_into_a_tistory_table_with_its_headers() {
 async fn preview_shows_images_with_captions_at_their_notion_address() {
     let (_, preview) = preview_with(&[(notion::POST_ID, "children_images")]).await;
 
-    // 미리보기는 그림을 올리지 않으므로 Notion 그림 주소를 그대로 쓴다.
+    // 미리보기는 그림을 올리지 않으므로 그림 자리표시자 대신 Notion 그림 주소의 `img`를 쓴다.
+    // 그 밖의 모양은 나를 때와 같다: 캡션은 그림 바로 아래 문단이다.
     assert_eq!(
         preview.tistory_html,
         [
             concat!(
-                r#"<figure><img src="https://files.example.com/secure/00000000-0000-4000-8000-00000000000a/"#,
+                r#"<img src="https://files.example.com/secure/00000000-0000-4000-8000-00000000000a/"#,
                 r#"f1000000-0000-4000-8000-000000000001/ownership.png"#,
                 r#"?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Expires=3600&amp;X-Amz-Signature=fake">"#,
-                r#"<figcaption>소유권 <em>그림</em></figcaption></figure>"#,
             ),
-            r#"<figure><img src="https://cdn.example.com/photos/rust.jpg"></figure>"#,
+            r#"<p data-ke-size="size16">소유권 <em>그림</em></p>"#,
+            r#"<img src="https://cdn.example.com/photos/rust.jpg">"#,
         ]
         .join("\n")
     );
@@ -322,11 +324,24 @@ async fn preview_finds_unsupported_blocks_nested_inside_supported_ones() {
 
 #[tokio::test]
 async fn preview_lists_images_in_a_format_tistory_does_not_take() {
-    let (_, preview) = preview_with(&[(notion::POST_ID, "children_image_formats")]).await;
+    let files = FakeFiles::start().await;
+    // 확장자가 없는 바깥 주소 그림은 내려받아 실제 형식으로 본다. 이 그림은 내려받지 못한다.
+    files
+        .respond("/photo-123", ResponseTemplate::new(404))
+        .await;
+    let h = Harness::ready_to_carry().await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        files.notion_children("children_image_formats.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
 
     // 형식은 주소 경로의 확장자로 본다(query는 보지 않는다). 티스토리가 받는 것은
     // JPG, JPEG, PNG, GIF, BMP, WEBP, TIFF, TIF, JFIF, JPE, ICO뿐이다.
-    // 확장자가 없어 형식을 알 수 없는 그림도 알린다(`format`이 null).
+    // 확장자가 없는 그림은 그것만 내려받아 본다. 내려받지 못해 형식을 알 수 없는 그림도 알린다(`format`이 null).
     assert_eq!(
         serde_json::to_value(&preview.problems).unwrap(),
         json!([
@@ -336,5 +351,12 @@ async fn preview_lists_images_in_a_format_tistory_does_not_take() {
         ])
     );
     // 미리보기에는 그림이 모두 보인다.
-    assert_eq!(preview.tistory_html.matches("<figure>").count(), 6);
+    assert_eq!(preview.tistory_html.matches("<img ").count(), 6);
+    let downloads: Vec<String> = files
+        .requests()
+        .await
+        .iter()
+        .map(|r| r.url.path().to_owned())
+        .collect();
+    assert_eq!(downloads, ["/photo-123"]);
 }

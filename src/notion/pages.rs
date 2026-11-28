@@ -47,8 +47,62 @@ pub struct PropertySchema {
     /// 이름을 바꿔도 그대로인 ID. 돌려받은 그대로 쓴다(다시 인코딩하지 않는다)
     pub id: String,
     pub name: String,
-    /// Notion 종류(예: `rich_text`, `url`)
-    pub kind: String,
+    pub kind: PropertyKind,
+}
+
+/// Notion 속성 종류. Ferry가 다루는 것만 이름을 붙이고, 나머지는 Notion이 준 이름 그대로 둔다.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PropertyKind {
+    Title,
+    RichText,
+    Select,
+    MultiSelect,
+    Url,
+    Date,
+    /// 그 밖의 종류(예: `number`, `checkbox`)
+    Other(String),
+}
+
+impl PropertyKind {
+    /// Notion API가 쓰는 이름(예: `rich_text`)
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Title => "title",
+            Self::RichText => "rich_text",
+            Self::Select => "select",
+            Self::MultiSelect => "multi_select",
+            Self::Url => "url",
+            Self::Date => "date",
+            Self::Other(name) => name,
+        }
+    }
+
+    /// Notion 앱에서 보이는 이름(예: `텍스트`). 이름을 붙이지 않은 종류는 API 이름 그대로다.
+    pub fn label(&self) -> &str {
+        match self {
+            Self::Title => "제목",
+            Self::RichText => "텍스트",
+            Self::Select => "선택",
+            Self::MultiSelect => "다중 선택",
+            Self::Url => "URL",
+            Self::Date => "날짜",
+            Self::Other(name) => name,
+        }
+    }
+}
+
+impl From<&str> for PropertyKind {
+    fn from(name: &str) -> Self {
+        match name {
+            "title" => Self::Title,
+            "rich_text" => Self::RichText,
+            "select" => Self::Select,
+            "multi_select" => Self::MultiSelect,
+            "url" => Self::Url,
+            "date" => Self::Date,
+            other => Self::Other(other.to_owned()),
+        }
+    }
 }
 
 /// 페이지 속성 하나와 그 값.
@@ -62,7 +116,10 @@ pub struct PageProperty {
 impl PageProperty {
     /// 제목·텍스트 속성의 글자(`plain_text`를 이어 붙인 것). 다른 종류면 `None`이다.
     pub fn plain_text(&self) -> Option<String> {
-        if !matches!(self.schema.kind.as_str(), "title" | "rich_text") {
+        if !matches!(
+            self.schema.kind,
+            PropertyKind::Title | PropertyKind::RichText
+        ) {
             return None;
         }
         let parts = self.value.as_array()?;
@@ -76,21 +133,21 @@ impl PageProperty {
 
     /// URL 속성의 값. 비어 있거나 다른 종류면 `None`이다.
     pub fn url(&self) -> Option<&str> {
-        (self.schema.kind == "url")
+        (self.schema.kind == PropertyKind::Url)
             .then(|| self.value.as_str())
             .flatten()
     }
 
     /// 선택 속성에서 고른 것의 이름. 비어 있거나 다른 종류면 `None`이다.
     pub fn select_name(&self) -> Option<&str> {
-        (self.schema.kind == "select")
+        (self.schema.kind == PropertyKind::Select)
             .then(|| self.value.get("name")?.as_str())
             .flatten()
     }
 
     /// 다중 선택 속성에서 고른 것들의 이름(고른 순서). 비어 있거나 다른 종류면 빈 목록이다.
     pub fn multi_select_names(&self) -> Vec<&str> {
-        if self.schema.kind != "multi_select" {
+        if self.schema.kind != PropertyKind::MultiSelect {
             return Vec::new();
         }
         self.value
@@ -103,7 +160,7 @@ impl PageProperty {
 
     /// 날짜 속성의 시작 날짜(`2026-11-28` 또는 시각이 붙은 꼴). 비어 있거나 다른 종류면 `None`이다.
     pub fn date_start(&self) -> Option<&str> {
-        (self.schema.kind == "date")
+        (self.schema.kind == PropertyKind::Date)
             .then(|| self.value.get("start")?.as_str())
             .flatten()
     }
@@ -131,7 +188,7 @@ impl NotionPage {
     pub fn title(&self) -> String {
         self.properties
             .iter()
-            .find(|p| p.schema.kind == "title")
+            .find(|p| p.schema.kind == PropertyKind::Title)
             .and_then(PageProperty::plain_text)
             .unwrap_or_default()
     }
@@ -179,7 +236,7 @@ impl From<RawPage> for NotionPage {
                     schema: PropertySchema {
                         id: p.id,
                         name,
-                        kind: p.kind,
+                        kind: PropertyKind::from(p.kind.as_str()),
                     },
                     value,
                 })

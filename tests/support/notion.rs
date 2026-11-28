@@ -1,6 +1,6 @@
 //! 가짜 Notion 서버에 응답을 거는 도우미. 응답 본문은 `tests/fixtures/notion/`의 예시를 쓴다.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
     matchers::{body_partial_json, method, path, query_param, query_param_is_missing},
@@ -11,6 +11,13 @@ pub const POST_ID: &str = "a0000000-0000-4000-8000-000000000001";
 
 /// 위 글을 가리키는, Notion이 2026년부터 내주는 꼴의 링크.
 pub const POST_LINK: &str = "https://app.notion.com/p/Rust-a0000000000040008000000000000001";
+
+/// fixture 글(`notion/page_post.json`)의 속성 맵을 고친 페이지 응답.
+pub fn post_with(change: impl FnOnce(&mut Map<String, Value>)) -> Value {
+    let mut page = super::fixture("notion/page_post.json");
+    change(page["properties"].as_object_mut().unwrap());
+    page
+}
 
 /// `GET /v1/blocks/{block_id}/children`의 첫 쪽.
 pub async fn children(server: &MockServer, block_id: &str, body: Value) {
