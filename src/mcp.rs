@@ -50,7 +50,8 @@ impl FerryMcp {
             .map_err(|e| e.to_string())
     }
 
-    /// 아무 데도 올리지 않고, Notion 글이 티스토리에 어떤 HTML로 올라갈지와 나르기 전 검사에서 걸린 것을 보여 준다.
+    /// 아무 데도 올리지 않고, Notion 글이 티스토리에 어떤 HTML로 올라갈지, Threads에 어떤 본문(소개 문구)과 링크로 올라갈지,
+    /// 나르기 전 검사에서 걸린 것을 보여 준다. 티스토리에 아직 나르지 않은 글이면 링크는 자리표시다.
     #[tool]
     async fn preview(
         &self,

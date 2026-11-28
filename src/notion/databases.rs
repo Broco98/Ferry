@@ -26,6 +26,8 @@ pub struct NotionDatabase {
 #[serde(from = "RawDataSource")]
 pub struct DataSource {
     pub id: String,
+    /// 휴지통에 들었다
+    pub in_trash: bool,
     pub properties: Vec<PropertySchema>,
 }
 
@@ -61,6 +63,8 @@ impl From<RawDatabase> for NotionDatabase {
 struct RawDataSource {
     id: String,
     #[serde(default)]
+    in_trash: bool,
+    #[serde(default)]
     properties: Map<String, Value>,
 }
 
@@ -87,6 +91,7 @@ impl From<RawDataSource> for DataSource {
             .collect();
         Self {
             id: raw.id,
+            in_trash: raw.in_trash,
             properties,
         }
     }

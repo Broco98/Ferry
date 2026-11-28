@@ -43,7 +43,7 @@ pub(super) fn forget_posts_db(config: &mut Config) {
     config.post_property_ids = None;
 }
 
-/// 설정에 둔 글 DB를 Notion에서 읽는다. 설정에 없거나 Notion에서 찾지 못하면 `None`이다.
+/// 설정에 둔 글 DB를 Notion에서 읽는다. 설정에 없거나, Notion에서 찾지 못하거나, 휴지통에 들었으면 `None`이다.
 pub(super) async fn stored(notion: &Notion, config: &Config) -> Result<Option<PostsDb>, Error> {
     let (Some(database_id), Some(data_source_id)) =
         (&config.posts_database_id, &config.posts_data_source_id)
@@ -51,6 +51,7 @@ pub(super) async fn stored(notion: &Notion, config: &Config) -> Result<Option<Po
         return Ok(None);
     };
     match notion.data_source(data_source_id).await {
+        Ok(data_source) if data_source.in_trash => Ok(None),
         Ok(data_source) => Ok(Some(PostsDb {
             database_id: database_id.clone(),
             data_source,
@@ -93,12 +94,13 @@ pub(super) async fn in_ferry_page(
     }))
 }
 
-/// 규격 속성을 찾아 대응표를 만든다. 찾지 못한 것은 `misses`에 담는다.
+/// 규격 속성을 찾은 결과와, 찾은 ID로 고친 대응표.
 pub(super) struct Matched {
     pub ids: PostPropertyIds,
     pub found: Vec<(SpecProperty, Found)>,
 }
 
+/// 대응표의 ID로 찾고, 대응표에 없거나 ID가 사라진 속성은 규격의 이름과 종류로 맞춘다.
 pub(super) fn match_spec(posts_db: &PostsDb, stored: &PostPropertyIds) -> Matched {
     let found = find_spec_properties(
         &posts_db.data_source.properties,

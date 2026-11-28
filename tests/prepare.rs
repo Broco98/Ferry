@@ -334,3 +334,57 @@ async fn prepare_makes_a_new_posts_db_when_the_one_in_the_config_is_gone_from_no
     assert_eq!(prepared.created, names(&EVERYTHING));
     assert_eq!(h.config.value(), support::prepared_config());
 }
+
+#[tokio::test]
+async fn prepare_makes_a_new_posts_db_when_the_one_in_the_config_is_in_the_trash() {
+    const NEW_DATA_SOURCE_ID: &str = "d5000000-0000-4000-8000-000000000002";
+    let h = connected_with_an_empty_ferry_page().await;
+    h.config.put(support::prepared_config());
+    let mut trashed = fixture("notion/data_source.json");
+    trashed["in_trash"] = json!(true);
+    notion::data_source(&h.notion, notion::DATA_SOURCE_ID, trashed).await;
+    let mut created = fixture("notion/database.json");
+    created["data_sources"][0]["id"] = json!(NEW_DATA_SOURCE_ID);
+    notion::create_database(&h.notion, 200, created).await;
+    let mut schema = fixture("notion/data_source.json");
+    schema["id"] = json!(NEW_DATA_SOURCE_ID);
+    notion::data_source(&h.notion, NEW_DATA_SOURCE_ID, schema).await;
+
+    let prepared = h.ferry().prepare().await.unwrap();
+
+    assert_eq!(prepared.created, names(&EVERYTHING));
+    assert_eq!(
+        h.config.value().posts_data_source_id.as_deref(),
+        Some(NEW_DATA_SOURCE_ID)
+    );
+}
+
+#[tokio::test]
+async fn prepare_takes_up_a_deleted_property_that_broco_made_again_with_the_spec_name_and_type() {
+    let h = Harness::with_notion_connected().await;
+    h.config.put(support::prepared_config());
+    notion::data_source(
+        &h.notion,
+        notion::DATA_SOURCE_ID,
+        schema_with(|p| {
+            p["나른 날짜"] = json!({
+                "id": "Nd%3Aw", "name": "나른 날짜", "description": null, "type": "date", "date": {}
+            });
+        }),
+    )
+    .await;
+
+    let prepared = h.ferry().prepare().await.unwrap();
+
+    assert_eq!(
+        prepared,
+        Prepared {
+            created: vec![],
+            kept: names(&EVERYTHING),
+            mismatched: vec![],
+        }
+    );
+    assert!(h.notion_writes().await.is_empty());
+    let ids = h.config.value().post_property_ids.unwrap();
+    assert_eq!(ids.carried_on.as_deref(), Some("Nd%3Aw"));
+}
