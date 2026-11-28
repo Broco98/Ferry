@@ -21,6 +21,10 @@ impl Renderer for TistoryRenderer {
                 // Notion 인용은 왼쪽 세로줄 모양이라 슬라이스형(style2)이 가장 가깝다.
                 Block::Quote(lines) => quote("style2", lines),
                 Block::Code(c) => code(c),
+                Block::Divider => {
+                    r#"<hr contenteditable="false" data-ke-type="horizontalRule" data-ke-style="style1">"#
+                        .to_owned()
+                }
             });
         }
         out.join("\n")

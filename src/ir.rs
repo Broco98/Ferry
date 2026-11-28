@@ -12,6 +12,7 @@ pub enum Block {
     /// 인용. 줄마다 글자 토막 묶음 하나다.
     Quote(Vec<Vec<Inline>>),
     Code(Code),
+    Divider,
 }
 
 /// 코드 블록. 글자 서식은 담지 않는다.

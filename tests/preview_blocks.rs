@@ -112,3 +112,19 @@ async fn preview_turns_code_into_a_tistory_code_block_with_its_language() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_turns_a_divider_into_a_tistory_horizontal_rule() {
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_divider")]).await;
+
+    assert_eq!(
+        preview.tistory_html,
+        [
+            r#"<p data-ke-size="size16">위</p>"#,
+            r#"<hr contenteditable="false" data-ke-type="horizontalRule" data-ke-style="style1">"#,
+            r#"<p data-ke-size="size16">아래</p>"#,
+        ]
+        .join("\n")
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}
