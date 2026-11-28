@@ -185,3 +185,24 @@ async fn preview_shows_images_with_captions_at_their_notion_address() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_turns_a_callout_into_a_tistory_box_quote_without_icon_or_color() {
+    let (_, preview) = preview_with(&[
+        (notion::POST_ID, "children_callouts"),
+        (block(0x38), "children_callout_inside"),
+    ])
+    .await;
+
+    // 콜아웃 안의 문단은 같은 상자 안의 줄로 잇는다.
+    assert_eq!(
+        preview.tistory_html,
+        [
+            r#"<blockquote data-ke-style="style3">주의: 빌림은 한 번에 하나만 가변이다.</blockquote>"#,
+            r#"<blockquote data-ke-style="style3">알아 둘 것<br>첫째 문단<br><strong>둘째</strong> 문단</blockquote>"#,
+            r#"<blockquote data-ke-style="style3">아이콘 없음</blockquote>"#,
+        ]
+        .join("\n")
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}

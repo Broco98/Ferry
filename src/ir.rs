@@ -11,6 +11,8 @@ pub enum Block {
     List(List),
     /// 인용. 줄마다 글자 토막 묶음 하나다.
     Quote(Vec<Vec<Inline>>),
+    /// 박스 인용. 콜아웃이 아이콘과 배경색을 버리고 이것으로 바뀐다.
+    BoxQuote(Vec<Vec<Inline>>),
     Code(Code),
     Divider,
     Table(Table),

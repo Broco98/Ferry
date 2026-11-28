@@ -33,7 +33,7 @@ pub fn to_ir(blocks: &[NotionBlock]) -> Converted {
 /// 이 블록의 자식을 읽어야 하는지. 지원하는 블록 가운데 자식을 가질 수 있는 것만 내려간다.
 /// 지원하지 않는 블록 안으로는 내려가지 않는다. 그 블록 하나를 알리면 충분하다.
 pub(super) fn reads_children(block: &NotionBlock) -> bool {
-    list_kind(block).is_some() || block.kind == "table"
+    list_kind(block).is_some() || matches!(block.kind.as_str(), "table" | "quote" | "callout")
 }
 
 #[derive(Default)]
@@ -58,7 +58,9 @@ impl Converter {
                 "heading_1" => out.push(Block::Heading(HeadingLevel::One, rich_text(block))),
                 "heading_2" => out.push(Block::Heading(HeadingLevel::Two, rich_text(block))),
                 "heading_3" => out.push(Block::Heading(HeadingLevel::Three, rich_text(block))),
-                "quote" => out.push(Block::Quote(vec![rich_text(block)])),
+                "quote" => out.push(Block::Quote(self.quote_lines(block))),
+                // 아이콘과 배경색은 버린다.
+                "callout" => out.push(Block::BoxQuote(self.quote_lines(block))),
                 "code" => out.push(Block::Code(code(block))),
                 "divider" => out.push(Block::Divider),
                 "table" => out.push(Block::Table(table(block))),
@@ -98,6 +100,18 @@ impl Converter {
         }
         out.extend(lists.finish());
         out
+    }
+
+    /// 인용·콜아웃의 줄. 안에 든 문단은 같은 상자 안의 줄로 잇는다. 문단이 아닌 블록은 둘 수 없다.
+    fn quote_lines(&mut self, block: &NotionBlock) -> Vec<Vec<Inline>> {
+        let mut lines = vec![rich_text(block)];
+        for child in &block.children {
+            match child.kind.as_str() {
+                "paragraph" => lines.push(rich_text(child)),
+                _ => self.unsupported(child),
+            }
+        }
+        lines
     }
 
     fn unsupported(&mut self, block: &NotionBlock) {
