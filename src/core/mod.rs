@@ -149,10 +149,7 @@ pub struct Ferry {
 
 impl Ferry {
     pub fn new(out: Outside) -> Self {
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(30))
-            .connect_timeout(Duration::from_secs(5))
-            .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
+        let http = crate::http::client_builder(Duration::from_secs(30))
             .build()
             .expect("HTTP 클라이언트");
         Self {

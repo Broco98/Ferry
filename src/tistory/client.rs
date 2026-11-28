@@ -48,11 +48,8 @@ pub(super) fn is_blog_name(name: &str) -> bool {
 /// 리다이렉트를 따라가지 않는다. 세션이 끊기면 티스토리가 로그인 화면으로 302를 보내는데,
 /// 그것을 세션 끊김으로 읽어야 하기 때문이다. 자동으로 다시 보내지도 않는다.
 pub fn http_client(timeout: Duration) -> reqwest::Client {
-    reqwest::Client::builder()
+    crate::http::client_builder(timeout)
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(timeout)
-        .connect_timeout(Duration::from_secs(5))
-        .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("HTTP 클라이언트")
 }

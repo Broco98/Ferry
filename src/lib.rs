@@ -9,6 +9,7 @@ pub mod cli;
 pub mod clock;
 pub mod config;
 pub mod core;
+mod http;
 pub mod ir;
 pub mod mcp;
 pub mod notion;
