@@ -1,0 +1,8 @@
+{
+  "error": {
+    "message": "Error validating access token: The session has been invalidated.",
+    "type": "OAuthException",
+    "code": 190,
+    "fbtrace_id": "AFakeTraceId000000002"
+  }
+}
