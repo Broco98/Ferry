@@ -3,7 +3,7 @@
 //! `status`, `guide`, `ferry setup`이 이 판단([`todo`])을 쓰고, 도구가 연결·준비 안 됨을 실패로 돌려줄 때는
 //! [`Error`](super::Error)의 문구 끝에 그 단계의 안내([`Step::ask`])가 붙는다.
 //!
-//! 처음 쓰는 컴퓨터에서 할 일은 여섯 단계다.
+//! 처음 쓰는 컴퓨터에서 할 일은 여섯 단계다. 번호는 [`Step::number`]와 [`HandWork::number`]가 갖는다.
 //!
 //! 1. Notion 연동과 Ferry 페이지 만들기(브라우저)
 //! 2. `connect notion`
@@ -70,6 +70,8 @@ pub enum Step {
 /// broco가 브라우저에서 손으로 하는 일(1·4단계). 연결 단계 바로 앞에 한다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HandWork {
+    /// 처음 쓰는 컴퓨터에서 할 일 가운데 이 일의 단계 번호
+    pub number: u8,
     pub title: &'static str,
     pub instructions: &'static [&'static str],
     /// 브라우저로 열 페이지
@@ -77,6 +79,7 @@ pub struct HandWork {
 }
 
 const NOTION_HAND_WORK: HandWork = HandWork {
+    number: 1,
     title: "Notion 연동과 Ferry 페이지 만들기",
     instructions: &[
         "Notion 연동 관리 페이지에서 내부 연동을 하나 만든다. 권한은 읽기·고치기·만들기를 모두 켠다. 다른 컴퓨터에서 이미 만들었다면 그 연동을 그대로 쓴다.",
@@ -87,6 +90,7 @@ const NOTION_HAND_WORK: HandWork = HandWork {
 };
 
 const THREADS_HAND_WORK: HandWork = HandWork {
+    number: 4,
     title: "Meta 앱 만들기와 Threads Tester 등록",
     instructions: &[
         "Meta 개발자 페이지에서 'Access the Threads API' 사용 사례로 앱을 만든다. 다른 컴퓨터에서 이미 만들었다면 그 앱을 그대로 쓴다.",
@@ -104,6 +108,16 @@ impl Step {
             Self::Prepare => "글 DB 준비",
             Self::ConnectThreads => "Threads 연결",
             Self::ConnectTistory => "티스토리 연결",
+        }
+    }
+
+    /// 처음 쓰는 컴퓨터에서 할 일 가운데 이 단계의 번호. 앞에 손으로 하는 일이 있으면 그 일은 바로 앞 번호다.
+    pub fn number(self) -> u8 {
+        match self {
+            Self::ConnectNotion => 2,
+            Self::Prepare => 3,
+            Self::ConnectThreads => 5,
+            Self::ConnectTistory => 6,
         }
     }
 
