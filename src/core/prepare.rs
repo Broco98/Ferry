@@ -20,7 +20,7 @@ use super::{
 };
 use crate::{
     config::Config,
-    notion::{NewProperty, Notion, NotionError},
+    notion::{Notion, NotionError},
 };
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, schemars::JsonSchema)]
@@ -72,13 +72,7 @@ impl Ferry {
         }
 
         if !absent.is_empty() {
-            let new: Vec<_> = absent
-                .iter()
-                .map(|spec| NewProperty {
-                    name: spec.name(),
-                    kind: spec.kind(),
-                })
-                .collect();
+            let new: Vec<_> = absent.iter().map(|spec| spec.new_property()).collect();
             // 실패해도 다시 보내지 않는다. 다시 부르면 스키마를 다시 읽고 없는 것만 더한다.
             let schema = notion.add_properties(&db.data_source.id, &new).await?;
             for spec in absent {
@@ -109,13 +103,7 @@ impl Ferry {
         ferry_page_id: &str,
         config: &mut Config,
     ) -> Result<PostsDb, Error> {
-        let properties: Vec<_> = SpecProperty::ALL
-            .into_iter()
-            .map(|spec| NewProperty {
-                name: spec.name(),
-                kind: spec.kind(),
-            })
-            .collect();
+        let properties: Vec<_> = SpecProperty::ALL.map(SpecProperty::new_property).to_vec();
         let database = notion
             .create_database(ferry_page_id, POSTS_DB_TITLE, &properties)
             .await

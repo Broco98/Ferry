@@ -9,7 +9,10 @@ use std::fmt;
 use rmcp::schemars;
 use serde::Serialize;
 
-use crate::{config::PostPropertyIds, notion::PropertySchema};
+use crate::{
+    config::PostPropertyIds,
+    notion::{NewProperty, PropertySchema},
+};
 
 /// 글 DB의 제목. 새로 만들 때만 쓴다.
 pub(crate) const POSTS_DB_TITLE: &str = "글";
@@ -62,6 +65,14 @@ impl SpecProperty {
             Self::Tags => "multi_select",
             Self::Tistory | Self::Threads => "url",
             Self::CarriedOn => "date",
+        }
+    }
+
+    /// 글 DB를 만들거나 속성을 더할 때 보낼 모양: 규격 이름과 종류.
+    pub fn new_property(self) -> NewProperty<'static> {
+        NewProperty {
+            name: self.name(),
+            kind: self.kind(),
         }
     }
 
