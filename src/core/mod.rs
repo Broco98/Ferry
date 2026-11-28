@@ -14,27 +14,40 @@ mod preview;
 
 // 연결
 mod connect_notion;
+mod connect_threads;
+mod connect_tistory;
+mod threads_token;
+mod tistory_connection;
 
 use std::{sync::Arc, time::Duration};
 
 use url::Url;
 
 pub use connect_notion::NotionConnection;
+pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use threads_token::ThreadsToken;
+pub use tistory_connection::TistoryConnection;
 
 use crate::{
+    browser::{Browser, SystemBrowser},
     clock::{Clock, SystemClock},
     config::{ConfigError, ConfigFile, ConfigStore},
     notion::{self, Notion},
+    oauth::{RandomState, StateSource},
     secrets::{Keychain, SecretKey, SecretStore},
+    threads::{self, Threads},
+    tistory::{self, ChromeLoginWindow, LoginWindow},
 };
 
 /// 본체가 밖에서 받는 것.
 pub struct Outside {
     /// Notion API 기본 주소(`/`로 끝난다)
     pub notion: Url,
+    pub threads: ThreadsOutside,
+    pub tistory: TistoryOutside,
     pub secrets: Arc<dyn SecretStore>,
     pub config: Arc<dyn ConfigStore>,
     pub clock: Arc<dyn Clock>,
@@ -45,6 +58,8 @@ impl Outside {
     pub fn on_this_mac() -> Result<Self, ConfigError> {
         Ok(Self {
             notion: Url::parse(notion::API_BASE).expect("Notion API 주소"),
+            threads: ThreadsOutside::on_this_mac(),
+            tistory: TistoryOutside::on_this_mac()?,
             secrets: Arc::new(Keychain),
             config: Arc::new(ConfigFile::default_location()?),
             clock: Arc::new(SystemClock),
@@ -52,9 +67,51 @@ impl Outside {
     }
 }
 
+/// Threads 연결이 닿는 바깥.
+pub struct ThreadsOutside {
+    /// Threads Graph API 기본 주소(`/`로 끝난다)
+    pub api: Url,
+    /// 인증 주소를 여는 브라우저
+    pub browser: Arc<dyn Browser>,
+    /// 인증 요청마다 새 OAuth `state`를 만드는 곳
+    pub state: Arc<dyn StateSource>,
+}
+
+impl ThreadsOutside {
+    pub fn on_this_mac() -> Self {
+        Self {
+            api: Url::parse(threads::GRAPH_BASE).expect("Threads API 주소"),
+            browser: Arc::new(SystemBrowser),
+            state: Arc::new(RandomState),
+        }
+    }
+}
+
+/// 티스토리 연결이 닿는 바깥.
+pub struct TistoryOutside {
+    /// 티스토리 주소(`www.tistory.com`과 블로그 주소)
+    pub hosts: tistory::Hosts,
+    /// Ferry 전용 Chrome 창 띄우기
+    pub login_window: Arc<dyn LoginWindow>,
+}
+
+impl TistoryOutside {
+    /// 실제 티스토리 주소와, 이 Mac의 `~/Library/Application Support/ferry/chrome-profile`에 둔 Ferry 전용 Chrome 프로필.
+    pub fn on_this_mac() -> Result<Self, ConfigError> {
+        Ok(Self {
+            hosts: tistory::Hosts::tistory(),
+            login_window: Arc::new(
+                ChromeLoginWindow::default_location().ok_or(ConfigError::NoConfigDir)?,
+            ),
+        })
+    }
+}
+
 pub struct Ferry {
     out: Outside,
     http: reqwest::Client,
+    /// 티스토리 전용: 리다이렉트를 따라가지 않는다
+    tistory_http: reqwest::Client,
 }
 
 impl Ferry {
@@ -65,11 +122,19 @@ impl Ferry {
             .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("HTTP 클라이언트");
-        Self { out, http }
+        Self {
+            out,
+            http,
+            tistory_http: tistory::http_client(),
+        }
     }
 
     fn notion_with(&self, token: &str) -> Notion {
         Notion::new(self.http.clone(), self.out.notion.clone(), token)
+    }
+
+    fn threads(&self) -> Threads {
+        Threads::new(self.http.clone(), self.out.threads.api.clone())
     }
 
     /// 키체인에 넣어 둔 연동 토큰으로 Notion에 닿는다.
