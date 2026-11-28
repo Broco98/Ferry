@@ -1,5 +1,5 @@
 //! Threads 토큰 갱신 규칙: 발급(또는 마지막 갱신) 뒤 24시간이 지났고 아직 만료 전이면 갱신한다.
-//! 이미 만료됐으면 `ferry connect threads`를 다시 하라고 안내한다. 시계는 고정이다.
+//! 이미 만료됐으면 `ferry setup`으로 Threads를 다시 연결하라고 안내한다. 시계는 고정이다.
 
 mod support;
 
@@ -100,7 +100,7 @@ async fn threads_token_that_has_expired_asks_to_connect_threads_again() {
     h.clock.advance(TimeDelta::seconds(threads::EXPIRES_IN));
     let err = h.ferry().threads_token().await.unwrap_err();
 
-    assert!(err.to_string().contains("`ferry connect threads`"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     match err {
         Error::ThreadsTokenExpired { expired_at } => assert_eq!(expired_at, expires_at),
         other => panic!("만료가 아니다: {other:?}"),
@@ -115,7 +115,7 @@ async fn threads_token_before_connecting_asks_to_connect_threads() {
 
     let err = h.ferry().threads_token().await.unwrap_err();
 
-    assert!(err.to_string().contains("`ferry connect threads`"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     assert!(h.threads.requests().await.is_empty());
 }
 
@@ -133,7 +133,7 @@ async fn threads_token_that_threads_no_longer_accepts_asks_to_connect_threads_ag
     h.clock.advance(TimeDelta::days(2));
     let err = h.ferry().threads_token().await.unwrap_err();
 
-    assert!(err.to_string().contains("`ferry connect threads`"), "{err}");
+    assert!(err.to_string().contains("`ferry setup`"), "{err}");
     assert!(
         !err.to_string().contains(threads::LONG_LIVED_TOKEN),
         "{err}"

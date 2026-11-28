@@ -1,8 +1,11 @@
 //! 도구가 실패로 돌려주는 것. 문구는 그대로 broco에게 보이므로 할 일을 함께 적는다.
+//!
+//! 연결이나 준비가 안 돼서 실패하면 문구 끝에 그 단계의 안내([`Step::ask`])를 붙인다. 안내는 모두 `ferry setup`으로 이끈다.
+//! 도구마다 안내를 붙이지 않는다. 도구는 이 변형을 돌려주기만 하면 되고, MCP 껍데기는 이 문구를 그대로 내보낸다.
 
 use chrono::{DateTime, Utc};
 
-use super::SpecMismatch;
+use super::{SpecMismatch, Step};
 use crate::{
     config::ConfigError,
     notion::NotionError,
@@ -22,12 +25,11 @@ fn join(mismatches: &[SpecMismatch]) -> String {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error(
-        "Notion이 연결되어 있지 않다. 터미널에서 `ferry connect notion`을 실행해 연동 토큰을 넣어라."
-    )]
+    #[error("Notion이 연결되어 있지 않다. {}", Step::ConnectNotion.ask())]
     NotionNotConnected,
     #[error(
-        "Notion이 저장된 연동 토큰을 받지 않았다. 토큰이 바뀌었거나 폐기됐을 수 있다. 터미널에서 `ferry connect notion`을 다시 실행하라."
+        "Notion이 저장된 연동 토큰을 받지 않았다. 토큰이 바뀌었거나 폐기됐을 수 있다. {}",
+        Step::ConnectNotion.ask()
     )]
     NotionTokenRejected,
     #[error(
@@ -35,11 +37,13 @@ pub enum Error {
     )]
     PostNotFound,
     #[error(
-        "Ferry 페이지가 정해지지 않았다. 터미널에서 `ferry connect notion`을 실행해 Ferry 페이지를 찾게 하라."
+        "Ferry 페이지가 정해지지 않았다. {} Ferry가 연동에 연결된 페이지에서 Ferry 페이지를 찾는다.",
+        Step::ConnectNotion.ask()
     )]
     FerryPageNotSet,
     #[error(
-        "Notion에서 Ferry 페이지를 찾지 못했다. 지워졌거나 Ferry 연동에 연결되지 않았다. Ferry 페이지를 연동에 연결한 뒤 터미널에서 `ferry connect notion`을 다시 실행하라."
+        "Notion에서 Ferry 페이지를 찾지 못했다. 지워졌거나 Ferry 연동에 연결되지 않았다. Ferry 페이지를 연동에 연결한 뒤 {}",
+        Step::ConnectNotion.ask()
     )]
     FerryPageNotFound,
     #[error(
@@ -51,13 +55,12 @@ pub enum Error {
     )]
     SeveralDatabasesInFerryPage,
     #[error(
-        "Ferry 페이지 안의 글 DB에서 규격 속성을 맞추지 못했다: {}. Notion에서 글 DB 속성의 이름과 종류를 규격대로 고친 뒤 `ferry connect notion`을 다시 실행하라. 속성이 없기만 하다면 채팅에서 \"Ferry 준비해 줘\"라고 해도 된다.",
-        join(.0)
+        "Ferry 페이지 안의 글 DB에서 규격 속성을 맞추지 못했다: {}. Notion에서 글 DB 속성의 이름과 종류를 규격대로 고친 뒤 {} 속성이 없기만 하다면 채팅에서 \"Ferry 준비해 줘\"라고 해도 된다.",
+        join(.0),
+        Step::ConnectNotion.ask()
     )]
     PostsDbUnmatched(Vec<SpecMismatch>),
-    #[error(
-        "글 DB가 아직 없다. 채팅에서 \"Ferry 준비해 줘\"라고 하거나 `prepare` 도구를 불러 글 DB를 만들어라."
-    )]
+    #[error("글 DB가 아직 없다. {}", Step::Prepare.ask())]
     NotPrepared,
     #[error(
         "글 DB를 만드는 요청에 Notion이 제대로 답하지 않았다({0}). 글 DB가 생겼을 수 있다. 글 DB가 둘 생기지 않도록 다시 보내지 않았다. Notion에서 Ferry 페이지를 확인한 뒤 `prepare`를 다시 불러라. 생긴 글 DB가 있으면 그것을 찾아 이어서 맞춘다."
@@ -69,14 +72,16 @@ pub enum Error {
         "Notion이 이 연동 토큰을 받지 않았다. 토큰이 맞지 않다. Notion 연동 설정에서 내부 연동 토큰을 다시 복사하라."
     )]
     InvalidNotionToken,
-    #[error("{0} 터미널에서 `ferry connect tistory`를 다시 실행하라.")]
+    #[error("{0} {ask}", ask = Step::ConnectTistory.ask())]
     TistoryLogin(#[from] LoginError),
     #[error(
-        "티스토리가 방금 로그인한 세션을 받지 않았다. 로그인이 끝까지 되지 않았을 수 있다. 터미널에서 `ferry connect tistory`를 다시 실행하라."
+        "티스토리가 방금 로그인한 세션을 받지 않았다. 로그인이 끝까지 되지 않았을 수 있다. {}",
+        Step::ConnectTistory.ask()
     )]
     TistorySessionRejected,
     #[error(
-        "로그인한 카카오 계정에 티스토리 블로그가 없다. 티스토리에서 블로그를 만든 뒤 `ferry connect tistory`를 다시 실행하라."
+        "로그인한 카카오 계정에 티스토리 블로그가 없다. 티스토리에서 블로그를 만든 뒤 {}",
+        Step::ConnectTistory.ask()
     )]
     NoTistoryBlog,
     #[error(transparent)]
@@ -87,22 +92,20 @@ pub enum Error {
     Tistory(#[from] TistoryError),
     #[error(transparent)]
     Threads(#[from] ThreadsError),
-    #[error(
-        "Threads가 연결되어 있지 않다. 터미널에서 `ferry connect threads`를 실행해 Threads 앱을 연결하라."
-    )]
+    #[error("Threads가 연결되어 있지 않다. {}", Step::ConnectThreads.ask())]
     ThreadsNotConnected,
     #[error(
-        "Threads 토큰이 {}에 만료됐다. 만료된 토큰은 갱신할 수 없다. 터미널에서 `ferry connect threads`를 다시 실행하라.",
-        expired_at.format("%Y-%m-%d %H:%M UTC")
+        "Threads 토큰이 {}에 만료됐다. 만료된 토큰은 갱신할 수 없다. {}",
+        expired_at.format("%Y-%m-%d %H:%M UTC"),
+        Step::ConnectThreads.ask()
     )]
     ThreadsTokenExpired { expired_at: DateTime<Utc> },
     #[error(
-        "Threads가 저장된 토큰을 받지 않았다. 권한을 거뒀거나 토큰이 폐기됐을 수 있다. 터미널에서 `ferry connect threads`를 다시 실행하라."
+        "Threads가 저장된 토큰을 받지 않았다. 권한을 거뒀거나 토큰이 폐기됐을 수 있다. {}",
+        Step::ConnectThreads.ask()
     )]
     ThreadsTokenRejected,
-    #[error(
-        "키체인의 Threads 값을 읽지 못했다. 터미널에서 `ferry connect threads`를 다시 실행하라."
-    )]
+    #[error("키체인의 Threads 값을 읽지 못했다. {}", Step::ConnectThreads.ask())]
     ThreadsKeysUnreadable,
     #[error("Threads 앱 ID나 secret이 비어 있다.")]
     EmptyThreadsApp,

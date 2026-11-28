@@ -294,7 +294,7 @@ async fn connect_notion_on_another_computer_stops_and_says_which_properties_did_
         "{message}"
     );
     assert!(message.contains("'Threads'(URL) 속성이 없다"), "{message}");
-    assert!(message.contains("`ferry connect notion`"), "{message}");
+    assert!(message.contains("`ferry setup`"), "{message}");
     let config = h.config.value();
     assert_eq!(config, support::ferry_page_config());
     assert!(h.notion_writes().await.is_empty());

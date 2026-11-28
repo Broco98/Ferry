@@ -13,7 +13,7 @@ use crate::{
 const ATTEMPTS: usize = 3;
 
 const TERMINAL_ONLY: &str =
-    "Threads 앱 정보는 터미널에서만 받는다. 터미널에서 `ferry connect threads`를 실행하라";
+    "Threads 앱 정보는 터미널에서만 받는다. 터미널에서 `ferry setup`을 실행하라";
 
 pub async fn run(ferry: &Ferry) -> anyhow::Result<()> {
     println!(
