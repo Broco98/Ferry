@@ -1,15 +1,22 @@
-//! 본체. 도구(`preview` 등)와 연결 로직을 갖는다. 도구마다 파일 하나를 둔다.
+//! 본체. 도구(`preview` 등)와 연결 로직(`connect_*`)을 갖는다.
+//! 도구 하나, 연결 하나마다 파일 하나에 `impl Ferry`를 두고 아래에 `mod` 한 줄로 등록한다.
 //!
 //! 바깥과 닿는 것은 모두 [`Outside`]로 밖에서 받는다. 테스트는 이것을 가짜로 바꾼다.
 
 mod error;
-mod preview;
 mod problem;
+
+// 도구
+mod preview;
+
+// 연결
+mod connect_notion;
 
 use std::{sync::Arc, time::Duration};
 
 use url::Url;
 
+pub use connect_notion::NotionConnection;
 pub use error::Error;
 pub use preview::Preview;
 pub use problem::Problem;

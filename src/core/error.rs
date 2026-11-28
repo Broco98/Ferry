@@ -16,6 +16,12 @@ pub enum Error {
         "Notion에서 글을 찾지 못했다. 링크가 맞는지, 글이 Ferry 연동에 연결된 페이지(Ferry 페이지) 안에 있는지 확인하라."
     )]
     PostNotFound,
+    #[error("Notion 연동 토큰이 비어 있다.")]
+    EmptyNotionToken,
+    #[error(
+        "Notion이 이 연동 토큰을 받지 않았다. 토큰이 맞지 않다. Notion 연동 설정에서 내부 연동 토큰을 다시 복사하라."
+    )]
+    InvalidNotionToken,
     #[error(transparent)]
     Link(#[from] LinkError),
     #[error("{0}")]
