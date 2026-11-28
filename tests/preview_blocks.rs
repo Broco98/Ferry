@@ -307,7 +307,8 @@ async fn preview_finds_unsupported_blocks_nested_inside_supported_ones() {
         ]
         .join("\n")
     );
-    // 콜아웃 안의 토글 안으로는 내려가지 않는다.
+    // 콜아웃 안의 토글 안으로는 내려가지 않는다. 그 밖의 바깥 블록은 모두 읽는다.
+    assert_eq!(h.notion_requests().await.len(), 6);
     let toggle_children = format!("/v1/blocks/{}/children", block(0x87));
     assert!(
         h.notion_requests()
@@ -315,4 +316,23 @@ async fn preview_finds_unsupported_blocks_nested_inside_supported_ones() {
             .iter()
             .all(|r| r.url.path() != toggle_children)
     );
+}
+
+#[tokio::test]
+async fn preview_lists_images_in_a_format_tistory_does_not_take() {
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_image_formats")]).await;
+
+    // 형식은 주소 경로의 확장자로 본다(query는 보지 않는다). 티스토리가 받는 것은
+    // JPG, JPEG, PNG, GIF, BMP, WEBP, TIFF, TIF, JFIF, JPE, ICO뿐이다.
+    // 확장자가 없어 형식을 알 수 없는 그림도 알린다(`format`이 null).
+    assert_eq!(
+        serde_json::to_value(&preview.problems).unwrap(),
+        json!([
+            { "kind": "unsupported_image_format", "format": "svg", "file_name": "borrow.svg" },
+            { "kind": "unsupported_image_format", "format": "heic", "file_name": "아침.HEIC", "caption": "아침 사진" },
+            { "kind": "unsupported_image_format", "format": null, "file_name": "photo-123" },
+        ])
+    );
+    // 미리보기에는 그림이 모두 보인다.
+    assert_eq!(preview.tistory_html.matches("<figure>").count(), 6);
 }
