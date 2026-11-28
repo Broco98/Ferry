@@ -26,7 +26,7 @@ pub struct NotionConnection {
 /// 연동에 공유된 최상위 페이지로 Ferry 페이지를 찾은 결과.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FerryPageLookup {
-    Found(FerryPageSetup),
+    Found(ChosenFerryPage),
     /// 연동에 공유된 최상위 페이지가 없다. 방금 공유했다면 Notion 검색에 늦게 잡힐 수 있다.
     NoneShared,
     /// 연동에 공유된 최상위 페이지가 여럿이다. 그 페이지들의 제목
@@ -35,14 +35,14 @@ pub enum FerryPageLookup {
 
 /// Ferry 페이지로 정한 페이지와 그 안의 글 DB.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FerryPageSetup {
+pub struct ChosenFerryPage {
     /// Ferry 페이지 제목
     pub title: String,
-    pub posts_db: PostsDbSetup,
+    pub posts_db: PostsDbLookup,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PostsDbSetup {
+pub enum PostsDbLookup {
     /// Ferry 페이지 안에 글 DB가 아직 없다. `prepare`가 만든다.
     NotYet,
     /// 이미 있는 글 DB를 찾아 속성 ID를 맞췄다(이 컴퓨터에서 이미 맞춰 둔 것은 그대로 쓴다).
@@ -75,7 +75,10 @@ impl Ferry {
     }
 
     /// broco가 준 링크의 페이지를 Ferry 페이지로 삼는다. 연동에 공유된 최상위 페이지가 없거나 여럿일 때 쓴다.
-    pub async fn connect_ferry_page(&self, ferry_page_link: &str) -> Result<FerryPageSetup, Error> {
+    pub async fn connect_ferry_page(
+        &self,
+        ferry_page_link: &str,
+    ) -> Result<ChosenFerryPage, Error> {
         let page_id = link::page_id(ferry_page_link)
             .map_err(|_| Error::NotAFerryPageLink(ferry_page_link.trim().to_owned()))?;
         let notion = self.notion()?;
@@ -92,7 +95,7 @@ impl Ferry {
         &self,
         notion: &Notion,
         page: &NotionPage,
-    ) -> Result<FerryPageSetup, Error> {
+    ) -> Result<ChosenFerryPage, Error> {
         let mut config = self.out.config.load()?;
         if config.ferry_page_id.as_deref() != Some(page.id.as_str()) {
             config.ferry_page_id = Some(page.id.clone());
@@ -103,13 +106,13 @@ impl Ferry {
         let posts_db = match posts_db::in_ferry_page(notion, &page.id).await? {
             None => {
                 forget_posts_db(&mut config);
-                PostsDbSetup::NotYet
+                PostsDbLookup::NotYet
             }
             // 이 컴퓨터에서 이미 맞춰 둔 글 DB다. 이름이 바뀌었어도 ID로 찾으므로 다시 맞추지 않는다.
             Some(db) if db.stored_ids(&config) != PostPropertyIds::default() => {
                 let ids = db.stored_ids(&config);
                 db.write_to(&mut config, ids);
-                PostsDbSetup::Found
+                PostsDbLookup::Found
             }
             // 처음 보는 글 DB다(다른 컴퓨터). 규격의 이름과 종류로 한 번 맞춘다.
             Some(db) => {
@@ -125,11 +128,11 @@ impl Ferry {
                     return Err(Error::PostsDbUnmatched(misses));
                 }
                 db.write_to(&mut config, matched.ids);
-                PostsDbSetup::Found
+                PostsDbLookup::Found
             }
         };
         self.out.config.save(&config)?;
-        Ok(FerryPageSetup {
+        Ok(ChosenFerryPage {
             title: page.title(),
             posts_db,
         })

@@ -44,7 +44,7 @@ use std::{sync::Arc, time::Duration};
 use url::Url;
 
 pub use carry::{Carried, Outcome};
-pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
+pub use connect_notion::{ChosenFerryPage, FerryPageLookup, NotionConnection, PostsDbLookup};
 pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;
 pub use guide::Guide;

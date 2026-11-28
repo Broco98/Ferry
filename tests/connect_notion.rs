@@ -4,7 +4,7 @@
 mod support;
 
 use ferry::{
-    core::{FerryPageLookup, FerryPageSetup, PostsDbSetup},
+    core::{ChosenFerryPage, FerryPageLookup, PostsDbLookup},
     secrets::SecretKey,
 };
 use serde_json::{Value, json};
@@ -59,9 +59,9 @@ async fn connect_notion_makes_the_only_top_level_page_shared_with_the_connection
 
     assert_eq!(
         connection.ferry_page,
-        FerryPageLookup::Found(FerryPageSetup {
+        FerryPageLookup::Found(ChosenFerryPage {
             title: "Ferry".into(),
-            posts_db: PostsDbSetup::NotYet,
+            posts_db: PostsDbLookup::NotYet,
         })
     );
     assert_eq!(
@@ -183,9 +183,9 @@ async fn connect_ferry_page_makes_the_linked_page_the_ferry_page() {
 
     assert_eq!(
         setup,
-        FerryPageSetup {
+        ChosenFerryPage {
             title: "Ferry".into(),
-            posts_db: PostsDbSetup::NotYet,
+            posts_db: PostsDbLookup::NotYet,
         }
     );
     assert_eq!(
@@ -255,9 +255,9 @@ async fn connect_notion_on_another_computer_finds_the_posts_db_and_matches_prope
 
     assert_eq!(
         connection.ferry_page,
-        FerryPageLookup::Found(FerryPageSetup {
+        FerryPageLookup::Found(ChosenFerryPage {
             title: "Ferry".into(),
-            posts_db: PostsDbSetup::Found,
+            posts_db: PostsDbLookup::Found,
         })
     );
     assert_eq!(h.config.value(), support::prepared_config());
@@ -316,8 +316,8 @@ async fn connect_notion_again_on_the_same_computer_keeps_property_ids_even_after
     assert!(
         matches!(
             connection.ferry_page,
-            FerryPageLookup::Found(FerryPageSetup {
-                posts_db: PostsDbSetup::Found,
+            FerryPageLookup::Found(ChosenFerryPage {
+                posts_db: PostsDbLookup::Found,
                 ..
             })
         ),
