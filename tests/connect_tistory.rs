@@ -3,6 +3,8 @@
 
 mod support;
 
+use std::time::Duration;
+
 use ferry::{config::Config, secrets::SecretKey};
 use support::{Harness, fixture, tistory};
 
@@ -70,6 +72,38 @@ async fn connect_tistory_tells_to_make_a_blog_when_the_account_has_none() {
 
     assert!(err.to_string().contains("블로그가 없다"), "{err}");
     assert_eq!(h.config.value().tistory_blog_name, None);
+}
+
+#[tokio::test]
+async fn opening_the_login_window_alone_does_not_wait_and_keeps_the_session_once_broco_logs_in() {
+    // 나르기가 세션 끊김을 만났을 때 쓰는 길: 창만 띄우고 바로 돌아간다.
+    let h = Harness::new().await;
+    let login = h.tistory.window.will_log_in_later();
+
+    tokio::time::timeout(Duration::from_secs(1), h.ferry().open_tistory_login())
+        .await
+        .expect("broco의 로그인을 기다리지 않고 돌아온다")
+        .unwrap();
+
+    assert_eq!(h.tistory.window.opened(), 1);
+    assert_eq!(h.secrets.value(SecretKey::TistorySession), None);
+
+    login.log_in(tistory::SESSION);
+
+    let kept = wait_for(|| h.secrets.value(SecretKey::TistorySession)).await;
+    assert_eq!(kept.as_deref(), Some(tistory::SESSION));
+    assert!(h.tistory.requests().await.is_empty());
+}
+
+/// 뒤에서 일어나는 일이 끝날 때까지 잠깐 기다린다.
+async fn wait_for<T>(mut probe: impl FnMut() -> Option<T>) -> Option<T> {
+    for _ in 0..100 {
+        if let Some(found) = probe() {
+            return Some(found);
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    None
 }
 
 #[tokio::test]
