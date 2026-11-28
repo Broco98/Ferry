@@ -71,7 +71,9 @@ pub async fn search(server: &MockServer, body: Value) {
 pub async fn search_after(server: &MockServer, cursor: &str, body: Value) {
     Mock::given(method("POST"))
         .and(path("/v1/search"))
-        .and(body_partial_json(serde_json::json!({ "start_cursor": cursor })))
+        .and(body_partial_json(
+            serde_json::json!({ "start_cursor": cursor }),
+        ))
         .respond_with(ResponseTemplate::new(200).set_body_json(body))
         .with_priority(1)
         .mount(server)
@@ -83,6 +85,16 @@ pub async fn page(server: &MockServer, page_id: &str, body: Value) {
     Mock::given(method("GET"))
         .and(path(format!("/v1/pages/{page_id}")))
         .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .mount(server)
+        .await;
+}
+
+/// [`page`]와 같지만, 나중에 건 [`page`]가 먼저 답한다(우선순위가 낮다).
+pub async fn default_page(server: &MockServer, page_id: &str, body: Value) {
+    Mock::given(method("GET"))
+        .and(path(format!("/v1/pages/{page_id}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .with_priority(10)
         .mount(server)
         .await;
 }

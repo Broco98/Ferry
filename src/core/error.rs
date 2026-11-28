@@ -35,7 +35,9 @@ pub enum Error {
         "Notion에서 Ferry 페이지를 찾지 못했다. 지워졌거나 Ferry 연동에 연결되지 않았다. Ferry 페이지를 연동에 연결한 뒤 터미널에서 `ferry connect notion`을 다시 실행하라."
     )]
     FerryPageNotFound,
-    #[error("Ferry 페이지 링크가 아니다: {0}. Notion에서 Ferry 페이지를 열고 링크를 복사해 넣어라.")]
+    #[error(
+        "Ferry 페이지 링크가 아니다: {0}. Notion에서 Ferry 페이지를 열고 링크를 복사해 넣어라."
+    )]
     NotAFerryPageLink(String),
     #[error(
         "Ferry 페이지 안에 DB가 여럿이라 어느 것이 글 DB인지 모른다. Ferry 페이지에는 글 DB만 둬라."

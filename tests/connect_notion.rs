@@ -198,9 +198,16 @@ async fn connect_ferry_page_makes_the_linked_page_the_ferry_page() {
 async fn connect_ferry_page_refuses_what_is_not_a_link_without_asking_notion() {
     let h = Harness::with_notion_connected().await;
 
-    let err = h.ferry().connect_ferry_page("Ferry 페이지").await.unwrap_err();
+    let err = h
+        .ferry()
+        .connect_ferry_page("Ferry 페이지")
+        .await
+        .unwrap_err();
 
-    assert!(err.to_string().contains("Ferry 페이지 링크가 아니다"), "{err}");
+    assert!(
+        err.to_string().contains("Ferry 페이지 링크가 아니다"),
+        "{err}"
+    );
     assert!(h.notion_requests().await.is_empty());
     assert_eq!(h.config.value().ferry_page_id, None);
 }
@@ -230,7 +237,12 @@ async fn shared_ferry_page_with_posts_db(h: &Harness, data_source: Value) {
         fixture("notion/children_ferry_page.json"),
     )
     .await;
-    notion::database(&h.notion, notion::DATABASE_ID, fixture("notion/database.json")).await;
+    notion::database(
+        &h.notion,
+        notion::DATABASE_ID,
+        fixture("notion/database.json"),
+    )
+    .await;
     notion::data_source(&h.notion, notion::DATA_SOURCE_ID, data_source).await;
 }
 
@@ -273,8 +285,14 @@ async fn connect_notion_on_another_computer_stops_and_says_which_properties_did_
         .unwrap_err();
 
     let message = err.to_string();
-    assert!(message.contains("'티스토리' 속성이 텍스트이다"), "{message}");
-    assert!(message.contains("'나른 날짜'(날짜) 속성이 없다"), "{message}");
+    assert!(
+        message.contains("'티스토리' 속성이 텍스트이다"),
+        "{message}"
+    );
+    assert!(
+        message.contains("'나른 날짜'(날짜) 속성이 없다"),
+        "{message}"
+    );
     assert!(message.contains("'Threads'(URL) 속성이 없다"), "{message}");
     assert!(message.contains("`ferry connect notion`"), "{message}");
     let config = h.config.value();
@@ -336,9 +354,10 @@ async fn connect_notion_with_an_empty_token_asks_notion_nothing() {
 }
 
 #[tokio::test]
-async fn preview_uses_the_token_put_in_by_connect_notion() {
+async fn preview_uses_the_token_and_the_posts_db_found_by_connect_notion() {
     let h = Harness::new().await;
-    shared_empty_ferry_page(&h).await;
+    shared_ferry_page_with_posts_db(&h, fixture("notion/data_source.json")).await;
+    notion::page(&h.notion, notion::POST_ID, fixture("notion/page_post.json")).await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -347,15 +366,13 @@ async fn preview_uses_the_token_put_in_by_connect_notion() {
     .await;
 
     h.ferry().connect_notion("pasted-test-token").await.unwrap();
-    h.ferry().preview(notion::POST_LINK).await.unwrap();
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
 
-    let requests = h.notion_requests().await;
-    let read = requests
-        .iter()
-        .find(|r| r.url.path().ends_with("/children"))
-        .expect("블록 읽기 요청");
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+    let children_path = format!("/v1/blocks/{}/children", notion::POST_ID);
+    let read = h.notion_requests_to("GET", &children_path).await;
     assert_eq!(
-        read.headers.get("authorization").unwrap(),
+        read[0].headers.get("authorization").unwrap(),
         "Bearer pasted-test-token"
     );
 }

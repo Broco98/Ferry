@@ -6,7 +6,9 @@
 mod error;
 mod problem;
 
-// 규격과 글 DB: 도구와 연결이 같이 쓴다
+// 규격과 글 DB, 글 검사: 도구와 연결이 같이 쓴다
+mod intro;
+mod post;
 mod posts_db;
 mod spec;
 
@@ -23,6 +25,8 @@ use url::Url;
 
 pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use error::Error;
+pub use intro::INTRO_LIMIT;
+pub use post::{TISTORY_LINK_PLACEHOLDER, ThreadsPreview};
 pub use prepare::Prepared;
 pub use preview::Preview;
 pub use problem::Problem;

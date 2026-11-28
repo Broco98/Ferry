@@ -7,7 +7,7 @@ use support::{Harness, fixture, notion};
 
 #[tokio::test]
 async fn preview_turns_a_paragraph_into_tistory_editor_html() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -25,7 +25,7 @@ async fn preview_turns_a_paragraph_into_tistory_editor_html() {
 
 #[tokio::test]
 async fn preview_turns_headings_1_to_3_into_tistory_headings() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -51,7 +51,7 @@ async fn preview_turns_headings_1_to_3_into_tistory_headings() {
 
 #[tokio::test]
 async fn preview_keeps_bold_italic_underline_strikethrough_code_and_links() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -82,7 +82,7 @@ async fn preview_keeps_bold_italic_underline_strikethrough_code_and_links() {
 
 #[tokio::test]
 async fn preview_reads_every_page_when_notion_splits_the_blocks() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -108,8 +108,9 @@ async fn preview_reads_every_page_when_notion_splits_the_blocks() {
         ]
         .join("\n")
     );
+    let children_path = format!("/v1/blocks/{}/children", notion::POST_ID);
     let queries: Vec<_> = h
-        .notion_requests()
+        .notion_requests_to("GET", &children_path)
         .await
         .iter()
         .map(|r| r.url.query().unwrap_or_default().to_owned())
@@ -122,7 +123,7 @@ async fn preview_reads_every_page_when_notion_splits_the_blocks() {
 
 #[tokio::test]
 async fn preview_reads_with_the_stored_token_and_a_fixed_notion_version() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::children(
         &h.notion,
         notion::POST_ID,
@@ -132,19 +133,22 @@ async fn preview_reads_with_the_stored_token_and_a_fixed_notion_version() {
 
     h.ferry().preview(notion::POST_LINK).await.unwrap();
 
+    // 글 속성 읽기와 블록 읽기, 모두 같은 헤더로 간다.
     let requests = h.notion_requests().await;
-    assert_eq!(requests.len(), 1);
-    let header = |name: &str| {
-        requests[0]
-            .headers
-            .get(name)
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .to_owned()
-    };
-    assert_eq!(header("authorization"), "Bearer test-notion-token");
-    assert_eq!(header("notion-version"), "2026-03-11");
+    assert_eq!(requests.len(), 2);
+    for request in &requests {
+        let header = |name: &str| {
+            request
+                .headers
+                .get(name)
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_owned()
+        };
+        assert_eq!(header("authorization"), "Bearer test-notion-token");
+        assert_eq!(header("notion-version"), "2026-03-11");
+    }
 }
 
 #[tokio::test]
@@ -159,7 +163,7 @@ async fn preview_without_notion_connection_says_to_run_ferry_connect_notion() {
 
 #[tokio::test]
 async fn preview_with_a_rejected_token_says_to_connect_notion_again() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::fail_everything(&h.notion, 401, fixture("notion/error_401.json")).await;
 
     let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
@@ -171,7 +175,7 @@ async fn preview_with_a_rejected_token_says_to_connect_notion_again() {
 
 #[tokio::test]
 async fn preview_of_a_post_ferry_cannot_see_says_what_to_check() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::fail_everything(&h.notion, 404, fixture("notion/error_404.json")).await;
 
     let err = h.ferry().preview(notion::POST_LINK).await.unwrap_err();
@@ -200,7 +204,7 @@ async fn preview_accepts_every_form_of_a_notion_post_link() {
         "a0000000000040008000000000000001",
         "A0000000-0000-4000-8000-000000000001",
     ];
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     // 이 글 ID로 온 요청에만 답한다. 다른 ID로 가면 404가 되어 미리보기가 실패한다.
     notion::children(
         &h.notion,
@@ -213,7 +217,11 @@ async fn preview_accepts_every_form_of_a_notion_post_link() {
         let result = h.ferry().preview(link).await;
         assert!(result.is_ok(), "{link}: {:?}", result.err());
     }
-    assert_eq!(h.notion_requests().await.len(), links.len());
+    let children_path = format!("/v1/blocks/{}/children", notion::POST_ID);
+    assert_eq!(
+        h.notion_requests_to("GET", &children_path).await.len(),
+        links.len()
+    );
 }
 
 #[tokio::test]
@@ -233,7 +241,7 @@ async fn preview_refuses_links_that_are_not_a_post_without_asking_notion() {
         ),
         ("소유권 정리 글", "Notion 링크가 아니다"),
     ];
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
 
     for (link, expected) in cases {
         let err = h.ferry().preview(link).await.unwrap_err();
@@ -244,7 +252,7 @@ async fn preview_refuses_links_that_are_not_a_post_without_asking_notion() {
 
 #[tokio::test]
 async fn preview_lists_blocks_it_cannot_carry_instead_of_dropping_them_silently() {
-    let h = Harness::with_notion_connected().await;
+    let h = Harness::prepared().await;
     notion::children(
         &h.notion,
         notion::POST_ID,

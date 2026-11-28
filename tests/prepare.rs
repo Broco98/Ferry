@@ -46,7 +46,12 @@ async fn connected_with_a_posts_db_not_in_the_config(schema: Value) -> Harness {
         fixture("notion/children_ferry_page.json"),
     )
     .await;
-    notion::database(&h.notion, notion::DATABASE_ID, fixture("notion/database.json")).await;
+    notion::database(
+        &h.notion,
+        notion::DATABASE_ID,
+        fixture("notion/database.json"),
+    )
+    .await;
     notion::data_source(&h.notion, notion::DATA_SOURCE_ID, schema).await;
     h
 }
@@ -291,7 +296,7 @@ async fn prepare_only_reports_properties_that_were_deleted_or_changed_type_and_f
 
 #[tokio::test]
 async fn prepare_does_not_send_the_create_request_again_when_notion_fails_and_says_the_db_may_exist()
-{
+ {
     let h = connected_with_an_empty_ferry_page().await;
     notion::create_database(
         &h.notion,

@@ -129,11 +129,7 @@ impl fmt::Display for SpecMismatch {
             Self::Missing {
                 property,
                 expected_type,
-            } => write!(
-                f,
-                "'{property}'({}) 속성이 없다",
-                kind_label(expected_type)
-            ),
+            } => write!(f, "'{property}'({}) 속성이 없다", kind_label(expected_type)),
             Self::WrongType {
                 property,
                 name,

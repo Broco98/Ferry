@@ -57,6 +57,15 @@ impl Harness {
         h
     }
 
+    /// `ferry connect notion`과 `prepare`를 마친 컴퓨터. 가짜 Notion은 fixture 글을 글 DB의 글로 돌려준다
+    /// (`notion/page_post.json`). 다른 글을 돌려주려면 [`notion::page`]로 덮어 건다.
+    pub async fn prepared() -> Self {
+        let h = Self::with_notion_connected().await;
+        h.config.put(prepared_config());
+        notion::default_page(&h.notion, notion::POST_ID, fixture("notion/page_post.json")).await;
+        h
+    }
+
     pub fn ferry(&self) -> Ferry {
         Ferry::new(Outside {
             notion: base_url(&self.notion),

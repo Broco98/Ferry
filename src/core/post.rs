@@ -1,0 +1,107 @@
+//! 글 읽기와 나르기 전 검사 가운데 글에 대한 것: 글이 글 DB에 있는지, 글 DB가 규격에 맞는지,
+//! 소개 문구가 있고 한도 안인지. `preview`와 `carry`가 같이 쓴다.
+//!
+//! 글이 글 DB에 있는지는 페이지 parent의 data source ID로 본다. 속성은 설정의 대응표에 있는 ID로만 찾는다.
+
+use rmcp::schemars;
+use serde::Serialize;
+
+use super::{
+    Error, Ferry, Preview, Problem,
+    intro::intro_problem,
+    spec::{Found, Lookup, SpecProperty, find_spec_properties, mismatch},
+};
+use crate::notion::{Notion, NotionError, Parent};
+
+/// 티스토리에 나르기 전이라 아직 없는 링크의 자리표시.
+pub const TISTORY_LINK_PLACEHOLDER: &str = "{티스토리 나른 글 주소}";
+
+/// Threads에 올라갈 모양.
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
+pub struct ThreadsPreview {
+    /// Threads 본문: 소개 문구 그대로
+    pub text: String,
+    /// 본문에 붙을 링크. 티스토리에 이미 나른 글이면 그 주소, 아직이면 자리표시 `{티스토리 나른 글 주소}`
+    pub link: String,
+}
+
+/// 글 DB의 글 하나에서 읽은 것과 걸린 것.
+pub(super) struct Post {
+    /// 소개 문구. 글이 글 DB 밖에 있거나 소개 문구 속성이 규격과 다르면 없다
+    pub intro: Option<String>,
+    /// 티스토리 나른 글 주소. 아직 나르지 않았으면 없다
+    pub tistory_url: Option<String>,
+    /// 글 DB 밖, 글 DB 규격, 소개 문구에서 걸린 것
+    pub problems: Vec<Problem>,
+}
+
+impl Post {
+    pub fn threads_preview(&self) -> Option<ThreadsPreview> {
+        Some(ThreadsPreview {
+            text: self.intro.clone()?,
+            link: self
+                .tistory_url
+                .clone()
+                .unwrap_or_else(|| TISTORY_LINK_PLACEHOLDER.into()),
+        })
+    }
+}
+
+impl Preview {
+    /// 글 검사에서 걸린 것을 본문 검사에서 걸린 것 앞에 둔다.
+    pub(super) fn with_post_problems(mut self, problems: Vec<Problem>) -> Self {
+        self.problems.splice(0..0, problems);
+        self
+    }
+}
+
+impl Ferry {
+    /// 글을 읽고 검사한다. Ferry 페이지나 글 DB가 아직 없으면 할 일을 안내하는 에러다.
+    pub(super) async fn read_post(&self, notion: &Notion, page_id: &str) -> Result<Post, Error> {
+        let config = self.out.config.load()?;
+        if config.ferry_page_id.is_none() {
+            return Err(Error::FerryPageNotSet);
+        }
+        let (Some(data_source_id), Some(ids)) =
+            (&config.posts_data_source_id, &config.post_property_ids)
+        else {
+            return Err(Error::NotPrepared);
+        };
+        let page = notion.page(page_id).await.map_err(|e| match e {
+            NotionError::NotFound => Error::PostNotFound,
+            e => e.into(),
+        })?;
+        if !matches!(&page.parent, Parent::DataSourceId { data_source_id: id, .. } if id == data_source_id)
+        {
+            return Ok(Post {
+                intro: None,
+                tistory_url: None,
+                problems: vec![Problem::NotInPostsDb],
+            });
+        }
+
+        // 글 DB 안의 페이지에는 그 DB의 속성이 모두 온다. 그래서 스키마를 따로 읽지 않고 페이지로 검사한다.
+        let found = find_spec_properties(&page.schema(), ids, Lookup::ById);
+        let mut problems: Vec<_> = found
+            .iter()
+            .filter_map(|(spec, f)| mismatch(*spec, f))
+            .map(|mismatch| Problem::PostsDbMismatch { mismatch })
+            .collect();
+        let value = |wanted: SpecProperty| {
+            found.iter().find_map(|(spec, f)| match f {
+                Found::Present(id) if *spec == wanted => page.property(id),
+                _ => None,
+            })
+        };
+        let intro = value(SpecProperty::Intro).and_then(|p| p.plain_text());
+        problems.extend(intro.as_deref().and_then(intro_problem));
+        let tistory_url = value(SpecProperty::Tistory)
+            .and_then(|p| p.url())
+            .map(str::to_owned);
+        Ok(Post {
+            intro,
+            tistory_url,
+            problems,
+        })
+    }
+}
