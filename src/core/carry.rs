@@ -89,17 +89,18 @@ impl Ferry {
         let page_id = link::page_id(post_link)?;
         let notion = self.notion()?;
         let mut post = self.read_post(&notion, &page_id).await?;
-        if !post.problems.is_empty() {
-            return Ok(Carried::stopped(post.problems));
-        }
 
-        let mut problems = Vec::new();
-        let threads_token = match post.threads_url {
-            Some(_) => None,
-            None => {
-                problems.extend(post.intro_problem.clone());
-                Some(self.threads_token().await?)
-            }
+        // 나르기 전 검사. 글 DB에서 걸렸으면 나르기 기록을 믿을 수 없으니, Threads 칸을 읽지 못했어도
+        // 소개 문구 검사는 함께 돌려준다. 토큰은 나를 수 있는 글일 때만 확인한다.
+        let threads_pending = post.threads_url.is_none();
+        let mut problems = post.problems.clone();
+        if threads_pending {
+            problems.extend(post.intro_problem.clone());
+        }
+        let threads_token = if threads_pending && post.problems.is_empty() {
+            Some(self.threads_token().await?)
+        } else {
+            None
         };
         if !problems.is_empty() {
             return Ok(Carried::stopped(problems));
