@@ -1,0 +1,5 @@
+{
+  "access_token": "test-short-lived-token",
+  "token_type": "bearer",
+  "user_id": 2000000000000001
+}
