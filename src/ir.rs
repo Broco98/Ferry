@@ -8,6 +8,30 @@
 pub enum Block {
     Paragraph(Vec<Inline>),
     Heading(HeadingLevel, Vec<Inline>),
+    List(List),
+}
+
+/// 글머리 목록이나 번호 목록 하나. 이어진 항목을 모두 담는다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct List {
+    pub kind: ListKind,
+    pub items: Vec<ListItem>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListKind {
+    Bulleted,
+    /// 번호 목록. `start`는 첫 항목의 번호다.
+    Numbered {
+        start: u32,
+    },
+}
+
+/// 목록 항목 하나. 중첩은 항목 아래 목록으로만 표현한다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListItem {
+    pub text: Vec<Inline>,
+    pub children: Vec<List>,
 }
 
 /// 규격의 제목은 1~3단계뿐이다.

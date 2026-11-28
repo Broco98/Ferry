@@ -2,7 +2,7 @@
 //! 블로그의 `content.css`가 에디터로 쓴 글과 같게 보여 준다.
 
 use super::Renderer;
-use crate::ir::{Block, HeadingLevel, Inline};
+use crate::ir::{Block, HeadingLevel, Inline, List, ListKind};
 
 pub struct TistoryRenderer;
 
@@ -13,10 +13,46 @@ impl Renderer for TistoryRenderer {
             out.push(match block {
                 Block::Paragraph(inlines) => paragraph(inlines),
                 Block::Heading(level, inlines) => heading(*level, inlines),
+                Block::List(list) => {
+                    let mut html = String::new();
+                    list_html(&mut html, list, 1);
+                    html
+                }
             });
         }
         out.join("\n")
     }
+}
+
+/// 중첩 목록은 표준 HTML처럼 하위 목록을 바깥 항목의 `li` 안에 둔다.
+/// 글머리 모양은 깊이(글머리·번호 목록을 함께 센다)에 따라 disc → circle → square다.
+fn list_html(out: &mut String, list: &List, depth: usize) {
+    let close = match list.kind {
+        ListKind::Bulleted => {
+            let kind = ["disc", "circle", "square"][depth.min(3) - 1];
+            out.push_str(&format!(r#"<ul data-ke-list-type="{kind}">"#));
+            "</ul>"
+        }
+        ListKind::Numbered { start } => {
+            if start == 1 {
+                out.push_str(r#"<ol data-ke-list-type="decimal">"#);
+            } else {
+                out.push_str(&format!(
+                    r#"<ol start="{start}" data-ke-list-type="decimal">"#
+                ));
+            }
+            "</ol>"
+        }
+    };
+    for item in &list.items {
+        out.push_str("<li>");
+        out.push_str(&inlines_html(&item.text));
+        for child in &item.children {
+            list_html(out, child, depth + 1);
+        }
+        out.push_str("</li>");
+    }
+    out.push_str(close);
 }
 
 fn paragraph(inlines: &[Inline]) -> String {

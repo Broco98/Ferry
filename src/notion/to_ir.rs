@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use super::NotionBlock;
-use crate::ir::{Block, HeadingLevel, Inline, Marks};
+use crate::ir::{Block, HeadingLevel, Inline, List, ListItem, ListKind, Marks};
 
 /// 바꾼 결과. 바꾸지 못한 블록은 버리지 않고 `unsupported`에 모은다.
 #[derive(Debug, Default)]
@@ -21,7 +21,30 @@ pub struct Unsupported {
 
 pub fn to_ir(blocks: &[NotionBlock]) -> Converted {
     let mut out = Converted::default();
+    let mut list: Option<List> = None;
     for block in blocks {
+        if let Some(kind) = list_kind(block) {
+            let item = ListItem {
+                text: rich_text(block),
+                children: Vec::new(),
+            };
+            match &mut list {
+                Some(open) if same_list(open.kind, kind) => open.items.push(item),
+                _ => {
+                    if let Some(done) = list.take() {
+                        out.blocks.push(Block::List(done));
+                    }
+                    list = Some(List {
+                        kind,
+                        items: vec![item],
+                    });
+                }
+            }
+            continue;
+        }
+        if let Some(done) = list.take() {
+            out.blocks.push(Block::List(done));
+        }
         match block.kind.as_str() {
             "paragraph" => out.blocks.push(Block::Paragraph(rich_text(block))),
             "heading_1" => out
@@ -38,7 +61,35 @@ pub fn to_ir(blocks: &[NotionBlock]) -> Converted {
             }),
         }
     }
+    if let Some(done) = list.take() {
+        out.blocks.push(Block::List(done));
+    }
     out
+}
+
+/// 목록 항목이면 그 목록의 종류. 번호 목록의 시작 번호는 목록 첫 항목에만 온다.
+fn list_kind(block: &NotionBlock) -> Option<ListKind> {
+    match block.kind.as_str() {
+        "bulleted_list_item" => Some(ListKind::Bulleted),
+        "numbered_list_item" => {
+            let start = block
+                .body
+                .get("list_start_index")
+                .and_then(|v| v.as_u64())
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(1);
+            Some(ListKind::Numbered { start })
+        }
+        _ => None,
+    }
+}
+
+fn same_list(a: ListKind, b: ListKind) -> bool {
+    matches!(
+        (a, b),
+        (ListKind::Bulleted, ListKind::Bulleted)
+            | (ListKind::Numbered { .. }, ListKind::Numbered { .. })
+    )
 }
 
 #[derive(Deserialize, Default)]
