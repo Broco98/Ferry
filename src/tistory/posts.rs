@@ -1,6 +1,6 @@
 //! 글: 같은 제목의 글 찾기(`GET /manage/posts.json`)와 글 만들기(`POST /manage/post.json`).
 //!
-//! 공식 문서가 없다. 요청·응답 모양은 `docs/research/tistory-automation.md` §2.2·§2.4와 그 출처
+//! 공식 문서가 없다. 요청·응답 모양은 `docs/research/tistory-automation.md` §2.2·§2.4·§3.3과 그 출처
 //! (kim-se-hee/tistory-mcp `docs/api.md` §3.2·§4, jangsejong/tistory-mcp `client.py`)를 따른다.
 //!
 //! - 글 목록은 비공개 글까지 모두 준다(`visibility=all`). 검색은 제목에 검색어가 든 글을 주므로 제목이 같은 것만 고른다.
@@ -44,6 +44,9 @@ pub struct NewPost {
     pub category: CategoryId,
     pub tags: Vec<String>,
     pub visibility: Visibility,
+    /// 본문에 넣은 그림의 참조([`super::AttachedImage::reference`]) 차례대로. 본문 자리표시자 안의 참조와
+    /// 글자 하나까지 같아야 그림이 글에 붙는다. 빠뜨리면 당장은 보여도 나중에 깨진다.
+    pub attachments: Vec<String>,
 }
 
 /// 블로그에 이미 있는 글.
@@ -125,7 +128,7 @@ impl Tistory {
             "published": 1,
             "password": "",
             "type": "post",
-            "attachments": [],
+            "attachments": post.attachments,
             "uselessMarginForEntry": 1,
             "cclCommercial": 0,
             "cclDerive": 0,

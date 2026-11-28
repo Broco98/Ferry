@@ -13,6 +13,7 @@ mod post;
 
 // 나르기(`carry`): 나르기 순서는 `carry`에, 도착지에 나르는 일은 도착지마다 파일 하나에 둔다
 mod carry;
+mod carry_images;
 mod carry_threads;
 mod carry_tistory;
 

@@ -43,15 +43,12 @@ pub enum Problem {
     /// 티스토리 로그인이 끊겼다. Ferry 전용 Chrome 창을 띄웠다(`login_window_opened`).
     /// 그 창에서 카카오로 로그인한 뒤 다시 부탁하면 이어서 나른다
     TistoryLoggedOut,
-    /// 그림은 아직 티스토리로 나를 수 없다. 그림을 빼면 나를 수 있다(그림 나르기가 생기면 없어진다)
-    ImagesCannotBeCarriedYet {
-        /// 본문의 그림 수
-        count: usize,
-    },
 
-    /// 티스토리가 받지 않는 그림 형식
+    /// 티스토리가 받지 않는 그림 형식. `preview`는 그림 주소의 확장자로 본다. `carry`는 그림을 내려받아
+    /// 파일의 실제 형식으로도 본다(확장자가 없는 그림도 받는 형식이면 나른다)
     UnsupportedImageFormat {
-        /// 그림 주소에서 읽은 형식(소문자 확장자, 예: `svg`). 주소로 형식을 알 수 없으면 `null`이다.
+        /// 형식 이름(소문자, 예: `svg`). 그림 주소의 확장자, 또는 `carry`가 내려받았을 때 응답이 알려 준 형식이다.
+        /// 형식을 알 수 없으면 `null`이다.
         format: Option<String>,
         /// 그림 파일 이름(주소의 마지막 조각)
         file_name: String,
