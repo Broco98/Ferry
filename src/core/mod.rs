@@ -11,6 +11,10 @@ mod body_check;
 mod intro;
 mod post;
 
+// 나르기(`carry`): 나르기 순서는 `carry`에, 도착지에 나르는 일은 도착지마다 파일 하나에 둔다
+mod carry;
+mod carry_threads;
+
 // 규격과 글 DB 찾기(도구와 연결이 같이 쓴다)
 mod posts_db;
 mod spec;
@@ -36,6 +40,7 @@ use std::{sync::Arc, time::Duration};
 
 use url::Url;
 
+pub use carry::{Carried, Outcome};
 pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use connect_threads::{ThreadsApp, ThreadsConnection, ThreadsConsent};
 pub use error::Error;

@@ -23,7 +23,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, FixedOffset, NaiveDate, TimeDelta, Utc};
 use ferry::{
     Ferry, Outside,
     browser::Browser,
@@ -195,22 +195,33 @@ impl Browser for RecordingBrowser {
 }
 
 /// 멈춰 있는 시계. `advance`로만 흐른다.
-pub struct FixedClock(Mutex<DateTime<Utc>>);
+/// 오늘 날짜는 테스트를 돌리는 컴퓨터의 시간대가 아니라, 만들 때 준 시각의 시간대로 본다.
+pub struct FixedClock(Mutex<DateTime<FixedOffset>>);
 
 impl FixedClock {
     pub fn at(rfc3339: &str) -> Self {
-        let t = DateTime::parse_from_rfc3339(rfc3339).expect("RFC 3339 시각");
-        Self(Mutex::new(t.to_utc()))
+        Self(Mutex::new(
+            DateTime::parse_from_rfc3339(rfc3339).expect("RFC 3339 시각"),
+        ))
     }
 
     pub fn advance(&self, by: TimeDelta) {
         *self.0.lock().unwrap() += by;
     }
+
+    /// 시각을 바꾼다.
+    pub fn set(&self, rfc3339: &str) {
+        *self.0.lock().unwrap() = DateTime::parse_from_rfc3339(rfc3339).expect("RFC 3339 시각");
+    }
 }
 
 impl Clock for FixedClock {
     fn now(&self) -> DateTime<Utc> {
-        *self.0.lock().unwrap()
+        self.0.lock().unwrap().to_utc()
+    }
+
+    fn today(&self) -> NaiveDate {
+        self.0.lock().unwrap().date_naive()
     }
 }
 
