@@ -14,6 +14,7 @@ mod post;
 // 나르기(`carry`): 나르기 순서는 `carry`에, 도착지에 나르는 일은 도착지마다 파일 하나에 둔다
 mod carry;
 mod carry_threads;
+mod carry_tistory;
 
 // 규격과 글 DB 찾기(도구와 연결이 같이 쓴다)
 mod posts_db;
@@ -119,16 +120,20 @@ pub struct TistoryOutside {
     pub hosts: tistory::Hosts,
     /// Ferry 전용 Chrome 창 띄우기
     pub login_window: Arc<dyn LoginWindow>,
+    /// 티스토리 요청 하나를 기다리는 가장 긴 시간. 지나도 다시 보내지 않는다
+    pub timeout: Duration,
 }
 
 impl TistoryOutside {
-    /// 실제 티스토리 주소와, 이 Mac의 `~/Library/Application Support/ferry/chrome-profile`에 둔 Ferry 전용 Chrome 프로필.
+    /// 실제 티스토리 주소, 이 Mac의 `~/Library/Application Support/ferry/chrome-profile`에 둔 Ferry 전용 Chrome 프로필,
+    /// 요청마다 30초.
     pub fn on_this_mac() -> Result<Self, ConfigError> {
         Ok(Self {
             hosts: tistory::Hosts::tistory(),
             login_window: Arc::new(
                 ChromeLoginWindow::default_location().ok_or(ConfigError::NoConfigDir)?,
             ),
+            timeout: Duration::from_secs(30),
         })
     }
 }
@@ -149,9 +154,9 @@ impl Ferry {
             .build()
             .expect("HTTP 클라이언트");
         Self {
+            tistory_http: tistory::http_client(out.tistory.timeout),
             out,
             http,
-            tistory_http: tistory::http_client(),
         }
     }
 

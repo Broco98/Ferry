@@ -34,6 +34,21 @@ pub enum Problem {
         inside: Option<String>,
     },
 
+    /// 글의 카테고리가 티스토리 블로그에 없다. 티스토리에 같은 이름의 카테고리를 만들거나 Notion에서 카테고리를 고친다.
+    /// 카테고리가 비어 있으면 '분류 없음'으로 올라가므로 걸리지 않는다
+    TistoryCategoryMissing {
+        /// 글 DB에서 고른 카테고리 이름
+        category: String,
+    },
+    /// 티스토리 로그인이 끊겼다. Ferry 전용 Chrome 창을 띄웠다(`login_window_opened`).
+    /// 그 창에서 카카오로 로그인한 뒤 다시 부탁하면 이어서 나른다
+    TistoryLoggedOut,
+    /// 그림은 아직 티스토리로 나를 수 없다. 그림을 빼면 나를 수 있다(그림 나르기가 생기면 없어진다)
+    ImagesCannotBeCarriedYet {
+        /// 본문의 그림 수
+        count: usize,
+    },
+
     /// 티스토리가 받지 않는 그림 형식
     UnsupportedImageFormat {
         /// 그림 주소에서 읽은 형식(소문자 확장자, 예: `svg`). 주소로 형식을 알 수 없으면 `null`이다.

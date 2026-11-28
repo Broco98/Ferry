@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "9",
+      "author": "example_user",
+      "authorId": "5000001",
+      "slogan": "Rust-소유권-정리-2편",
+      "title": "Rust 소유권 정리 2편",
+      "visibility": "PUBLIC",
+      "category": "카테고리 없음",
+      "categoryId": "0",
+      "serviceCategory": null,
+      "serviceCategoryId": null,
+      "published": "2026-11-10 10:00",
+      "created": "2026-11-10 10:00",
+      "modified": "2026-11-10 10:00",
+      "reservedDate": null,
+      "statusLabel": "공개글",
+      "postPassword": "test-post-password-token",
+      "hasFile": false,
+      "permalink": "https://example-blog.tistory.com/9",
+      "isRestrict": false,
+      "restrictLabel": null,
+      "restrictType": null,
+      "restrictMessage": null,
+      "countOfComments": "0",
+      "editable": true,
+      "isScheduled": false,
+      "categoryVisibility": null
+    }
+  ]
+}
