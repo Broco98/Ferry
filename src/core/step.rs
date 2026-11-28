@@ -111,9 +111,18 @@ impl Step {
             lines.extend(work.instructions.iter().map(|l| format!("- {l}")));
         }
         lines.push(self.ask().to_owned());
-        if self.in_terminal() {
-            lines.push("비밀값은 채팅으로 받지 않는다. 터미널에서만 넣는다.".to_owned());
-        }
+        lines.extend(
+            match self {
+                Self::ConnectNotion | Self::ConnectThreads => {
+                    Some("비밀값은 채팅으로 받지 않는다. 터미널에서만 넣고, 이 컴퓨터의 키체인에만 들어간다.")
+                }
+                Self::ConnectTistory => {
+                    Some("카카오 비밀번호는 Ferry를 거치지 않는다. Chrome 창에 직접 넣는다.")
+                }
+                Self::Prepare => None,
+            }
+            .map(str::to_owned),
+        );
         lines.join("\n")
     }
 }
