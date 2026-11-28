@@ -7,10 +7,7 @@
 //!   나르기는 창만 띄우고 바로 돌아간다([`Ferry::open_tistory_login`]).
 
 use super::{Error, Ferry};
-use crate::{
-    secrets::SecretKey,
-    tistory::{Blog, Tistory},
-};
+use crate::{secrets::SecretKey, tistory::Blog};
 
 impl Ferry {
     /// Ferry 전용 Chrome 창을 띄우고 broco가 로그인을 마칠 때까지 기다린다.
@@ -27,12 +24,11 @@ impl Ferry {
         Ok(blogs)
     }
 
-    /// 세션 쿠키 값으로 티스토리에 닿는다.
-    pub(super) fn tistory_with(&self, session: &str) -> Tistory {
-        Tistory::new(
-            self.tistory_http.clone(),
-            self.out.tistory.hosts.clone(),
-            session,
-        )
+    /// [`Ferry::connect_tistory`]가 돌려준 목록에서 고른 블로그를 나를 블로그로 설정 파일에 둔다.
+    pub fn choose_tistory_blog(&self, blog: &Blog) -> Result<(), Error> {
+        let mut config = self.out.config.load()?;
+        config.tistory_blog_name = Some(blog.name.clone());
+        self.out.config.save(&config)?;
+        Ok(())
     }
 }

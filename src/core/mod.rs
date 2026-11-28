@@ -12,6 +12,7 @@ mod preview;
 // 연결
 mod connect_notion;
 mod connect_tistory;
+mod tistory_connection;
 
 use std::{sync::Arc, time::Duration};
 
@@ -21,6 +22,7 @@ pub use connect_notion::NotionConnection;
 pub use error::Error;
 pub use preview::Preview;
 pub use problem::Problem;
+pub use tistory_connection::TistoryConnection;
 
 use crate::{
     clock::{Clock, SystemClock},
