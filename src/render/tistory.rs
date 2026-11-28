@@ -187,16 +187,26 @@ fn heading(level: HeadingLevel, inlines: &[Inline]) -> String {
     )
 }
 
+/// 링크가 같은 토막이 이어지면 `a` 하나로 묶는다. Notion은 링크 안에서 서식이 바뀌면 토막을 나눈다.
 fn inlines_html(inlines: &[Inline]) -> String {
     let mut out = String::new();
-    for inline in inlines {
-        inline_html(&mut out, inline);
+    for run in inlines.chunk_by(|a, b| a.link == b.link) {
+        let link = &run[0].link;
+        if let Some(href) = link {
+            out.push_str(&format!(r#"<a href="{}">"#, escape_attr(href)));
+        }
+        for inline in run {
+            marked_html(&mut out, inline);
+        }
+        if link.is_some() {
+            out.push_str("</a>");
+        }
     }
     out
 }
 
-/// 바깥부터 `a > strong > em > u > s > code` 차례로 감싼다.
-fn inline_html(out: &mut String, inline: &Inline) {
+/// 바깥부터 `strong > em > u > s > code` 차례로 감싼다. 링크는 그 바깥에 둔다.
+fn marked_html(out: &mut String, inline: &Inline) {
     let m = inline.marks;
     let tags: Vec<&str> = [
         (m.bold, "strong"),
@@ -209,18 +219,12 @@ fn inline_html(out: &mut String, inline: &Inline) {
     .filter_map(|(on, tag)| on.then_some(tag))
     .collect();
 
-    if let Some(href) = &inline.link {
-        out.push_str(&format!(r#"<a href="{}">"#, escape_attr(href)));
-    }
     for tag in &tags {
         out.push_str(&format!("<{tag}>"));
     }
     out.push_str(&escape_text(&inline.text).replace('\n', "<br>"));
     for tag in tags.iter().rev() {
         out.push_str(&format!("</{tag}>"));
-    }
-    if inline.link.is_some() {
-        out.push_str("</a>");
     }
 }
 

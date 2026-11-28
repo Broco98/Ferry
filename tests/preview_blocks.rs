@@ -206,3 +206,26 @@ async fn preview_turns_a_callout_into_a_tistory_box_quote_without_icon_or_color(
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_turns_a_bookmark_into_a_one_line_link_paragraph() {
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_bookmarks")]).await;
+
+    // Notion API의 북마크에는 제목이 없다. 캡션이 있으면 캡션을, 없으면 주소를 링크 글자로 쓴다.
+    // 링크가 같은 글자 토막이 이어지면 링크 하나로 묶는다.
+    assert_eq!(
+        preview.tistory_html,
+        [
+            concat!(
+                r#"<p data-ke-size="size16"><a href="https://blog.example.com/posts/ownership">"#,
+                "https://blog.example.com/posts/ownership</a></p>",
+            ),
+            concat!(
+                r#"<p data-ke-size="size16"><a href="https://blog.example.com/posts/borrow?a=1&amp;b=2">"#,
+                r#"소유권 <strong>정리</strong></a></p>"#,
+            ),
+        ]
+        .join("\n")
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}

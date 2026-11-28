@@ -64,6 +64,7 @@ impl Converter {
                 "code" => out.push(Block::Code(code(block))),
                 "divider" => out.push(Block::Divider),
                 "table" => out.push(Block::Table(table(block))),
+                "bookmark" => out.push(Block::Paragraph(bookmark(block))),
                 "image" => match image(block) {
                     Some(image) => out.push(Block::Image(image)),
                     None => self.unsupported(block),
@@ -170,6 +171,32 @@ fn same_list(a: ListKind, b: ListKind) -> bool {
         (ListKind::Bulleted, ListKind::Bulleted)
             | (ListKind::Numbered { .. }, ListKind::Numbered { .. })
     )
+}
+
+#[derive(Deserialize, Default)]
+struct BookmarkBody {
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    caption: Vec<RichText>,
+}
+
+/// 북마크는 '제목 + 링크' 한 줄짜리 문단이 된다. 카드 모양(설명, 썸네일)은 버린다.
+/// Notion API의 북마크에는 제목이 없어서, 캡션이 있으면 캡션을, 없으면 주소를 링크 글자로 쓴다.
+fn bookmark(block: &NotionBlock) -> Vec<Inline> {
+    let body: BookmarkBody = serde_json::from_value(block.body.clone()).unwrap_or_default();
+    let mut caption: Vec<Inline> = body.caption.into_iter().map(inline).collect();
+    if caption.iter().all(|i| i.text.is_empty()) {
+        caption = vec![Inline {
+            text: body.url.clone(),
+            marks: Marks::default(),
+            link: None,
+        }];
+    }
+    for i in &mut caption {
+        i.link = Some(body.url.clone());
+    }
+    caption
 }
 
 /// 그림은 파일 객체다. Notion에 올린 그림(`file`)의 주소는 1시간 뒤 만료되고,
