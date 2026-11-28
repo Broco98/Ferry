@@ -30,3 +30,41 @@ async fn preview_turns_bulleted_and_numbered_items_into_tistory_lists() {
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }
+
+#[tokio::test]
+async fn preview_nests_a_list_inside_the_item_it_belongs_to() {
+    let h = Harness::with_notion_connected().await;
+    for (block_id, file) in [
+        (notion::POST_ID, "children_nested_list"),
+        (
+            "b0000000-0000-4000-8000-000000000003",
+            "children_nested_list_outer",
+        ),
+        (
+            "b0000000-0000-4000-8000-000000000010",
+            "children_nested_list_inner",
+        ),
+        (
+            "b0000000-0000-4000-8000-000000000004",
+            "children_nested_list_second",
+        ),
+    ] {
+        notion::children(&h.notion, block_id, fixture(&format!("notion/{file}.json"))).await;
+    }
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    // 하위 목록은 바깥 항목의 li 안에 둔다. 글머리 모양은 깊이에 따라 disc → circle → square다.
+    assert_eq!(
+        preview.tistory_html,
+        concat!(
+            r#"<ul data-ke-list-type="disc">"#,
+            r#"<li>바깥 항목<ol data-ke-list-type="decimal">"#,
+            r#"<li>안쪽 번호 항목<ul data-ke-list-type="square"><li>가장 안쪽</li></ul></li>"#,
+            r#"</ol></li>"#,
+            r#"<li>바깥 둘째<ul data-ke-list-type="circle"><li>둘째의 안쪽</li></ul></li>"#,
+            r#"</ul>"#,
+        )
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}

@@ -19,52 +19,109 @@ pub struct Unsupported {
     pub kind: String,
 }
 
+/// 글의 블록 트리([`super::Notion::block_tree`]로 읽은 것)를 IR로 바꾼다.
 pub fn to_ir(blocks: &[NotionBlock]) -> Converted {
-    let mut out = Converted::default();
-    let mut list: Option<List> = None;
-    for block in blocks {
-        if let Some(kind) = list_kind(block) {
-            let item = ListItem {
-                text: rich_text(block),
-                children: Vec::new(),
-            };
-            match &mut list {
-                Some(open) if same_list(open.kind, kind) => open.items.push(item),
-                _ => {
-                    if let Some(done) = list.take() {
-                        out.blocks.push(Block::List(done));
-                    }
-                    list = Some(List {
-                        kind,
-                        items: vec![item],
-                    });
+    let mut c = Converter::default();
+    let blocks = c.body(blocks);
+    Converted {
+        blocks,
+        unsupported: c.unsupported,
+    }
+}
+
+/// 이 블록의 자식을 읽어야 하는지. 지원하는 블록 가운데 자식을 가질 수 있는 것만 내려간다.
+/// 지원하지 않는 블록 안으로는 내려가지 않는다. 그 블록 하나를 알리면 충분하다.
+pub(super) fn reads_children(block: &NotionBlock) -> bool {
+    list_kind(block).is_some()
+}
+
+#[derive(Default)]
+struct Converter {
+    unsupported: Vec<Unsupported>,
+}
+
+impl Converter {
+    /// 글 바로 아래의 블록들.
+    fn body(&mut self, blocks: &[NotionBlock]) -> Vec<Block> {
+        let mut out = Vec::new();
+        let mut lists = Lists::default();
+        for block in blocks {
+            if let Some(kind) = list_kind(block) {
+                let item = self.list_item(block);
+                out.extend(lists.push(kind, item).map(Block::List));
+                continue;
+            }
+            out.extend(lists.finish().map(Block::List));
+            match block.kind.as_str() {
+                "paragraph" => out.push(Block::Paragraph(rich_text(block))),
+                "heading_1" => out.push(Block::Heading(HeadingLevel::One, rich_text(block))),
+                "heading_2" => out.push(Block::Heading(HeadingLevel::Two, rich_text(block))),
+                "heading_3" => out.push(Block::Heading(HeadingLevel::Three, rich_text(block))),
+                _ => self.unsupported(block),
+            }
+        }
+        out.extend(lists.finish().map(Block::List));
+        out
+    }
+
+    fn list_item(&mut self, block: &NotionBlock) -> ListItem {
+        ListItem {
+            text: rich_text(block),
+            children: self.list_children(&block.children),
+        }
+    }
+
+    /// 목록 항목 아래에는 목록 항목만 둘 수 있다.
+    fn list_children(&mut self, blocks: &[NotionBlock]) -> Vec<List> {
+        let mut out = Vec::new();
+        let mut lists = Lists::default();
+        for block in blocks {
+            match list_kind(block) {
+                Some(kind) => {
+                    let item = self.list_item(block);
+                    out.extend(lists.push(kind, item));
+                }
+                None => {
+                    out.extend(lists.finish());
+                    self.unsupported(block);
                 }
             }
-            continue;
         }
-        if let Some(done) = list.take() {
-            out.blocks.push(Block::List(done));
-        }
-        match block.kind.as_str() {
-            "paragraph" => out.blocks.push(Block::Paragraph(rich_text(block))),
-            "heading_1" => out
-                .blocks
-                .push(Block::Heading(HeadingLevel::One, rich_text(block))),
-            "heading_2" => out
-                .blocks
-                .push(Block::Heading(HeadingLevel::Two, rich_text(block))),
-            "heading_3" => out
-                .blocks
-                .push(Block::Heading(HeadingLevel::Three, rich_text(block))),
-            other => out.unsupported.push(Unsupported {
-                kind: other.to_owned(),
-            }),
-        }
+        out.extend(lists.finish());
+        out
     }
-    if let Some(done) = list.take() {
-        out.blocks.push(Block::List(done));
+
+    fn unsupported(&mut self, block: &NotionBlock) {
+        self.unsupported.push(Unsupported {
+            kind: block.kind.clone(),
+        });
     }
-    out
+}
+
+/// 형제로 이어진 목록 항목을 목록 하나로 묶는다.
+#[derive(Default)]
+struct Lists {
+    open: Option<List>,
+}
+
+impl Lists {
+    /// 항목을 더한다. 종류가 다른 항목이 오면 앞 목록을 끝내 돌려준다.
+    fn push(&mut self, kind: ListKind, item: ListItem) -> Option<List> {
+        if let Some(open) = &mut self.open
+            && same_list(open.kind, kind)
+        {
+            open.items.push(item);
+            return None;
+        }
+        self.open.replace(List {
+            kind,
+            items: vec![item],
+        })
+    }
+
+    fn finish(&mut self) -> Option<List> {
+        self.open.take()
+    }
 }
 
 /// 목록 항목이면 그 목록의 종류. 번호 목록의 시작 번호는 목록 첫 항목에만 온다.

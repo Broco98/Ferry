@@ -22,7 +22,7 @@ impl Ferry {
         let page_id = link::page_id(post_link)?;
         let blocks = self
             .notion()?
-            .block_children(&page_id)
+            .block_tree(&page_id)
             .await
             .map_err(|e| match e {
                 NotionError::NotFound => Error::PostNotFound,
