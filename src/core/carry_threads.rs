@@ -9,12 +9,19 @@ use super::{Error, Ferry, Outcome, Problem, ThreadsToken, post::Post, spec::Spec
 use crate::{notion::Notion, threads::ThreadsError};
 
 impl Ferry {
-    /// Threads 칸이 빈 글을 Threads에 나르기 전에 연결과 토큰을 검사한다. 토큰은 필요하면 이때 갱신한다.
+    /// Threads 칸이 빈 글을 Threads에 나르기 전에 연결과 토큰을 검사한다. 토큰은 필요하면 이때 갱신하고,
+    /// 만료 시각만 믿지 않고 Threads에 해 없는 확인 요청을 보내 살아 있는지 본다.
     /// 연결하지 않았거나 끊겼으면(토큰 만료, 토큰 거절, 키체인 값을 읽지 못함) 걸린 것이고, 문구가 `ferry setup`으로 이끈다.
-    /// Threads에 닿지 못해 갱신하지 못했으면 에러다.
+    /// Threads에 닿지 못해 갱신하거나 확인하지 못했으면 에러다.
     pub(super) async fn check_threads(&self) -> Result<Result<ThreadsToken, Problem>, Error> {
         match self.threads_token().await {
-            Ok(token) => Ok(Ok(token)),
+            Ok(token) => match self.threads().check_token(&token.access_token).await {
+                Ok(()) => Ok(Ok(token)),
+                Err(e) if e.is_invalid_token() => Ok(Err(Problem::ThreadsNotConnected {
+                    message: Error::ThreadsTokenRejected.to_string(),
+                })),
+                Err(e) => Err(e.into()),
+            },
             Err(
                 e @ (Error::ThreadsNotConnected
                 | Error::ThreadsTokenExpired { .. }

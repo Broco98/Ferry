@@ -510,6 +510,29 @@ async fn carry_with_an_expired_threads_token_posts_nothing_and_asks_to_connect_t
 }
 
 #[tokio::test]
+async fn carry_asks_to_connect_threads_again_when_threads_rejects_the_token_at_the_check() {
+    let h = ready_with(post_carried_to_tistory()).await;
+    threads::accepts_posts(&h.threads.server).await;
+    threads::rejects_the_token(&h.threads.server).await;
+
+    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
+
+    // 만료 시각 전이어도 Threads가 받지 않으면 다시 연결해야 한다. 게시 요청은 보내지 않는다.
+    assert_eq!(
+        threads_connection_problem(&carried.problems),
+        Error::ThreadsTokenRejected.to_string()
+    );
+    assert!(threads_posts(&h).await.is_empty());
+    assert!(h.notion_writes().await.is_empty());
+    // 확인은 해 없는 읽기 요청 하나다.
+    let checks = threads::token_checks(&h).await;
+    assert_eq!(checks.len(), 1, "{checks:?}");
+    let check = params(&checks[0]);
+    assert_eq!(check["fields"], "id");
+    assert_eq!(check["access_token"], threads::LONG_LIVED_TOKEN);
+}
+
+#[tokio::test]
 async fn carry_before_connecting_threads_posts_nothing_and_asks_to_connect_threads() {
     let h = Harness::prepared().await;
     notion::page(&h.notion, notion::POST_ID, post_carried_to_tistory()).await;

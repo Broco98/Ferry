@@ -293,6 +293,28 @@ async fn preview_shows_the_connection_checks_of_carry_without_opening_the_login_
 }
 
 #[tokio::test]
+async fn preview_asks_to_connect_threads_again_when_threads_rejects_the_token() {
+    let h = Harness::ready_to_carry().await;
+    threads::rejects_the_token(&h.threads.server).await;
+    notion::children(
+        &h.notion,
+        notion::POST_ID,
+        fixture("notion/children_paragraph.json"),
+    )
+    .await;
+
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+
+    assert_eq!(
+        preview.problems,
+        [Problem::ThreadsNotConnected {
+            message: ferry::core::Error::ThreadsTokenRejected.to_string()
+        }]
+    );
+    assert_eq!(threads::token_checks(&h).await.len(), 1);
+}
+
+#[tokio::test]
 async fn preview_says_when_the_category_is_not_on_tistory() {
     let (h, preview) = preview_of(Some(post_with(|p| {
         p["카테고리"] = json!({"id": "Ca%3Bt", "type": "select", "select": {"id": "5e100000-0000-4000-8000-000000000009", "name": "여행", "color": "gray"}});

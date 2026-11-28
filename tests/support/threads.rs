@@ -123,8 +123,40 @@ pub async fn media(server: &MockServer, media_id: &str, status: u16, body: Value
         .await;
 }
 
-/// 컨테이너 만들기, 게시, permalink 읽기가 모두 fixture대로 되는 Threads.
+/// `GET /v1.0/me`: 토큰이 살아 있는지 보는 해 없는 확인 요청.
+pub async fn me(server: &MockServer, status: u16, body: Value) {
+    Mock::given(method("GET"))
+        .and(path("/v1.0/me"))
+        .respond_with(ResponseTemplate::new(status).set_body_json(body))
+        .mount(server)
+        .await;
+}
+
+/// 토큰 확인 요청에 저장된 토큰을 받지 않는다고 답한다(code 190). [`accepts_posts`]나 [`connect`]보다 먼저 답한다.
+pub async fn rejects_the_token(server: &MockServer) {
+    Mock::given(method("GET"))
+        .and(path("/v1.0/me"))
+        .respond_with(
+            ResponseTemplate::new(400).set_body_json(fixture("threads/error_token_invalid.json")),
+        )
+        .with_priority(1)
+        .mount(server)
+        .await;
+}
+
+/// 가짜 Threads가 받은 토큰 확인 요청.
+pub async fn token_checks(h: &Harness) -> Vec<wiremock::Request> {
+    h.threads
+        .requests()
+        .await
+        .into_iter()
+        .filter(|r| r.method.as_str() == "GET" && r.url.path() == "/v1.0/me")
+        .collect()
+}
+
+/// 토큰 확인, 컨테이너 만들기, 게시, permalink 읽기가 모두 fixture대로 되는 Threads.
 pub async fn accepts_posts(server: &MockServer) {
+    me(server, 200, fixture("threads/me.json")).await;
     create_container(server, 200, fixture("threads/container.json")).await;
     publish(server, 200, fixture("threads/published.json")).await;
     media(
@@ -170,8 +202,9 @@ pub fn returned_url(code: &str, state: &str) -> String {
     format!("{REDIRECT_URI}?code={code}&state={state}#_")
 }
 
-/// `ferry connect threads`를 [`Harness`]의 지금 시각에 마친다.
+/// `ferry connect threads`를 [`Harness`]의 지금 시각에 마친다. 그 토큰은 Threads에서 살아 있다(토큰 확인 요청에 답한다).
 pub async fn connect(h: &Harness) {
+    me(&h.threads.server, 200, fixture("threads/me.json")).await;
     short_lived_token(
         &h.threads.server,
         200,
