@@ -57,6 +57,7 @@ impl Converter {
                 "heading_1" => out.push(Block::Heading(HeadingLevel::One, rich_text(block))),
                 "heading_2" => out.push(Block::Heading(HeadingLevel::Two, rich_text(block))),
                 "heading_3" => out.push(Block::Heading(HeadingLevel::Three, rich_text(block))),
+                "quote" => out.push(Block::Quote(vec![rich_text(block)])),
                 _ => self.unsupported(block),
             }
         }

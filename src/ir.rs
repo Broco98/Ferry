@@ -9,6 +9,8 @@ pub enum Block {
     Paragraph(Vec<Inline>),
     Heading(HeadingLevel, Vec<Inline>),
     List(List),
+    /// 인용. 줄마다 글자 토막 묶음 하나다.
+    Quote(Vec<Vec<Inline>>),
 }
 
 /// 글머리 목록이나 번호 목록 하나. 이어진 항목을 모두 담는다.

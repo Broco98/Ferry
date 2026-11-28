@@ -3,19 +3,28 @@
 
 mod support;
 
+use ferry::core::Preview;
 use support::{Harness, fixture, notion};
+
+/// 블록 ID마다 그 자식 응답(`tests/fixtures/notion/{이름}.json`)을 걸고 글을 미리 본다.
+async fn preview_with(children: &[(&str, &str)]) -> (Harness, Preview) {
+    let h = Harness::with_notion_connected().await;
+    for (block_id, name) in children {
+        notion::children(&h.notion, block_id, fixture(&format!("notion/{name}.json"))).await;
+    }
+    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+    (h, preview)
+}
+
+/// fixture의 가짜 블록 ID(`b0000000-0000-4000-8000-0000000000NN`).
+fn block(n: u32) -> &'static str {
+    // 테스트 안에서만 쓰므로 조금 새는 메모리는 상관없다.
+    format!("b0000000-0000-4000-8000-{n:012x}").leak()
+}
 
 #[tokio::test]
 async fn preview_turns_bulleted_and_numbered_items_into_tistory_lists() {
-    let h = Harness::with_notion_connected().await;
-    notion::children(
-        &h.notion,
-        notion::POST_ID,
-        fixture("notion/children_lists.json"),
-    )
-    .await;
-
-    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_lists")]).await;
 
     // 형제로 이어진 항목이 목록 하나가 된다. 번호 목록이 3에서 시작하면 그대로 둔다.
     assert_eq!(
@@ -33,26 +42,13 @@ async fn preview_turns_bulleted_and_numbered_items_into_tistory_lists() {
 
 #[tokio::test]
 async fn preview_nests_a_list_inside_the_item_it_belongs_to() {
-    let h = Harness::with_notion_connected().await;
-    for (block_id, file) in [
+    let (_, preview) = preview_with(&[
         (notion::POST_ID, "children_nested_list"),
-        (
-            "b0000000-0000-4000-8000-000000000003",
-            "children_nested_list_outer",
-        ),
-        (
-            "b0000000-0000-4000-8000-000000000010",
-            "children_nested_list_inner",
-        ),
-        (
-            "b0000000-0000-4000-8000-000000000004",
-            "children_nested_list_second",
-        ),
-    ] {
-        notion::children(&h.notion, block_id, fixture(&format!("notion/{file}.json"))).await;
-    }
-
-    let preview = h.ferry().preview(notion::POST_LINK).await.unwrap();
+        (block(0x03), "children_nested_list_outer"),
+        (block(0x10), "children_nested_list_inner"),
+        (block(0x04), "children_nested_list_second"),
+    ])
+    .await;
 
     // 하위 목록은 바깥 항목의 li 안에 둔다. 글머리 모양은 깊이에 따라 disc → circle → square다.
     assert_eq!(
@@ -65,6 +61,18 @@ async fn preview_nests_a_list_inside_the_item_it_belongs_to() {
             r#"<li>바깥 둘째<ul data-ke-list-type="circle"><li>둘째의 안쪽</li></ul></li>"#,
             r#"</ul>"#,
         )
+    );
+    assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}
+
+#[tokio::test]
+async fn preview_turns_a_quote_into_a_tistory_quote() {
+    let (_, preview) = preview_with(&[(notion::POST_ID, "children_quote")]).await;
+
+    // Notion 인용은 왼쪽 세로줄 모양이라 티스토리의 슬라이스형(style2)으로 옮긴다.
+    assert_eq!(
+        preview.tistory_html,
+        r#"<blockquote data-ke-style="style2">인용 첫 줄<br>둘째 줄<strong>굵게</strong></blockquote>"#
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
 }

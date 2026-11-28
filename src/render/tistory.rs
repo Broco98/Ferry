@@ -18,10 +18,21 @@ impl Renderer for TistoryRenderer {
                     list_html(&mut html, list, 1);
                     html
                 }
+                // Notion 인용은 왼쪽 세로줄 모양이라 슬라이스형(style2)이 가장 가깝다.
+                Block::Quote(lines) => quote("style2", lines),
             });
         }
         out.join("\n")
     }
+}
+
+/// 인용 상자. 줄은 `<br>`로 잇는다.
+fn quote(style: &str, lines: &[Vec<Inline>]) -> String {
+    let lines: Vec<String> = lines.iter().map(|l| inlines_html(l)).collect();
+    format!(
+        r#"<blockquote data-ke-style="{style}">{}</blockquote>"#,
+        lines.join("<br>")
+    )
 }
 
 /// 중첩 목록은 표준 HTML처럼 하위 목록을 바깥 항목의 `li` 안에 둔다.
