@@ -8,7 +8,14 @@ use serde::Serialize;
 pub enum Problem {
     /// 규격이 지원하지 않는 블록
     UnsupportedBlock {
-        /// Notion 블록 종류(예: `to_do`)
+        /// Notion 블록 종류(예: `to_do`). 토글 제목은 `toggle_heading_1`~`4`,
+        /// Notion API가 다루지 못하는 블록은 Notion이 알려 준 종류(예: `button`)다.
         block_type: String,
+        /// Notion에서 블록을 찾을 단서: 블록의 앞부분 글자, 제목, 수식, 파일 이름, 주소 가운데 있는 것
+        #[serde(skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+        /// 블록에 `text`가 없을 때 찾을 단서: 바로 앞 블록의 단서
+        #[serde(skip_serializing_if = "Option::is_none")]
+        after: Option<String>,
     },
 }

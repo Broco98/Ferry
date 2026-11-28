@@ -13,11 +13,16 @@ pub struct Converted {
     pub unsupported: Vec<Unsupported>,
 }
 
-/// IR로 바꿀 수 없는 블록 하나.
+/// IR로 바꿀 수 없는 블록 하나와, broco가 Notion에서 그 블록을 찾을 단서.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Unsupported {
-    /// Notion 블록 `type`
+    /// 블록 종류. 대개 Notion 블록 `type`이다. 토글 제목은 `toggle_heading_1`~`4`,
+    /// API가 다루지 못하는 블록(`unsupported`)은 Notion이 알려 준 종류(예: `button`)다.
     pub kind: String,
+    /// 블록의 앞부분 글자, 제목, 수식, 파일 이름, 주소 가운데 블록에 있는 것
+    pub text: Option<String>,
+    /// 블록에 `text`가 없을 때, 바로 앞 블록의 단서
+    pub after: Option<String>,
 }
 
 /// 글의 블록 트리([`super::Notion::block_tree`]로 읽은 것)를 IR로 바꾼다.
@@ -41,23 +46,44 @@ struct Converter {
     unsupported: Vec<Unsupported>,
 }
 
+/// 형제 블록을 차례로 지나가며, 지원하지 않는 블록의 단서로 쓸 바로 앞 블록의 단서를 기억한다.
+#[derive(Default)]
+struct Siblings {
+    after: Option<String>,
+}
+
+impl Siblings {
+    fn passed(&mut self, block: &NotionBlock) {
+        if let Some(clue) = clue(block) {
+            self.after = Some(clue);
+        }
+    }
+}
+
 impl Converter {
     /// 글 바로 아래의 블록들.
     fn body(&mut self, blocks: &[NotionBlock]) -> Vec<Block> {
         let mut out = Vec::new();
         let mut lists = Lists::default();
+        let mut siblings = Siblings::default();
         for block in blocks {
             if let Some(kind) = list_kind(block) {
                 let item = self.list_item(block);
                 out.extend(lists.push(kind, item).map(Block::List));
+                siblings.passed(block);
                 continue;
             }
             out.extend(lists.finish().map(Block::List));
             match block.kind.as_str() {
                 "paragraph" => out.push(Block::Paragraph(rich_text(block))),
-                "heading_1" => out.push(Block::Heading(HeadingLevel::One, rich_text(block))),
-                "heading_2" => out.push(Block::Heading(HeadingLevel::Two, rich_text(block))),
-                "heading_3" => out.push(Block::Heading(HeadingLevel::Three, rich_text(block))),
+                "heading_1" | "heading_2" | "heading_3" if !is_toggleable(block) => {
+                    let level = match block.kind.as_str() {
+                        "heading_1" => HeadingLevel::One,
+                        "heading_2" => HeadingLevel::Two,
+                        _ => HeadingLevel::Three,
+                    };
+                    out.push(Block::Heading(level, rich_text(block)));
+                }
                 "quote" => out.push(Block::Quote(self.quote_lines(block))),
                 // 아이콘과 배경색은 버린다.
                 "callout" => out.push(Block::BoxQuote(self.quote_lines(block))),
@@ -67,10 +93,11 @@ impl Converter {
                 "bookmark" => out.push(Block::Paragraph(bookmark(block))),
                 "image" => match image(block) {
                     Some(image) => out.push(Block::Image(image)),
-                    None => self.unsupported(block),
+                    None => self.unsupported(block, &siblings),
                 },
-                _ => self.unsupported(block),
+                _ => self.unsupported(block, &siblings),
             }
+            siblings.passed(block);
         }
         out.extend(lists.finish().map(Block::List));
         out
@@ -87,6 +114,7 @@ impl Converter {
     fn list_children(&mut self, blocks: &[NotionBlock]) -> Vec<List> {
         let mut out = Vec::new();
         let mut lists = Lists::default();
+        let mut siblings = Siblings::default();
         for block in blocks {
             match list_kind(block) {
                 Some(kind) => {
@@ -95,9 +123,10 @@ impl Converter {
                 }
                 None => {
                     out.extend(lists.finish());
-                    self.unsupported(block);
+                    self.unsupported(block, &siblings);
                 }
             }
+            siblings.passed(block);
         }
         out.extend(lists.finish());
         out
@@ -106,19 +135,103 @@ impl Converter {
     /// 인용·콜아웃의 줄. 안에 든 문단은 같은 상자 안의 줄로 잇는다. 문단이 아닌 블록은 둘 수 없다.
     fn quote_lines(&mut self, block: &NotionBlock) -> Vec<Vec<Inline>> {
         let mut lines = vec![rich_text(block)];
+        let mut siblings = Siblings::default();
         for child in &block.children {
             match child.kind.as_str() {
                 "paragraph" => lines.push(rich_text(child)),
-                _ => self.unsupported(child),
+                _ => self.unsupported(child, &siblings),
             }
+            siblings.passed(child);
         }
         lines
     }
 
-    fn unsupported(&mut self, block: &NotionBlock) {
+    fn unsupported(&mut self, block: &NotionBlock, siblings: &Siblings) {
+        let text = clue(block);
+        let after = match text {
+            Some(_) => None,
+            None => siblings.after.clone(),
+        };
         self.unsupported.push(Unsupported {
-            kind: block.kind.clone(),
+            kind: unsupported_kind(block),
+            text,
+            after,
         });
+    }
+}
+
+/// 토글 제목은 제목 1~3이라도 지원하지 않는다(자식이 없어도 그렇다).
+fn is_toggleable(block: &NotionBlock) -> bool {
+    block
+        .body
+        .get("is_toggleable")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+fn unsupported_kind(block: &NotionBlock) -> String {
+    match block.kind.as_str() {
+        "unsupported" => block
+            .body
+            .get("block_type")
+            .and_then(Value::as_str)
+            .unwrap_or("unsupported")
+            .to_owned(),
+        kind if kind.starts_with("heading_") && is_toggleable(block) => format!("toggle_{kind}"),
+        kind => kind.to_owned(),
+    }
+}
+
+/// 단서 글자의 최대 길이(글자 수)
+const CLUE_CHARS: usize = 30;
+
+/// broco가 Notion에서 블록을 찾을 단서. 블록의 앞부분 글자, 제목, 수식, 파일 이름, 캡션,
+/// 주소 차례로 블록에 있는 것을 쓴다. 글자는 앞 30자만 한 줄로 보이고, 주소는 query를 뗀다.
+fn clue(block: &NotionBlock) -> Option<String> {
+    let body = &block.body;
+    let words = [
+        plain_text(body.get("rich_text")),
+        body.get("title").and_then(Value::as_str).map(str::to_owned),
+        body.get("expression")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        body.get("name").and_then(Value::as_str).map(str::to_owned),
+        plain_text(body.get("caption")),
+    ];
+    if let Some(words) = words
+        .into_iter()
+        .flatten()
+        .map(|w| w.split_whitespace().collect::<Vec<_>>().join(" "))
+        .find(|w| !w.is_empty())
+    {
+        return Some(shorten(&words));
+    }
+    let url = body
+        .get("url")
+        .and_then(Value::as_str)
+        .or_else(|| file_url(body))?;
+    let url = url.split(['?', '#']).next().unwrap_or(url);
+    (!url.is_empty()).then(|| url.to_owned())
+}
+
+/// 리치 텍스트 배열의 보이는 글자
+fn plain_text(rich_text: Option<&Value>) -> Option<String> {
+    let items = rich_text?.as_array()?;
+    Some(
+        items
+            .iter()
+            .filter_map(|rt| rt.get("plain_text").and_then(Value::as_str))
+            .collect(),
+    )
+}
+
+fn shorten(words: &str) -> String {
+    let mut chars = words.chars();
+    let head: String = chars.by_ref().take(CLUE_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
     }
 }
 

@@ -4,6 +4,7 @@
 mod support;
 
 use ferry::core::Preview;
+use serde_json::json;
 use support::{Harness, fixture, notion};
 
 /// 블록 ID마다 그 자식 응답(`tests/fixtures/notion/{이름}.json`)을 걸고 글을 미리 본다.
@@ -228,4 +229,45 @@ async fn preview_turns_a_bookmark_into_a_one_line_link_paragraph() {
         .join("\n")
     );
     assert!(preview.problems.is_empty(), "{:?}", preview.problems);
+}
+
+#[tokio::test]
+async fn preview_lists_every_unsupported_block_with_where_to_find_it() {
+    let (h, preview) = preview_with(&[(notion::POST_ID, "children_unsupported")]).await;
+
+    // 단서는 블록의 앞부분 글자(30자), 주소, 제목, 수식, 파일 이름 가운데 블록에 있는 것이다.
+    // 블록에 그런 것이 없으면 바로 앞 블록의 단서를 `after`로 준다.
+    let after_pdf = "https://files.example.com/paper.pdf";
+    let after_link = "https://code.example.com/example/repo/pull/1";
+    assert_eq!(
+        serde_json::to_value(&preview.problems).unwrap(),
+        json!([
+            { "kind": "unsupported_block", "block_type": "toggle", "text": "접힌 설명 이 토글 안에는 소유권을 넘기는 세 가지 방…" },
+            { "kind": "unsupported_block", "block_type": "equation", "text": "a^2 + b^2 = c^2" },
+            { "kind": "unsupported_block", "block_type": "embed", "text": "https://player.example.com/v/1" },
+            { "kind": "unsupported_block", "block_type": "to_do", "text": "할 일 하나" },
+            { "kind": "unsupported_block", "block_type": "column_list", "after": "할 일 하나" },
+            { "kind": "unsupported_block", "block_type": "child_page", "text": "하위 페이지" },
+            { "kind": "unsupported_block", "block_type": "child_database", "text": "하위 DB" },
+            { "kind": "unsupported_block", "block_type": "video", "text": "https://video.example.com/watch/1" },
+            { "kind": "unsupported_block", "block_type": "file", "text": "notes.zip" },
+            { "kind": "unsupported_block", "block_type": "pdf", "text": after_pdf },
+            { "kind": "unsupported_block", "block_type": "synced_block", "after": after_pdf },
+            { "kind": "unsupported_block", "block_type": "link_preview", "text": after_link },
+            { "kind": "unsupported_block", "block_type": "table_of_contents", "after": after_link },
+            { "kind": "unsupported_block", "block_type": "breadcrumb", "after": after_link },
+            // API가 다루지 못하는 블록은 Notion이 알려 준 종류로 보인다.
+            { "kind": "unsupported_block", "block_type": "button", "after": after_link },
+            { "kind": "unsupported_block", "block_type": "toggle_heading_3", "text": "접히는 제목" },
+            { "kind": "unsupported_block", "block_type": "heading_4", "text": "작은 제목" },
+            { "kind": "unsupported_block", "block_type": "tab", "after": "작은 제목" },
+            { "kind": "unsupported_block", "block_type": "link_to_page", "after": "작은 제목" },
+        ])
+    );
+    assert_eq!(
+        preview.tistory_html,
+        r#"<p data-ke-size="size16">들어가며</p>"#
+    );
+    // 지원하지 않는 블록 안으로는 내려가지 않는다(토글, 열, 하위 페이지, 동기화 블록, 토글 제목, 탭).
+    assert_eq!(h.notion_requests().await.len(), 1);
 }
