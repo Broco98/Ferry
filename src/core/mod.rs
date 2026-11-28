@@ -6,6 +6,9 @@
 mod error;
 mod problem;
 
+// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다)
+mod body_check;
+
 // 도구
 mod preview;
 

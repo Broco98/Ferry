@@ -22,7 +22,7 @@ impl Ferry {
         let page_id = link::page_id(post_link)?;
         let blocks = self
             .notion()?
-            .block_children(&page_id)
+            .block_tree(&page_id)
             .await
             .map_err(|e| match e {
                 NotionError::NotFound => Error::PostNotFound,
@@ -31,11 +31,7 @@ impl Ferry {
         let converted = notion::to_ir(&blocks);
         Ok(Preview {
             tistory_html: TistoryRenderer.render(&converted.blocks),
-            problems: converted
-                .unsupported
-                .into_iter()
-                .map(|u| Problem::UnsupportedBlock { block_type: u.kind })
-                .collect(),
+            problems: super::body_check::body_problems(&converted),
         })
     }
 }
