@@ -50,7 +50,8 @@ fn code(c: &Code) -> String {
     html
 }
 
-/// Notion 언어 이름 → 티스토리(highlight.js) 언어 이름. 모르는 이름은 언어 없음(`plaintext`)으로 낮춘다.
+/// 글쓰기 쪽(지금은 Notion) 언어 이름 → 티스토리(highlight.js) 언어 이름.
+/// 모르는 이름은 언어 없음(`plaintext`)으로 낮춘다.
 fn code_language(notion: Option<&str>) -> &str {
     let Some(name) = notion else {
         return "plaintext";
