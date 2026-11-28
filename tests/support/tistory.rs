@@ -138,7 +138,10 @@ impl FakeTistory {
 
     /// 새로 만든 글의 주소. 가짜 서버가 블로그 주소를 맡으므로 그 아래 주소다.
     pub fn created_post_url(&self) -> String {
-        format!("{}/{BLOG}.tistory.com/{CREATED_POST_NUMBER}", self.server.uri())
+        format!(
+            "{}/{BLOG}.tistory.com/{CREATED_POST_NUMBER}",
+            self.server.uri()
+        )
     }
 
     /// 글을 만들었을 때의 응답: `{ "entryUrl": ... }`

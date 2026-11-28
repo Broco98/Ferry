@@ -97,6 +97,9 @@ async fn carry_posts_the_intro_with_the_tistory_link_to_threads_and_records_the_
             not_recorded: None,
         })
     );
+    // 티스토리는 건너뛰므로 티스토리 연결이 없어도 되고, 티스토리에 아무것도 묻지 않는다.
+    assert!(h.tistory.requests().await.is_empty());
+    assert_eq!(h.tistory.window.opened(), 0);
 
     let containers = threads_requests_to(&h, "POST", &container_path()).await;
     assert_eq!(containers.len(), 1, "{containers:?}");

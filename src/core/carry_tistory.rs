@@ -21,7 +21,7 @@ pub(super) enum TistoryPlan {
     /// 이미 나른 글: Notion에 적힌 티스토리 주소
     AlreadyCarried(String),
     /// 검사를 통과해 나를 글
-    Carry(ReadyForTistory),
+    Carry(Box<ReadyForTistory>),
 }
 
 /// 검사를 통과해 티스토리에 나를 글.
@@ -104,7 +104,7 @@ impl Ferry {
         if !stopped.problems.is_empty() {
             return Ok(Err(stopped));
         }
-        Ok(Ok(TistoryPlan::Carry(ReadyForTistory {
+        Ok(Ok(TistoryPlan::Carry(Box::new(ReadyForTistory {
             tistory,
             blog,
             post: NewPost {
@@ -115,7 +115,7 @@ impl Ferry {
                 // 나르기는 언제나 공개로 올린다.
                 visibility: Visibility::Public,
             },
-        })))
+        }))))
     }
 
     /// 검사를 통과한 글을 티스토리에 나르고, 나른 글 주소를 곧바로 Notion의 티스토리 칸에 적는다.
@@ -123,13 +123,13 @@ impl Ferry {
         &self,
         notion: &Notion,
         post: &mut Post,
-        ready: ReadyForTistory,
+        ready: Box<ReadyForTistory>,
     ) -> Outcome {
         let ReadyForTistory {
             tistory,
             blog,
             post: new_post,
-        } = ready;
+        } = *ready;
         match tistory.find_post_titled(&blog, &new_post.title).await {
             Ok(None) => {}
             Ok(Some(existing)) => {

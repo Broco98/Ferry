@@ -85,15 +85,13 @@ impl Tistory {
         let wanted = title.trim();
         let mut seen = HashSet::new();
         for page in 1..=MAX_PAGES {
-            let request = self
-                .blog(Method::GET, blog, "manage/posts.json")?
-                .query(&[
-                    ("category", "-3"),
-                    ("page", &page.to_string()),
-                    ("searchKeyword", wanted),
-                    ("searchType", "title"),
-                    ("visibility", "all"),
-                ]);
+            let request = self.blog(Method::GET, blog, "manage/posts.json")?.query(&[
+                ("category", "-3"),
+                ("page", &page.to_string()),
+                ("searchKeyword", wanted),
+                ("searchType", "title"),
+                ("visibility", "all"),
+            ]);
             let list: PostList = self.send(request).await?;
             if let Some(post) = list.items.iter().find(|p| p.title.trim() == wanted) {
                 return Ok(Some(ExistingPost {

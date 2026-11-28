@@ -137,7 +137,12 @@ impl Ferry {
                 .and_then(|p| p.select_name())
                 .map(str::to_owned),
             tags: value(SpecProperty::Tags)
-                .map(|p| p.multi_select_names().into_iter().map(str::to_owned).collect())
+                .map(|p| {
+                    p.multi_select_names()
+                        .into_iter()
+                        .map(str::to_owned)
+                        .collect()
+                })
                 .unwrap_or_default(),
             intro_problem: intro.as_deref().and_then(intro_problem),
             intro,
