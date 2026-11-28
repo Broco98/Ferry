@@ -262,6 +262,8 @@ async fn preview_lists_every_unsupported_block_with_where_to_find_it() {
             { "kind": "unsupported_block", "block_type": "heading_4", "text": "작은 제목" },
             { "kind": "unsupported_block", "block_type": "tab", "after": "작은 제목" },
             { "kind": "unsupported_block", "block_type": "link_to_page", "after": "작은 제목" },
+            // 주소를 넣지 않은 빈 북마크는 옮길 것이 없다.
+            { "kind": "unsupported_block", "block_type": "bookmark", "after": "작은 제목" },
         ])
     );
     assert_eq!(
