@@ -51,7 +51,7 @@ pub enum Error {
     )]
     NotPrepared,
     #[error(
-        "글 DB를 만드는 요청에 Notion이 제대로 답하지 않았다({0}). 글 DB가 생겼을 수 있어서 다시 보내지 않았다. Notion에서 Ferry 페이지를 확인한 뒤 `prepare`를 다시 불러라. 생긴 글 DB가 있으면 그것을 찾아 이어서 맞춘다."
+        "글 DB를 만드는 요청에 Notion이 제대로 답하지 않았다({0}). 글 DB가 생겼을 수 있다. 글 DB가 둘 생기지 않도록 다시 보내지 않았다. Notion에서 Ferry 페이지를 확인한 뒤 `prepare`를 다시 불러라. 생긴 글 DB가 있으면 그것을 찾아 이어서 맞춘다."
     )]
     PostsDbMayHaveBeenCreated(NotionError),
     #[error("Notion 연동 토큰이 비어 있다.")]

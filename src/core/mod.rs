@@ -11,6 +11,7 @@ mod posts_db;
 mod spec;
 
 // 도구
+mod prepare;
 mod preview;
 
 // 연결
@@ -22,6 +23,7 @@ use url::Url;
 
 pub use connect_notion::{FerryPageLookup, FerryPageSetup, NotionConnection, PostsDbSetup};
 pub use error::Error;
+pub use prepare::Prepared;
 pub use preview::Preview;
 pub use problem::Problem;
 pub use spec::SpecMismatch;
