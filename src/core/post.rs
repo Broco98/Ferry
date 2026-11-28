@@ -32,6 +32,12 @@ pub struct ThreadsPreview {
 /// 글 DB의 글 하나에서 읽은 것과 걸린 것.
 pub(super) struct Post {
     pub page_id: String,
+    /// 제목. 티스토리 글 제목이 된다
+    pub title: String,
+    /// 카테고리 이름. 비어 있으면 없다('분류 없음')
+    pub category: Option<String>,
+    /// 태그 이름들
+    pub tags: Vec<String>,
     /// 소개 문구. 글이 글 DB 밖에 있거나 소개 문구 속성이 규격과 다르면 없다
     pub intro: Option<String>,
     /// 나르기 기록: 티스토리 나른 글 주소. 아직 나르지 않았으면 없다
@@ -49,6 +55,11 @@ pub(super) struct Post {
 }
 
 impl Post {
+    /// 글 DB 안의 글인가. 글 DB 밖의 페이지는 본문도 보지 않는다
+    pub fn in_posts_db(&self) -> bool {
+        !self.problems.contains(&Problem::NotInPostsDb)
+    }
+
     pub fn threads_preview(&self) -> Option<ThreadsPreview> {
         Some(ThreadsPreview {
             text: self.intro.clone()?,
@@ -89,6 +100,9 @@ impl Ferry {
         {
             return Ok(Post {
                 page_id: page_id.to_owned(),
+                title: page.title(),
+                category: None,
+                tags: Vec::new(),
                 intro: None,
                 tistory_url: None,
                 threads_url: None,
@@ -116,6 +130,20 @@ impl Ferry {
         let intro = value(SpecProperty::Intro).and_then(|p| p.plain_text());
         Ok(Post {
             page_id: page_id.to_owned(),
+            title: value(SpecProperty::Title)
+                .and_then(|p| p.plain_text())
+                .unwrap_or_default(),
+            category: value(SpecProperty::Category)
+                .and_then(|p| p.select_name())
+                .map(str::to_owned),
+            tags: value(SpecProperty::Tags)
+                .map(|p| {
+                    p.multi_select_names()
+                        .into_iter()
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default(),
             intro_problem: intro.as_deref().and_then(intro_problem),
             intro,
             tistory_url: url(SpecProperty::Tistory),

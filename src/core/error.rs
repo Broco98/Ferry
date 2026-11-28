@@ -74,6 +74,8 @@ pub enum Error {
     InvalidNotionToken,
     #[error("{0} {ask}", ask = Step::ConnectTistory.ask())]
     TistoryLogin(#[from] LoginError),
+    #[error("티스토리가 연결되어 있지 않다. {}", Step::ConnectTistory.ask())]
+    TistoryNotConnected,
     #[error(
         "티스토리가 방금 로그인한 세션을 받지 않았다. 로그인이 끝까지 되지 않았을 수 있다. {}",
         Step::ConnectTistory.ask()

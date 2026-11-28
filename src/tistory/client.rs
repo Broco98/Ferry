@@ -43,14 +43,14 @@ pub(super) fn is_blog_name(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
-/// 티스토리에 쓰는 HTTP 클라이언트.
+/// 티스토리에 쓰는 HTTP 클라이언트. 요청 하나를 `timeout`까지 기다린다.
 ///
 /// 리다이렉트를 따라가지 않는다. 세션이 끊기면 티스토리가 로그인 화면으로 302를 보내는데,
 /// 그것을 세션 끊김으로 읽어야 하기 때문이다. 자동으로 다시 보내지도 않는다.
-pub fn http_client() -> reqwest::Client {
+pub fn http_client(timeout: Duration) -> reqwest::Client {
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(30))
+        .timeout(timeout)
         .connect_timeout(Duration::from_secs(5))
         .user_agent(concat!("ferry/", env!("CARGO_PKG_VERSION")))
         .build()
@@ -77,6 +77,9 @@ pub enum TistoryError {
     Decode(String),
     #[error("블로그 이름 `{0}`은(는) 티스토리 주소로 쓸 수 없다")]
     BadBlogName(String),
+    /// 글을 만들었다는 응답에 그 블로그의 글 주소가 없다
+    #[error("티스토리가 돌려준 글 주소가 이 블로그의 주소가 아니다({0})")]
+    BadEntryUrl(String),
 }
 
 impl From<reqwest::Error> for TistoryError {
@@ -109,6 +112,11 @@ impl Tistory {
     pub(super) fn www(&self, method: Method, path: &str) -> RequestBuilder {
         let base = &self.hosts.www;
         self.with_session(method, base.join(path).expect("티스토리 경로"), base)
+    }
+
+    /// 블로그 기본 주소(`https://{blog}.tistory.com/`).
+    pub(super) fn blog_base(&self, blog: &str) -> Result<Url, TistoryError> {
+        self.hosts.blog(blog)
     }
 
     /// 블로그 하나(`{blog}.tistory.com`)에 보내는 요청. `path`는 앞에 `/`가 없다.

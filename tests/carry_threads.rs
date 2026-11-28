@@ -1,6 +1,6 @@
 //! `carry(글 링크)`의 Threads 나르기: 티스토리 칸이 이미 채워진 글의 소개 문구를 본문으로,
 //! 그 티스토리 주소를 링크로 Threads에 올리고, Threads 주소와 나른 날짜를 Notion에 적는다.
-//! 티스토리 나르기는 아직 없다(#8).
+//! 티스토리 칸이 빈 글은 `carry_tistory.rs`에서 본다.
 
 mod support;
 
@@ -97,6 +97,9 @@ async fn carry_posts_the_intro_with_the_tistory_link_to_threads_and_records_the_
             not_recorded: None,
         })
     );
+    // 티스토리는 건너뛰므로 티스토리 연결이 없어도 되고, 티스토리에 아무것도 묻지 않는다.
+    assert!(h.tistory.requests().await.is_empty());
+    assert_eq!(h.tistory.window.opened(), 0);
 
     let containers = threads_requests_to(&h, "POST", &container_path()).await;
     assert_eq!(containers.len(), 1, "{containers:?}");
@@ -441,28 +444,6 @@ async fn carry_returns_the_threads_address_when_it_cannot_be_recorded_in_notion(
         other => panic!("기록하지 못한 나르기가 아니다: {other:?}"),
     }
     assert_eq!(h.notion_writes().await.len(), 1);
-}
-
-#[tokio::test]
-async fn carry_of_a_post_not_yet_on_tistory_says_tistory_is_not_ready_and_does_not_post_to_threads()
-{
-    let h = ready_with(fixture("notion/page_post.json")).await;
-    threads::accepts_posts(&h.threads.server).await;
-
-    let carried = h.ferry().carry(notion::POST_LINK).await.unwrap();
-
-    assert!(carried.problems.is_empty(), "{:?}", carried.problems);
-    let reason = failure_reason(carried.tistory);
-    assert!(
-        reason.contains("티스토리 나르기는 아직 안 된다"),
-        "{reason}"
-    );
-    assert!(matches!(
-        carried.threads,
-        Some(Outcome::NotAttempted { .. })
-    ));
-    assert!(threads_posts(&h).await.is_empty());
-    assert!(h.notion_writes().await.is_empty());
 }
 
 #[tokio::test]

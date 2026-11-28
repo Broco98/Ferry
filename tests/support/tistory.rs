@@ -3,10 +3,14 @@
 //! - 티스토리: 가짜 HTTP 서버 하나가 `www.tistory.com`과 블로그 주소(`{blog}.tistory.com`)를 함께 맡는다.
 //!   호스트를 경로 앞에 붙여 나눈다. 예: `/example-blog.tistory.com/manage/category.json`
 //! - Chrome 창: 실제로 띄우지 않고 '띄웠다'는 기록만 남긴다. 로그인이 어떻게 끝날지는 테스트가 정한다.
+//! - 응답 본문은 `tests/fixtures/tistory/`의 예시를 쓴다.
 
-use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicUsize, Ordering},
+use std::{
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
 };
 
 use async_trait::async_trait;
@@ -21,10 +25,10 @@ use tokio::sync::oneshot;
 use url::Url;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
-    matchers::{method, path},
+    matchers::{method, path, query_param},
 };
 
-use super::Harness;
+use super::{Harness, fixture};
 
 /// 가짜 티스토리 세션 쿠키 값. 실제 쿠키가 아니다.
 pub const SESSION: &str = "test-tistory-session";
@@ -32,10 +36,15 @@ pub const SESSION: &str = "test-tistory-session";
 /// 가짜 블로그 이름.
 pub const BLOG: &str = "example-blog";
 
+/// 가짜 티스토리가 새로 만든 글의 번호.
+pub const CREATED_POST_NUMBER: u32 = 21;
+
 /// 가짜 티스토리 서버와 가짜 로그인 창.
 pub struct FakeTistory {
     pub server: MockServer,
     pub window: Arc<FakeLoginWindow>,
+    /// 본체가 티스토리 요청 하나를 기다리는 가장 긴 시간
+    pub timeout: Duration,
 }
 
 impl FakeTistory {
@@ -43,6 +52,7 @@ impl FakeTistory {
         Self {
             server: MockServer::start().await,
             window: Arc::new(FakeLoginWindow::default()),
+            timeout: Duration::from_secs(5),
         }
     }
 
@@ -55,6 +65,7 @@ impl FakeTistory {
                 blog: format!("{base}/{{blog}}.tistory.com/"),
             },
             login_window: self.window.clone(),
+            timeout: self.timeout,
         }
     }
 
@@ -81,15 +92,92 @@ impl FakeTistory {
             .await;
     }
 
-    /// 세션이 살아 있을 때의 카테고리 목록 응답.
+    /// 세션이 살아 있을 때의 카테고리 목록 응답(`tistory/category.json`). 카테고리는 `공부`(하위 `Rust`)와 `일상`이다.
     ///
-    /// 조사 문서에 적힌 최상위 키(`rootLabel`, `viewChannels`)만 넣었다. 카테고리 트리의 키 이름은
-    /// 조사 문서에 없어서 넣지 않았다. 세션 확인은 JSON으로 답하는지만 본다.
+    /// 트리의 키(`categories`, 노드마다 `id`·`name`·`label`·`children` 등)는 kim-se-hee/tistory-mcp의
+    /// 실측 문서 `docs/api.md` §3.3·§3.6.1과 같다.
     pub fn category_list() -> ResponseTemplate {
-        ResponseTemplate::new(200).set_body_json(json!({
-            "rootLabel": "분류 전체보기",
-            "viewChannels": []
-        }))
+        ResponseTemplate::new(200).set_body_json(fixture("tistory/category.json"))
+    }
+
+    /// `GET https://{blog}.tistory.com/manage/posts.json`: 글 목록. 어떤 검색어에든 이 응답을 돌려준다.
+    /// 나중에 건 [`FakeTistory::posts_titled`]가 먼저 답한다.
+    pub async fn posts_json(&self, response: ResponseTemplate) {
+        Mock::given(method("GET"))
+            .and(path(format!("/{BLOG}.tistory.com/manage/posts.json")))
+            .respond_with(response)
+            .with_priority(10)
+            .mount(&self.server)
+            .await;
+    }
+
+    /// 제목 `title`로 검색한 글 목록의 `page`쪽이 이 응답이다.
+    pub async fn posts_titled(&self, title: &str, page: u32, body: Value) {
+        Mock::given(method("GET"))
+            .and(path(format!("/{BLOG}.tistory.com/manage/posts.json")))
+            .and(query_param("searchKeyword", title))
+            .and(query_param("page", page.to_string()))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&self.server)
+            .await;
+    }
+
+    /// 아무 글도 없는 글 목록.
+    pub fn no_posts() -> ResponseTemplate {
+        ResponseTemplate::new(200).set_body_json(json!({ "items": [] }))
+    }
+
+    /// `POST https://{blog}.tistory.com/manage/post.json`: 글 만들기가 이 응답을 돌려준다.
+    pub async fn post_json(&self, response: ResponseTemplate) {
+        Mock::given(method("POST"))
+            .and(path(format!("/{BLOG}.tistory.com/manage/post.json")))
+            .respond_with(response)
+            .mount(&self.server)
+            .await;
+    }
+
+    /// 새로 만든 글의 주소. 가짜 서버가 블로그 주소를 맡으므로 그 아래 주소다.
+    pub fn created_post_url(&self) -> String {
+        format!(
+            "{}/{BLOG}.tistory.com/{CREATED_POST_NUMBER}",
+            self.server.uri()
+        )
+    }
+
+    /// 글을 만들었을 때의 응답: `{ "entryUrl": ... }`
+    pub fn created(&self) -> ResponseTemplate {
+        ResponseTemplate::new(200).set_body_json(json!({ "entryUrl": self.created_post_url() }))
+    }
+
+    /// 가짜 티스토리가 받은 글 만들기 요청.
+    pub async fn post_creations(&self) -> Vec<wiremock::Request> {
+        self.requests()
+            .await
+            .into_iter()
+            .filter(|r| {
+                r.method.as_str() == "POST"
+                    && r.url.path() == format!("/{BLOG}.tistory.com/manage/post.json")
+            })
+            .collect()
+    }
+
+    /// 가짜 티스토리가 받은 글 목록(제목 검색) 요청.
+    pub async fn post_searches(&self) -> Vec<wiremock::Request> {
+        self.requests()
+            .await
+            .into_iter()
+            .filter(|r| {
+                r.method.as_str() == "GET"
+                    && r.url.path() == format!("/{BLOG}.tistory.com/manage/posts.json")
+            })
+            .collect()
+    }
+
+    /// 세션이 살아 있고, 같은 제목의 글이 없고, 글을 만들어 주는 티스토리.
+    pub async fn accepts_posts(&self) {
+        self.category_json(BLOG, Self::category_list()).await;
+        self.posts_json(Self::no_posts()).await;
+        self.post_json(self.created()).await;
     }
 
     /// 세션이 끊겼을 때: 로그인 화면으로 보내는 302.

@@ -81,6 +81,26 @@ impl PageProperty {
             .flatten()
     }
 
+    /// 선택 속성에서 고른 것의 이름. 비어 있거나 다른 종류면 `None`이다.
+    pub fn select_name(&self) -> Option<&str> {
+        (self.schema.kind == "select")
+            .then(|| self.value.get("name")?.as_str())
+            .flatten()
+    }
+
+    /// 다중 선택 속성에서 고른 것들의 이름(고른 순서). 비어 있거나 다른 종류면 빈 목록이다.
+    pub fn multi_select_names(&self) -> Vec<&str> {
+        if self.schema.kind != "multi_select" {
+            return Vec::new();
+        }
+        self.value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|option| option.get("name")?.as_str())
+            .collect()
+    }
+
     /// 날짜 속성의 시작 날짜(`2026-11-28` 또는 시각이 붙은 꼴). 비어 있거나 다른 종류면 `None`이다.
     pub fn date_start(&self) -> Option<&str> {
         (self.schema.kind == "date")

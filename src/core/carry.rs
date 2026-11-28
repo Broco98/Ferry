@@ -4,11 +4,12 @@
 //! 2. 아직 나르지 않은 도착지에 필요한 검사만 모두 하고 걸린 것을 모은다.
 //!    하나라도 걸리면 아무 도착지에도 올리지 않는다.
 //!    - Threads: 소개 문구, Threads 토큰(필요하면 이때 갱신한다)
-//! 3. 티스토리에 나른다. 이미 나른 글이면 건너뛴다. 티스토리 나르기는 아직 없다(#8).
+//!    - 티스토리: 본문(블록, 그림), 카테고리, 티스토리 세션. 세션이 끊겼으면 Ferry 전용 Chrome 창을 띄운다
+//! 3. 티스토리에 나른다(`carry_tistory`). 이미 나른 글이면 건너뛴다. 같은 제목의 글이 있으면 올리지 않는다.
 //! 4. Threads에 나른다(`carry_threads`). 이미 나른 글이면 건너뛰고, 붙일 티스토리 주소가 없으면 하지 않는다.
 //! 5. 나르면 곧바로 나른 글 주소를 Notion에 적는다([`Ferry::record_carried`]).
 //!
-//! 연결이나 준비가 안 됐으면(Notion·Threads 미연결, Threads 토큰 만료, 글 DB 없음 등) 결과가 아니라
+//! 연결이나 준비가 안 됐으면(Notion·Threads·티스토리 미연결, Threads 토큰 만료, 글 DB 없음 등) 결과가 아니라
 //! 그 상태의 [`Error`]로 돌려준다. 할 일 안내는 그 에러가 맡는다.
 
 use rmcp::schemars;
@@ -16,13 +17,11 @@ use serde::Serialize;
 
 use super::{
     Error, Ferry, Problem,
+    carry_tistory::TistoryPlan,
     post::Post,
     spec::{Found, SpecProperty, mismatch},
 };
 use crate::notion::{Notion, PropertyValue, link};
-
-/// 티스토리 칸이 빈 글에 돌려주는 이유. 티스토리 나르기가 생기면(#8) 없어진다.
-const TISTORY_NOT_YET: &str = "티스토리 나르기는 아직 안 된다. 티스토리에 손으로 올린 뒤 그 글 주소를 Notion 글의 티스토리 칸에 넣고 다시 부탁하라.";
 
 /// 티스토리에 나르지 못해 Threads를 하지 않을 때의 이유.
 const THREADS_NEEDS_TISTORY: &str = "티스토리에 나르지 못해 Threads에 붙일 티스토리 링크가 없다. 티스토리에 나른 뒤 다시 부탁하면 Threads에 나른다.";
@@ -36,6 +35,8 @@ pub struct Carried {
     pub tistory: Option<Outcome>,
     /// Threads 결과. 검사에서 걸렸으면 없다.
     pub threads: Option<Outcome>,
+    /// 티스토리 로그인이 끊겨 Ferry 전용 Chrome 창을 띄웠다. broco가 그 창에서 로그인한 뒤 다시 부탁하면 이어서 나른다.
+    pub login_window_opened: bool,
 }
 
 /// 도착지 하나의 결과.
@@ -75,11 +76,12 @@ impl Outcome {
 
 impl Carried {
     /// 검사에서 걸려 아무것도 올리지 않았다.
-    fn stopped(problems: Vec<Problem>) -> Self {
+    fn stopped(problems: Vec<Problem>, login_window_opened: bool) -> Self {
         Self {
             problems,
             tistory: None,
             threads: None,
+            login_window_opened,
         }
     }
 }
@@ -102,15 +104,21 @@ impl Ferry {
         } else {
             None
         };
+        // 티스토리도 같다. 글 DB에서 걸렸으면 본문만 보고, 세션과 카테고리는 나를 수 있는 글일 때만 티스토리에 묻는다.
+        let tistory = match self.check_tistory(&notion, &post).await? {
+            Ok(plan) => plan,
+            Err(stopped) => {
+                problems.extend(stopped.problems);
+                return Ok(Carried::stopped(problems, stopped.login_window_opened));
+            }
+        };
         if !problems.is_empty() {
-            return Ok(Carried::stopped(problems));
+            return Ok(Carried::stopped(problems, false));
         }
 
-        let tistory = match &post.tistory_url {
-            Some(url) => Outcome::Skipped { url: url.clone() },
-            None => Outcome::Failed {
-                reason: TISTORY_NOT_YET.into(),
-            },
+        let tistory = match tistory {
+            TistoryPlan::AlreadyCarried(url) => Outcome::Skipped { url },
+            TistoryPlan::Carry(ready) => self.carry_to_tistory(&notion, &mut post, ready).await,
         };
 
         let threads = if let Some(url) = &post.threads_url {
@@ -129,6 +137,7 @@ impl Ferry {
             problems: Vec::new(),
             tistory: Some(tistory),
             threads: Some(threads),
+            login_window_opened: false,
         })
     }
 
