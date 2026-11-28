@@ -25,7 +25,7 @@ impl Ferry {
         let post = self.read_post(&self.notion()?, &page_id).await?;
         let blocks = self
             .notion()?
-            .block_children(&page_id)
+            .block_tree(&page_id)
             .await
             .map_err(|e| match e {
                 NotionError::NotFound => Error::PostNotFound,
@@ -35,11 +35,7 @@ impl Ferry {
         Ok(Preview {
             threads: post.threads_preview(),
             tistory_html: TistoryRenderer.render(&converted.blocks),
-            problems: converted
-                .unsupported
-                .into_iter()
-                .map(|u| Problem::UnsupportedBlock { block_type: u.kind })
-                .collect(),
+            problems: super::body_check::body_problems(&converted),
         }
         .with_post_problems(post.problems))
     }

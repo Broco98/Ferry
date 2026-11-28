@@ -99,6 +99,15 @@ impl Harness {
             .collect()
     }
 
+    /// 가짜 Notion이 받은 블록 읽기 요청(`GET /v1/blocks/{id}/children`).
+    pub async fn notion_block_reads(&self) -> Vec<wiremock::Request> {
+        self.notion_requests()
+            .await
+            .into_iter()
+            .filter(|r| r.method.as_str() == "GET" && r.url.path().ends_with("/children"))
+            .collect()
+    }
+
     /// 가짜 Notion이 받은 쓰기 요청(GET이 아닌 것). 검색(`POST /v1/search`)은 읽기라서 뺀다.
     pub async fn notion_writes(&self) -> Vec<wiremock::Request> {
         self.notion_requests()

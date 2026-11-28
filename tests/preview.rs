@@ -265,7 +265,10 @@ async fn preview_lists_blocks_it_cannot_carry_instead_of_dropping_them_silently(
     assert_eq!(
         preview.problems,
         [Problem::UnsupportedBlock {
-            block_type: "to_do".into()
+            block_type: "to_do".into(),
+            text: Some("할 일 하나".into()),
+            after: None,
+            inside: None,
         }]
     );
     assert_eq!(

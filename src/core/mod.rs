@@ -6,9 +6,12 @@
 mod error;
 mod problem;
 
-// 규격과 글 DB, 글 검사: 도구와 연결이 같이 쓴다
+// 나르기 전 검사(`preview`와 `carry`가 같이 쓴다): 본문, 글과 글 DB, 소개 문구
+mod body_check;
 mod intro;
 mod post;
+
+// 규격과 글 DB 찾기(도구와 연결이 같이 쓴다)
 mod posts_db;
 mod spec;
 

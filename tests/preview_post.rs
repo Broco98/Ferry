@@ -221,9 +221,10 @@ async fn preview_lists_post_problems_together_with_blocks_it_cannot_carry() {
         preview.problems
     );
     assert!(
-        preview.problems.contains(&Problem::UnsupportedBlock {
-            block_type: "to_do".into()
-        }),
+        preview.problems.iter().any(|p| matches!(
+            p,
+            Problem::UnsupportedBlock { block_type, .. } if block_type == "to_do"
+        )),
         "{:?}",
         preview.problems
     );
