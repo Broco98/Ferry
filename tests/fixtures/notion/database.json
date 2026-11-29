@@ -1,0 +1,23 @@
+{
+  "object": "database",
+  "id": "db000000-0000-4000-8000-000000000001",
+  "title": [
+    { "type": "text", "text": { "content": "글", "link": null }, "annotations": { "bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default" }, "plain_text": "글", "href": null }
+  ],
+  "description": [],
+  "parent": { "type": "page_id", "page_id": "f0000000-0000-4000-8000-000000000001" },
+  "is_inline": true,
+  "database_type": null,
+  "in_trash": false,
+  "is_locked": false,
+  "show_data_source_title": false,
+  "created_time": "2026-11-28T05:00:00.000Z",
+  "last_edited_time": "2026-11-28T05:00:00.000Z",
+  "data_sources": [
+    { "id": "d5000000-0000-4000-8000-000000000001", "name": "글" }
+  ],
+  "icon": null,
+  "cover": null,
+  "url": "https://app.notion.com/p/db000000000040008000000000000001",
+  "public_url": null
+}

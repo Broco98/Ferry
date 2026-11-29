@@ -1,0 +1,84 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000033",
+      "parent": { "type": "page_id", "page_id": "a0000000-0000-4000-8000-000000000001" },
+      "created_time": "2026-11-20T01:00:00.000Z",
+      "last_edited_time": "2026-11-20T01:05:00.000Z",
+      "created_by": { "object": "user", "id": "0e000000-0000-4000-8000-000000000001" },
+      "last_edited_by": { "object": "user", "id": "0e000000-0000-4000-8000-000000000001" },
+      "has_children": false,
+      "in_trash": false,
+      "type": "callout",
+      "callout": {
+        "rich_text": [
+          {
+            "type": "text",
+            "text": { "content": "주의: 빌림은 한 번에 하나만 가변이다.", "link": null },
+            "annotations": { "bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default" },
+            "plain_text": "주의: 빌림은 한 번에 하나만 가변이다.",
+            "href": null
+          }
+        ],
+        "icon": { "type": "emoji", "emoji": "💡" },
+        "color": "gray_background"
+      }
+    },
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000038",
+      "parent": { "type": "page_id", "page_id": "a0000000-0000-4000-8000-000000000001" },
+      "created_time": "2026-11-20T01:00:00.000Z",
+      "last_edited_time": "2026-11-20T01:05:00.000Z",
+      "created_by": { "object": "user", "id": "0e000000-0000-4000-8000-000000000001" },
+      "last_edited_by": { "object": "user", "id": "0e000000-0000-4000-8000-000000000001" },
+      "has_children": true,
+      "in_trash": false,
+      "type": "callout",
+      "callout": {
+        "rich_text": [
+          {
+            "type": "text",
+            "text": { "content": "알아 둘 것", "link": null },
+            "annotations": { "bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default" },
+            "plain_text": "알아 둘 것",
+            "href": null
+          }
+        ],
+        "icon": { "type": "icon", "icon": { "name": "pizza", "color": "blue" } },
+        "color": "gray_background"
+      }
+    },
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000039",
+      "parent": { "type": "page_id", "page_id": "a0000000-0000-4000-8000-000000000001" },
+      "created_time": "2026-11-20T01:00:00.000Z",
+      "last_edited_time": "2026-11-20T01:05:00.000Z",
+      "created_by": { "object": "user", "id": "0e000000-0000-4000-8000-000000000001" },
+      "last_edited_by": { "object": "user", "id": "0e000000-0000-4000-8000-000000000001" },
+      "has_children": false,
+      "in_trash": false,
+      "type": "callout",
+      "callout": {
+        "rich_text": [
+          {
+            "type": "text",
+            "text": { "content": "아이콘 없음", "link": null },
+            "annotations": { "bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default" },
+            "plain_text": "아이콘 없음",
+            "href": null
+          }
+        ],
+        "icon": null,
+        "color": "gray_background"
+      }
+    }
+  ],
+  "next_cursor": null,
+  "has_more": false,
+  "type": "block",
+  "block": {}
+}
