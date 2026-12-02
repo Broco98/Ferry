@@ -3,6 +3,7 @@ name = "ferry"
 version = "0.1.0"
 edition = "2024"
 description = "broco가 Notion에 쓴 글을 티스토리·Threads로 나르는 로컬 MCP 서버"
+license = "MIT"
 publish = false
 
 [dependencies]
