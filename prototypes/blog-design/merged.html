@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Ferry 블로그 합친 시안</title>
+<!--
+  PROTOTYPE: 버릴 코드다. 실제 Ferry 코드가 아니다.
+
+  질문: "시안 2의 A·B·C를 합치면 어떤 모양인가?" (broco 피드백: 메인은 C, A는 그냥 좋고, B의 3단계 카테고리 트리, C의 카드와 글 템플릿, Notion식 글도 마음에 든다)
+  합친 모양:
+    - 사이드바: A의 간결한 틀(로고, 검색, 최근 글, 아이콘 줄로 접기) + B의 카테고리 트리(최대 3단계, 그 아래 글)
+    - 홈: C의 카드. 오른쪽 위에서 A의 목록으로 바꿀 수 있다.
+    - 카테고리 페이지: 하위 카테고리 카드 + 글 카드
+    - 글: C의 velog식과 Notion식을 바꿔 본다.
+  아래 막대에서 바꿔 볼 수 있다: [사이드바 간결/프로필] [글 velog/Notion] [홈/카테고리/글] [독자/주인].
+
+  결정 (broco): 사이드바는 프로필형, 글은 velog형. 그래서 둘이 기본값이다.
+    - 카테고리는 3단계까지, 글은 어느 단계에나 둘 수 있다.
+    - 카테고리는 비어 있을 때만 지운다 (하위 카테고리도, 발행한 글도 없을 때).
+    - 트리는 <details>라서 JS 없이도 펼치고 접힌다.
+  단축키: ⌘\ 사이드바 접기, ⌘K 검색. 글과 숫자는 가짜다.
+
+  실행: open prototypes/blog-design/merged.html
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+  --bg:#ffffff; --side:#f9f9f9; --soft:#f4f4f5; --hover:rgba(0,0,0,.045); --active:rgba(0,0,0,.07);
+  --fg:#18181b; --fg2:#52525b; --fg3:#a1a1aa; --line:#ebebed; --accent:#0f9f6e; --code:#f7f7f8;
+  --shadow:0 12px 36px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.05);
+}
+[data-theme=dark]{
+  --bg:#161618; --side:#1c1c1f; --soft:#232327; --hover:rgba(255,255,255,.055); --active:rgba(255,255,255,.09);
+  --fg:#ececee; --fg2:#a6a6ad; --fg3:#6c6c74; --line:#2a2a2f; --accent:#34d399; --code:#111113;
+  --shadow:0 12px 36px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;-webkit-font-smoothing:antialiased;transition:background .2s}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+[data-post],[data-home],[data-cat],[data-nav],[data-side],[data-search],[data-theme-toggle],[data-copy],[data-top],[data-act],summary{cursor:pointer}
+svg{display:block}
+kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--fg3);background:var(--bg)}
+.ibtn{all:unset;box-sizing:border-box;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--fg2);cursor:pointer;flex:none}
+.ibtn:hover{background:var(--hover);color:var(--fg)}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:8px;font-size:13.5px;font-weight:500;color:var(--fg2);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover);color:var(--fg)}
+.ava{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,#3f3f46,#18181b);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;letter-spacing:-.02em}
+[data-theme=dark] .ava{background:linear-gradient(140deg,#e4e4e7,#a1a1aa);color:#18181b}
+
+/* ── 틀 ── */
+.shell{display:flex;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;width:264px;flex:none;background:var(--side);border-right:1px solid var(--line);transition:width .22s ease;overflow:hidden;z-index:30}
+.side .full{display:flex;flex-direction:column;height:100%;width:264px}
+.side .rail{display:none;flex-direction:column;align-items:center;gap:4px;height:100%;width:56px;padding:9px 0 14px}
+.shell.closed .side{width:56px}
+.shell.closed .side .full{display:none}
+.shell.closed .side .rail{display:flex}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 0 14px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px)}
+.top-l,.top-r{display:flex;align-items:center;gap:2px;min-width:0}
+.crumb{display:flex;align-items:center;gap:2px;font-size:14px;color:var(--fg2);min-width:0;white-space:nowrap}
+.crumb a{padding:4px 6px;border-radius:6px}
+.crumb a:hover{background:var(--hover);color:var(--fg)}
+.crumb .cur{color:var(--fg);overflow:hidden;text-overflow:ellipsis;padding:4px 6px;min-width:0}
+.crumb svg{color:var(--fg3);flex:none}
+.only-m{display:none!important}
+.content{flex:1}
+.scrim{display:none}
+
+/* ── 사이드바 부품 ── */
+.side-head{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 9px 0 10px;gap:6px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;padding:5px 6px;border-radius:8px;min-width:0}
+.brand:hover{background:var(--hover)}
+.brand .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:14px;font-weight:800;flex:none;letter-spacing:-.04em}
+.side-scroll{flex:1;overflow-y:auto;padding:2px 8px 18px}
+.side-scroll::-webkit-scrollbar{width:8px}
+.side-scroll::-webkit-scrollbar-thumb{background:transparent;border-radius:8px;border:2px solid var(--side)}
+.side-scroll:hover::-webkit-scrollbar-thumb{background:var(--line)}
+.nav-item{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font-size:14px;white-space:nowrap;color:var(--fg)}
+.nav-item:hover{background:var(--hover)}
+.nav-item.on{background:var(--active);font-weight:600}
+.nav-item>svg{color:var(--fg2);flex:none}
+.nav-item .count,.nav-item kbd{margin-left:auto}
+.count{color:var(--fg3);font-size:12px;font-weight:400}
+.nav-item.primary{border:1px solid var(--line);background:var(--bg);font-weight:600;height:38px;margin:2px 0 8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.side-label{font-size:12px;color:var(--fg3);font-weight:600;padding:18px 10px 6px;display:flex;justify-content:space-between;align-items:center}
+.side-label .add{color:var(--fg3);border-radius:5px;padding:2px}
+.side-label .add:hover{background:var(--hover);color:var(--fg)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 3px}
+.hist{display:block;padding:7px 10px;border-radius:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+.hist:hover{background:var(--hover)}
+.hist.on{background:var(--active)}
+.badge{font-size:11px;color:var(--fg3);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:6px}
+.side-foot{flex:none;border-top:1px solid var(--line);padding:8px}
+.me{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px}
+.me:hover{background:var(--hover)}
+.me b{display:block;font-size:13.5px}
+.me small{display:block;color:var(--fg3);font-size:12px}
+/* B 트리 */
+.tree-row{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 4px;border-radius:7px;font-size:14px;white-space:nowrap;cursor:pointer}
+.tree-row:hover{background:var(--hover)}
+.tree-row.on{background:var(--active);font-weight:600}
+.tree-row .tw{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:var(--fg3);flex:none;transition:transform .15s}
+.tree-row .tw:hover{background:var(--active);color:var(--fg)}
+.tree-row .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tree-row>svg{color:var(--fg3);flex:none}
+.tree-row .count{margin-left:auto}
+.vB.closed .side{width:0;border-right-color:transparent}
+.vB .side .rail{display:none!important}
+.vB.closed.peek .side{position:fixed;left:0;top:56px;width:264px;height:calc(100vh - 112px);border:1px solid var(--line);border-left:0;border-radius:0 12px 12px 0;box-shadow:var(--shadow)}
+.vB.closed.peek .side .full{display:flex}
+.peek-zone{display:none;position:fixed;left:0;top:52px;bottom:0;width:14px;z-index:25}
+.vB.closed .peek-zone{display:block}
+/* C 프로필 */
+.site-name{font-size:13px;font-weight:600;color:var(--fg3);padding-left:6px}
+.profile{padding:10px 10px 16px}
+.profile .ava{width:60px;height:60px;font-size:24px;margin-bottom:14px}
+.profile b{font-size:18px;display:block;letter-spacing:-.01em}
+.profile p{margin:6px 0 10px;color:var(--fg2);font-size:13.5px;line-height:1.6}
+.links{display:flex;gap:2px;margin-left:-8px}
+
+/* ── 홈 ── */
+.wrap{max-width:780px;margin:0 auto;padding:40px 32px 160px}
+.wrap.wide{max-width:1140px}
+.home-h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:0 0 8px}
+.home-sub{color:var(--fg2);margin:0 0 28px;font-size:15.5px;line-height:1.65}
+.back{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;color:var(--fg3);margin-bottom:10px}
+.back:hover{color:var(--fg)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs a{padding:10px 10px;font-size:14px;color:var(--fg2);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs a:hover{color:var(--fg)}
+.tabs a.on{color:var(--fg);border-color:var(--fg);font-weight:600}
+.tabs a em{font-style:normal;color:var(--fg3);font-size:12px;margin-left:4px;font-weight:400}
+/* A 목록 */
+.row{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:28px;padding:26px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.row:hover .row-title{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.row-meta{font-size:13px;color:var(--fg3);margin-bottom:6px;display:flex;gap:6px;overflow:hidden;white-space:nowrap}
+.row-meta>*{flex:none}
+.row-meta .c{color:var(--fg2);font-weight:600}
+.row-title{font-size:20px;font-weight:700;letter-spacing:-.025em;line-height:1.42;margin:0 0 6px;word-break:keep-all}
+.row-intro{font-size:15px;color:var(--fg2);line-height:1.62;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .cover{border-radius:10px}
+/* B 목록 */
+.page-logo{width:64px;height:64px;font-size:30px;border-radius:16px;margin:28px 0 18px}
+.n-title{font-size:40px;font-weight:750;letter-spacing:-.03em;margin:0 0 6px;line-height:1.25}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0 4px}
+.chip{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--fg2);cursor:pointer}
+.chip:hover{color:var(--fg);border-color:var(--fg3)}
+.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.month{font-size:12.5px;font-weight:600;color:var(--fg3);margin:28px 0 4px;padding:0 8px}
+.lrow{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.lrow:hover{background:var(--hover)}
+.lrow>svg{color:var(--fg3);flex:none}
+.lrow .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.lrow .i{color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;font-size:14px}
+.lrow .pill{font-size:12px;padding:2px 8px;border-radius:5px;background:var(--soft);color:var(--fg2);white-space:nowrap}
+.lrow .d{color:var(--fg3);font-size:13px;width:62px;text-align:right;white-space:nowrap}
+/* C 카드 */
+.ctabs{display:flex;align-items:center;gap:22px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}
+.ctabs a{display:inline-flex;align-items:center;gap:7px;font-size:17px;font-weight:600;color:var(--fg3);padding:8px 0;border-bottom:2px solid transparent;white-space:nowrap}
+.ctabs a:hover{color:var(--fg2)}
+.ctabs a.on{color:var(--fg);border-color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:28px 24px;margin-top:22px}
+.card{border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 4px 16px rgba(0,0,0,.045);border:1px solid var(--line);transition:transform .2s,box-shadow .2s;cursor:pointer;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(0,0,0,.08)}
+.card-b{padding:16px 16px 14px;flex:1;display:flex;flex-direction:column}
+.card h3{font-size:16px;font-weight:700;margin:0 0 6px;line-height:1.45;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card p{margin:0 0 18px;font-size:14px;color:var(--fg2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.card .m{font-size:12px;color:var(--fg3)}
+.card-f{border-top:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg2)}
+.card-f .ava{width:22px;height:22px;font-size:10px}
+.card-f .c{margin-left:auto;color:var(--accent);font-weight:600}
+/* 썸네일: 제목을 넣은 타이포 그림 */
+.cover{position:relative;aspect-ratio:1.91/1;background:var(--c1);color:var(--c2);padding:7% 7.5%;display:flex;flex-direction:column;justify-content:space-between;container-type:inline-size;overflow:hidden}
+.cover.img{background:#fafaf8 center/cover no-repeat}
+.cv-cat{font-size:clamp(9px,4.4cqi,15px);font-weight:700;opacity:.78}
+.cv-title{font-size:clamp(12px,8.4cqi,34px);font-weight:800;line-height:1.3;letter-spacing:-.035em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.cv-site{font-size:clamp(8px,3.4cqi,13px);opacity:.55;font-weight:600}
+@container (max-width:190px){ .cv-site{display:none} .cv-title{-webkit-line-clamp:2} }
+[data-theme=dark] .cover:not(.img){background:color-mix(in srgb,var(--c2) 22%,#18181b);color:color-mix(in srgb,var(--c2) 35%,#ffffff)}
+[data-theme=dark] .cover.img{filter:brightness(.88)}
+
+/* ── 글 ── */
+.progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;pointer-events:none}
+.progress i{display:block;height:100%;width:0;background:var(--accent)}
+.post-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,720px) minmax(0,1fr);column-gap:48px;padding:34px 32px 160px}
+.post{grid-column:2;min-width:0}
+.toc{grid-column:3}
+.toc-in{position:sticky;top:86px;max-width:230px;font-size:13px;border-left:2px solid var(--line);padding:2px 0}
+.toc-in a{display:block;padding:4px 0 4px 14px;color:var(--fg3);margin-left:-2px;border-left:2px solid transparent;line-height:1.45}
+.toc-in a.sub{padding-left:26px}
+.toc-in a:hover{color:var(--fg2)}
+.toc-in a.on{color:var(--fg);border-color:var(--fg);font-weight:600}
+.float-rail{grid-column:1;justify-self:end}
+.float-in{position:sticky;top:130px;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.float-in .ibtn{border-radius:50%}
+.ph-cat{display:inline-block;font-size:14px;font-weight:600;color:var(--accent);margin-bottom:12px}
+.ph-title{font-size:38px;line-height:1.32;font-weight:800;letter-spacing:-.035em;margin:0 0 16px;word-break:keep-all}
+.ph-meta{display:flex;align-items:center;gap:8px;color:var(--fg3);font-size:14px;padding-bottom:26px;border-bottom:1px solid var(--line);margin-bottom:38px}
+.n-props{margin:16px 0 34px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:14px}
+.n-prop{display:flex;align-items:center;min-height:34px}
+.n-prop .k{width:130px;color:var(--fg3);display:flex;gap:8px;align-items:center;flex:none}
+.n-prop .pill{font-size:13px;padding:2px 8px;border-radius:5px;background:var(--soft);color:var(--fg2)}
+.v-title{font-size:44px;font-weight:800;line-height:1.3;letter-spacing:-.04em;margin:10px 0 24px;word-break:keep-all}
+.v-meta{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--fg2)}
+.v-meta b{color:var(--fg)}
+.v-tag{display:inline-flex;height:30px;align-items:center;padding:0 14px;border-radius:15px;background:var(--soft);color:var(--accent);font-weight:600;font-size:14px;margin:18px 0 44px}
+/* 본문 */
+.prose{font-size:17px;line-height:1.78;letter-spacing:-.004em;word-break:keep-all;overflow-wrap:break-word}
+.prose>*:first-child{margin-top:0}
+.prose p{margin:0 0 1.15em}
+.prose h2,.prose h3{position:relative;scroll-margin-top:72px}
+.prose h2{font-size:26px;line-height:1.4;font-weight:750;letter-spacing:-.025em;margin:2.3em 0 .75em}
+.prose h3{font-size:21px;line-height:1.45;font-weight:700;letter-spacing:-.02em;margin:1.9em 0 .6em}
+.anchor{position:absolute;left:-1.05em;color:var(--fg3);opacity:0;font-weight:500;transition:opacity .15s}
+.prose h2:hover .anchor,.prose h3:hover .anchor{opacity:1}
+.prose strong{font-weight:700}
+.prose a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.prose ul,.prose ol{margin:0 0 1.15em;padding-left:1.45em}
+.prose li{margin:.3em 0}
+.prose li::marker{color:var(--fg3)}
+.prose blockquote{margin:1.6em 0;padding:.1em 0 .1em 1.1em;border-left:3px solid var(--fg);color:var(--fg2);font-size:18px}
+.prose .callout{display:flex;gap:12px;margin:1.5em 0;padding:16px 18px;background:var(--soft);border-radius:12px;font-size:16px;line-height:1.7}
+.prose .callout p{margin:0}
+.prose details{margin:1.4em 0;border:1px solid var(--line);border-radius:12px}
+.prose summary{list-style:none;padding:13px 16px;font-weight:600;font-size:16px;display:flex;gap:10px;align-items:center}
+.prose summary::-webkit-details-marker{display:none}
+.prose summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--fg3);border-bottom:2px solid var(--fg3);transform:rotate(-45deg);transition:transform .15s;margin:0 4px 0 3px;flex:none}
+.prose details[open] summary::before{transform:rotate(45deg)}
+.prose details>div{padding:0 18px 4px 41px;color:var(--fg2);font-size:16px}
+.codeblock{margin:1.5em 0;border:1px solid var(--line);border-radius:12px;background:var(--code);overflow:hidden}
+.cb-head{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 6px 0 16px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--fg3)}
+.cb-head button{all:unset;cursor:pointer;display:flex;align-items:center;gap:5px;font:12px var(--sans);color:var(--fg3);padding:5px 8px;border-radius:6px}
+.cb-head button:hover{background:var(--hover);color:var(--fg)}
+.prose pre{margin:0;padding:16px 18px;overflow-x:auto;font:14px/1.72 var(--mono);tab-size:4}
+.prose :not(pre)>code{font:.86em var(--mono);background:var(--soft);border-radius:5px;padding:.18em .42em}
+.prose table{width:100%;border-collapse:collapse;margin:1.5em 0;font-size:15px}
+.prose th{text-align:left;font-weight:600;padding:10px 12px;border-bottom:1.5px solid var(--fg);font-size:14px}
+.prose td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.prose figure{margin:1.8em 0}
+.prose figure img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.prose figcaption{text-align:center;font-size:14px;color:var(--fg3);margin-top:10px}
+.prose hr{border:none;border-top:1px solid var(--line);margin:2.6em 0}
+.prose ul.todo{list-style:none;padding-left:0}
+.prose ul.todo li{display:flex;gap:10px;align-items:baseline}
+.prose ul.todo input{appearance:none;-webkit-appearance:none;width:17px;height:17px;border:1.5px solid var(--fg3);border-radius:5px;flex:none;position:relative;top:3px;margin:0}
+.prose ul.todo li.done input{background:var(--fg);border-color:var(--fg)}
+.prose ul.todo li.done input::after{content:"";position:absolute;left:4.5px;top:1px;width:4px;height:8px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.prose ul.todo li.done span{color:var(--fg3);text-decoration:line-through}
+.hl-keyword{color:#cf222e} .hl-string{color:#0a3069} .hl-comment{color:#6e7781;font-style:italic} .hl-built_in{color:#8250df} .hl-type{color:#953800} .hl-variable{color:#0550ae}
+[data-theme=dark] .hl-keyword{color:#ff7b72} [data-theme=dark] .hl-string{color:#a5d6ff} [data-theme=dark] .hl-comment{color:#8b949e}
+[data-theme=dark] .hl-built_in{color:#d2a8ff} [data-theme=dark] .hl-type{color:#ffa657} [data-theme=dark] .hl-variable{color:#79c0ff}
+/* 글 끝 */
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:64px}
+.pn a{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:block;min-width:0}
+.pn a:hover{background:var(--hover)}
+.pn small{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--fg3);margin-bottom:4px}
+.pn b{font-size:15px;line-height:1.45;display:block;font-weight:600}
+.pn .nx{text-align:right}
+.pn .nx small{justify-content:flex-end}
+.related{margin-top:56px}
+.related h4{font-size:13px;color:var(--fg3);margin:0 0 6px;font-weight:600}
+.related a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.related a:hover b{text-decoration:underline;text-underline-offset:3px}
+.related b{font-weight:500}
+.related span{color:var(--fg3);font-size:13px;white-space:nowrap}
+.author{display:flex;gap:18px;align-items:center;margin-top:72px;padding:28px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.author .ava{width:72px;height:72px;font-size:28px}
+.author b{font-size:19px}
+.author p{margin:4px 0 0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.about .ava{width:84px;height:84px;font-size:34px;margin:10px 0 20px}
+
+/* ── 검색 ── */
+.sx{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35);display:flex;justify-content:center;align-items:flex-start;padding-top:13vh}
+.sx-box{width:min(600px,calc(100vw - 32px));background:var(--bg);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.sx-in{display:flex;align-items:center;gap:10px;padding:0 16px;height:56px;border-bottom:1px solid var(--line);color:var(--fg3)}
+.sx-in input{all:unset;flex:1;font-size:16px;color:var(--fg)}
+.sx-list{max-height:380px;overflow-y:auto;padding:6px}
+.sx-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;cursor:pointer}
+.sx-item>svg{color:var(--fg3);flex:none}
+.sx-item.on{background:var(--active)}
+.sx-item .t{font-size:14.5px;font-weight:500}
+.sx-item .t mark{background:none;color:var(--accent);font-weight:700}
+.sx-item .s{font-size:12.5px;color:var(--fg3);margin-top:1px}
+.sx-empty{padding:28px;text-align:center;color:var(--fg3);font-size:14px}
+.sx-foot{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--fg3)}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(8px);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:9px;font-size:13.5px;opacity:0;transition:.2s;z-index:300;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ── 좁은 화면 ── */
+@media (max-width:1180px){
+  .post-wrap{grid-template-columns:minmax(0,720px);justify-content:center}
+  .post{grid-column:1}
+  .toc,.float-rail{display:none}
+}
+@media (max-width:860px){
+  .only-m{display:grid!important}
+  .hide-m{display:none!important}
+  .side,.shell.closed .side,.vB.closed .side{position:fixed;left:0;top:0;height:100vh;width:280px;transform:translateX(0);transition:transform .22s ease;border-right:1px solid var(--line);border-radius:0;box-shadow:var(--shadow)}
+  .shell.closed .side{transform:translateX(-105%);box-shadow:none}
+  .side .full{width:280px}
+  .shell.closed .side .full{display:flex}
+  .shell .side .rail{display:none!important}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:29}
+  .shell.closed .scrim{display:none}
+  .peek-zone{display:none!important}
+  .wrap{padding:24px 20px 140px}
+  .post-wrap{padding:24px 20px 140px}
+  .row{grid-template-columns:minmax(0,1fr) 110px;gap:16px}
+  .lrow .i{display:none}
+  .ph-title,.v-title{font-size:30px}
+}
+
+/* ── 시안 바꾸는 막대: 디자인의 일부가 아니다 ── */
+#pt{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:3px;padding:5px;background:#0b0b0c;color:#fff;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.12);font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard Variable",sans-serif;user-select:none;max-width:calc(100vw - 16px)}
+#pt button{all:unset;cursor:pointer;padding:8px 11px;border-radius:999px;color:#c9c9cf;white-space:nowrap}
+#pt button:hover{background:#222;color:#fff}
+#pt button.on{background:#fff;color:#000}
+#pt .lbl{min-width:270px;text-align:center;padding:0 6px}
+#pt .lbl b{display:inline-block;background:#ffd84d;color:#000;border-radius:6px;padding:1px 6px;margin-right:6px}
+#pt .lbl small{display:block;color:#8e8e96;font-size:11px;margin-top:4px;font-weight:400}
+#pt .sep{width:1px;height:24px;background:#333;margin:0 3px}
+@media (max-width:860px){ #pt .lbl{min-width:0;white-space:nowrap} #pt .lbl small,#pt .lbl .nm{display:none} }
+
+/* ── 합친 시안에서 더한 것 ── */
+summary.tree-row{list-style:none}
+summary.tree-row::-webkit-details-marker{display:none}
+details.tree-node[open]>summary .tw{transform:rotate(90deg)}
+.tree-link{display:flex;align-items:center;gap:6px;flex:1;min-width:0;align-self:stretch}
+.tree-link>svg{color:var(--fg3);flex:none}
+.tree-link .count{margin-left:auto}
+.hero.m-only{display:none}
+@media (max-width:860px){ .hero.m-only{display:flex;flex-direction:row;align-items:center;gap:14px;padding-bottom:22px} .hero.m-only .ava{width:48px;height:48px;font-size:20px} .hero.m-only h1{font-size:18px;margin:0} .hero.m-only p{font-size:14px;margin:0} }
+.me-row{display:flex;align-items:center;gap:2px}
+.me-row .me{flex:1;min-width:0}
+.home-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
+.home-bar .ctabs{margin-bottom:-1px}
+.vt{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--soft);flex:none}
+.vt button{all:unset;cursor:pointer;width:30px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--fg3)}
+.vt button:hover{color:var(--fg)}
+.vt button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.hero{display:flex;gap:22px;align-items:center;padding:6px 0 34px}
+.hero .ava{width:88px;height:88px;font-size:34px}
+.hero h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.hero p{margin:0 0 6px;color:var(--fg2);line-height:1.6}
+.path{display:flex;align-items:center;gap:2px;font-size:13.5px;color:var(--fg3);margin-bottom:10px;flex-wrap:wrap}
+.path a{padding:2px 4px;border-radius:5px}
+.path a:hover{color:var(--fg);background:var(--hover)}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:24px 0 30px}
+.sub{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:14.5px}
+.sub:hover{background:var(--hover)}
+.sub>svg{color:var(--fg3);flex:none}
+.sub .count{margin-left:auto}
+.list-wrap{max-width:880px}
+.row-meta .p{color:var(--fg2);font-weight:600}
+.v-tag svg{color:currentColor;opacity:.6}
+.n-cover{height:30vh;max-height:260px;min-height:170px}
+.n-cover.pat{background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--c2) 22%,transparent) 1px,transparent 0) 0 0/18px 18px,linear-gradient(120deg,var(--c1),color-mix(in srgb,var(--c1) 55%,#ffffff))}
+[data-theme=dark] .n-cover.pat{background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--c2) 40%,transparent) 1px,transparent 0) 0 0/18px 18px,linear-gradient(120deg,color-mix(in srgb,var(--c2) 26%,#18181b),color-mix(in srgb,var(--c2) 12%,#18181b))}
+.n-cover.img{background:#fafaf8 center/contain no-repeat}
+[data-theme=dark] .n-cover.img{filter:brightness(.88)}
+.post-wrap.nt{padding-top:0}
+.n-icon{width:76px;height:76px;border-radius:18px;display:grid;place-items:center;font-size:32px;font-weight:800;background:var(--c1);color:var(--c2);box-shadow:0 0 0 5px var(--bg);margin:-42px 0 16px;position:relative;letter-spacing:-.04em}
+[data-theme=dark] .n-icon{background:color-mix(in srgb,var(--c2) 26%,#18181b);color:color-mix(in srgb,var(--c2) 35%,#fff)}
+.n-path{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.n-path a{padding:2px 6px;border-radius:5px;background:var(--soft);color:var(--fg2);font-size:13px}
+.n-path a:hover{color:var(--fg)}
+.n-path svg{color:var(--fg3)}
+#pt .grp{display:flex;align-items:center;gap:2px}
+#pt .gl{color:#77777f;font-size:11.5px;padding:0 4px 0 8px;white-space:nowrap}
+@media (max-width:860px){ #pt .gl{display:none} .hero{flex-direction:column;align-items:flex-start;gap:12px} .home-bar{flex-wrap:wrap} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="search"></div>
+<div id="toast"></div>
+<div id="pt" role="toolbar" aria-label="시안 바꾸기"></div>
+<script>
+/* ───────────── 아이콘 (선 아이콘) ───────────── */
+const ICONS = {
+  panel:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/>',
+  chevsL:'<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
+  home:'<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/>',
+  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2H9l2 2h7.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  file:'<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  moon:'<path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/>',
+  rss:'<path d="M5 11a8 8 0 0 1 8 8"/><path d="M5 4.5A14.5 14.5 0 0 1 19.5 19"/><circle cx="5.5" cy="18.5" r="1"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  pen:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  bulb:'<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/>',
+  link:'<path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.7-2.7a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.7 2.7a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/>',
+  chevR:'<path d="m9.5 6 6 6-6 6"/>',
+  chevL:'<path d="m14.5 6-6 6 6 6"/>',
+  arrowUp:'<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
+  copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  at:'<circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/>',
+  code:'<path d="m16 17.5 5.5-5.5L16 6.5M8 6.5 2.5 12 8 17.5"/>',
+};
+const I = (n, s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* 더한 아이콘 */
+Object.assign(ICONS, {
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+  list:'<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
+});
+
+/* ───────────── 가짜 데이터 ───────────── */
+const TODAY = new Date('2026-12-02T12:00:00');
+/* 카테고리 트리: 최대 3단계 (개발 › 백엔드 › 데이터베이스). 색은 가장 가까운 조상의 것을 쓴다. */
+const TREE = [
+  {id:'dev', name:'개발', kids:[
+    {id:'rust', name:'Rust', color:['#fdf0e6','#9a3412']},
+    {id:'backend', name:'백엔드', color:['#e7f6ee','#166534'], kids:[
+      {id:'db', name:'데이터베이스'}, {id:'msg', name:'메시징'}, {id:'web', name:'웹'}]},
+  ]},
+  {id:'ferry', name:'Ferry 만들기', color:['#e8f0fe','#1e40af'], kids:[{id:'ferry-research', name:'조사'}, {id:'ferry-build', name:'구현'}]},
+  {id:'books', name:'책', color:['#f1ecfb','#5b21b6']},
+  {id:'retro', name:'회고', color:['#fbecf1','#9d174d']},
+];
+const CAT = {};
+(function walk(nodes, parent, depth){ for(const n of nodes){ n.parent=parent; n.depth=depth; n.kids ||= []; CAT[n.id]=n; if(depth>3) throw new Error('카테고리는 3단계까지'); walk(n.kids, n, depth+1); } })(TREE, null, 1);
+const POSTS = [
+  {id:'retro-11', title:'11월 회고: Ferry를 블로그로 바꾸기로 했다', cat:'retro', date:'2026-11-30', read:6, links:['tistory-after-api','adr-solo'],
+   intro:'나르기만 하던 Ferry를, 글을 쓰고 발행하는 블로그로 바꾸기로 했다. 한 달 동안 잘한 것과 아쉬운 것, 그리고 방향을 바꾼 이유.'},
+  {id:'rust-ownership', title:'Rust 소유권 정리', cat:'rust', date:'2026-11-29', read:8, links:['mcp-rust'], img:true,
+   intro:'값마다 주인이 하나라는 규칙 하나로 GC 없이 메모리를 지킨다. 이동, 빌림, Copy 타입까지 예제로 정리했다.'},
+  {id:'tistory-after-api', title:'Open API가 끝난 티스토리에 글을 올리는 법', cat:'ferry-research', date:'2026-11-28', read:11, links:['notion-blocks','keychain'],
+   intro:'공식 API가 사라진 뒤 남은 길은 에디터가 부르는 내부 JSON 엔드포인트뿐이다. 오픈소스 여섯 곳을 읽고 정리했다.'},
+  {id:'notion-blocks', title:'Notion API로 블록 트리 끝까지 읽기', cat:'ferry-build', date:'2026-11-21', read:7, links:['tistory-after-api'],
+   intro:'children은 100개씩 끊겨 오고, 중첩 블록은 따로 불러야 한다. 재귀와 페이지네이션을 함께 다루는 법.'},
+  {id:'mcp-rust', title:'Rust로 MCP 서버 만들며 배운 것', cat:'rust', date:'2026-11-14', read:9, links:['rust-ownership','keychain'],
+   intro:'stdio로 JSON-RPC를 주고받는 작은 서버. 도구 설명을 어떻게 쓰느냐가 코드만큼 중요했다.'},
+  {id:'isolation', title:'트랜잭션 격리 수준, 두 세션으로 직접 재현하기', cat:'db', date:'2026-11-07', read:10, links:['ddia-5'],
+   intro:'Dirty read부터 Phantom read까지, 터미널 두 개를 나란히 띄워 하나씩 재현해 봤다.'},
+  {id:'ddia-5', title:'『데이터 중심 애플리케이션 설계』 5장, 복제', cat:'books', date:'2026-10-31', read:12, links:['isolation','kafka-rebalance'],
+   intro:'리더 기반 복제, 복제 지연, 쓰기 후 읽기 일관성. 읽으며 헷갈렸던 부분만 모았다.'},
+  {id:'kafka-rebalance', title:'Kafka 컨슈머 리밸런싱이 멈추지 않는 이유', cat:'msg', date:'2026-10-24', read:7, links:['ddia-5'],
+   intro:'처리가 max.poll.interval.ms를 넘기면 그룹에서 쫓겨난다. 설정 세 개의 관계를 그림으로 정리했다.'},
+  {id:'keychain', title:'macOS 키체인에 토큰 넣어 두기', cat:'ferry-build', date:'2026-10-17', read:5, links:['mcp-rust'],
+   intro:'토큰을 git에 넣지 않으려고 키체인을 썼다. Rust에서 키체인을 읽고 쓰는 법.'},
+  {id:'adr-solo', title:'혼자 하는 프로젝트에도 ADR을 쓰는 이유', cat:'retro', date:'2026-10-10', read:4, links:['retro-11'],
+   intro:'석 달 뒤의 나는 남이다. 결정과 버린 대안을 한 쪽씩 남겨 두니 같은 고민을 두 번 하지 않았다.'},
+  {id:'http-cache', title:'HTTP 캐시 헤더 한 장 정리', cat:'web', date:'2026-09-26', read:6, links:['isolation'],
+   intro:'Cache-Control, ETag, Last-Modified가 언제 어떻게 쓰이는지 표 한 장으로.'},
+];
+const DRAFTS = [{title:'수명(lifetime) 표기, 다시 정리'}, {title:'발행본은 언제 굳혀야 할까'}];
+
+const OWN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" font-family="-apple-system,Pretendard,sans-serif" font-size="14">
+<rect width="680" height="260" fill="#fafaf8"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<text x="48" y="36" fill="#999" font-size="12">스택</text><text x="420" y="36" fill="#999" font-size="12">힙</text>
+<g opacity=".38"><rect x="48" y="52" width="210" height="72" rx="8" fill="#fff" stroke="#999"/><text x="66" y="80" font-weight="700">s1</text><text x="66" y="104" fill="#666" font-size="12">ptr · len 5 · cap 5</text></g>
+<line x1="42" y1="88" x2="264" y2="88" stroke="#e5534b" stroke-width="2.5"/>
+<rect x="48" y="152" width="210" height="72" rx="8" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="66" y="180" font-weight="700">s2</text><text x="66" y="204" fill="#666" font-size="12">ptr · len 5 · cap 5</text>
+${[...'hello'].map((c,i)=>`<rect x="${420+i*44}" y="118" width="44" height="48" fill="#fff" stroke="#333"/><text x="${436+i*44}" y="148" font-size="16">${c}</text>`).join('')}
+<path d="M258 188 C 340 188, 350 142, 416 142" fill="none" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+<path d="M258 88 C 330 88, 350 120, 416 128" fill="none" stroke="#bbb" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="290" y="246" fill="#e5534b" font-size="12.5">s1은 더 쓸 수 없다 (moved)</text>
+</svg>`;
+const OWN_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(OWN_SVG);
+
+/* 글 본문: Ferry가 발행본을 그릴 때 낼 법한 시맨틱 HTML (가정) */
+const BODIES = {
+'rust-ownership': `
+<p>C로 짤 때는 <code>free</code>를 잊을까 봐, Java로 짤 때는 GC가 언제 돌지 몰라서 불안했다. Rust는 <strong>소유권</strong>이라는 규칙 하나로 둘 다 피한다. 공식 문서 4장을 읽고 헷갈린 부분을 예제로 다시 정리했다.</p>
+<h2>소유권 규칙 세 가지</h2>
+<ol><li>값마다 <strong>주인(owner)</strong>이 하나 있다.</li><li>주인은 한 번에 하나뿐이다.</li><li>주인이 스코프를 벗어나면 값은 버려진다(<code>drop</code>).</li></ol>
+<aside class="callout"><span>💡</span><p>값을 넘기면 주인도 넘어간다. 넘긴 뒤의 변수는 더 쓸 수 없다.</p></aside>
+<h2>이동(move)</h2>
+<p>힙에 있는 <code>String</code>을 다른 변수에 대입하면 복사가 아니라 <em>이동</em>이 일어난다.</p>
+<pre data-lang="rust"><code>fn main() {
+    let s1 = String::from("hello");
+    let s2 = s1;          // s1의 소유권이 s2로 이동
+    println!("{s1}");     // 컴파일 에러: borrow of moved value
+}</code></pre>
+<figure><img src="${OWN_IMG}" alt="s1에서 s2로 소유권이 이동하는 그림"><figcaption>s1에서 s2로 포인터만 옮겨 가고, 힙의 데이터는 그대로다.</figcaption></figure>
+<h3>Copy인 타입</h3>
+<p>정수, 불리언, 문자처럼 크기가 정해진 타입은 스택에만 살아서, 대입하면 그냥 복사된다.</p>
+<table><thead><tr><th>타입</th><th>대입하면</th><th>이유</th></tr></thead><tbody>
+<tr><td><code>i32</code>, <code>bool</code>, <code>char</code></td><td>복사</td><td>스택에만 있고 크기가 정해져 있다</td></tr>
+<tr><td><code>String</code>, <code>Vec&lt;T&gt;</code></td><td>이동</td><td>힙 데이터를 가리킨다</td></tr>
+<tr><td><code>&amp;T</code></td><td>복사</td><td>빌린 것은 주인이 아니다</td></tr></tbody></table>
+<h2>빌림(borrow)</h2>
+<p>매번 소유권을 넘겼다 돌려받기는 번거롭다. 참조 <code>&amp;</code>로 <strong>빌리면</strong> 주인은 그대로 둔 채 값을 쓸 수 있다.</p>
+<pre data-lang="rust"><code>fn len(s: &amp;String) -&gt; usize {
+    s.len()
+}
+
+fn main() {
+    let s = String::from("hello");
+    let n = len(&amp;s);   // 빌려 주기만 한다
+    println!("{s}의 길이는 {n}");
+}</code></pre>
+<ul><li>불변 참조 <code>&amp;T</code>는 동시에 여러 개 있어도 된다.</li><li>가변 참조 <code>&amp;mut T</code>는 한 번에 하나만 있을 수 있다.<ul><li>그래서 데이터 경쟁이 컴파일할 때 막힌다.</li></ul></li></ul>
+<blockquote>공유하려면 바꾸지 말고, 바꾸려면 공유하지 마라.</blockquote>
+<details><summary>왜 가변 참조는 하나만 될까?</summary><div><p>두 곳에서 동시에 같은 값을 바꾸면 어느 쪽 변경이 남을지 알 수 없다. Rust는 이런 데이터 경쟁을 실행 중이 아니라 컴파일할 때 막는다. 빌림이 끝나는 지점(마지막으로 쓰인 곳)은 컴파일러가 계산한다.</p></div></details>
+<hr>
+<h2>다음에 볼 것</h2>
+<ul class="todo"><li class="done"><input type="checkbox" checked disabled><span>공식 문서 4장 소유권</span></li><li><input type="checkbox" disabled><span>수명(lifetime) 표기 <code>'a</code></span></li><li><input type="checkbox" disabled><span><code>Rc</code>와 <code>RefCell</code>로 소유권 나누기</span></li></ul>
+<p>이 규칙에 실제로 부딪힌 이야기는 <a href="#" data-post="mcp-rust">Rust로 MCP 서버 만들며 배운 것</a>에 적었다.</p>`,
+'tistory-after-api': `
+<p>Ferry는 처음에 Notion에 쓴 글을 티스토리에 대신 올려 주는 도구였다. 그런데 티스토리 Open API는 2024년 2월에 끝났다. 공식 문은 닫혔고, 남은 길이 무엇인지 공지·약관과 오픈소스 코드를 읽어 정리했다.</p>
+<h2>요약: 설계에 바로 영향을 주는 사실</h2>
+<ol><li><strong>Open API로 쓸 수 있는 것은 남아 있지 않다.</strong> 옛 API 주소는 지금 404를 돌려준다.</li><li><strong>에디터가 쓰는 내부 JSON 엔드포인트로 글 생성·수정·그림 업로드가 된다.</strong> CSRF 토큰은 없고 로그인 쿠키만 있으면 된다.</li><li><strong>생성 요청은 항상 새 글을 만든다.</strong> 그대로 다시 보내면 글이 둘이 된다.</li><li><strong>로그인 세션은 몇 시간짜리다.</strong> 사람 없이 나중에 올리기는 어렵다.</li></ol>
+<aside class="callout"><span>⚠️</span><p>비공식 경로라 예고 없이 바뀔 수 있다. 그래서 실패하면 자동으로 다시 보내지 않고, 글이 생겼을 수 있다고 알린다.</p></aside>
+<h2>에디터가 부르는 요청</h2>
+<p>글쓰기 화면에서 발행을 누르면 브라우저는 아래 요청을 보낸다. 오픈소스 여섯 곳이 같은 모양을 쓴다.</p>
+<pre data-lang="http"><code>POST https://{blog}.tistory.com/manage/post.json
+PUT  https://{blog}.tistory.com/manage/post/{id}.json
+POST https://{blog}.tistory.com/manage/post/attach.json</code></pre>
+<table><thead><tr><th>하고 싶은 일</th><th>요청</th><th>주의</th></tr></thead><tbody>
+<tr><td>새 글</td><td><code>POST /manage/post.json</code></td><td>다시 보내면 글이 둘</td></tr>
+<tr><td>글 고치기</td><td><code>PUT /manage/post/{id}.json</code></td><td>빠뜨린 필드는 지워진다</td></tr>
+<tr><td>그림 올리기</td><td><code>POST /manage/post/attach.json</code></td><td>본문과 첨부 목록 두 곳에 넣는다</td></tr></tbody></table>
+<h2>그림이 깨지지 않으려면</h2>
+<p>업로드 응답으로 받은 <code>kage@…</code> 참조를 본문과 <code>attachments[]</code> 두 곳에 똑같이 넣어야 한다. 하나라도 빠지면 당장은 보여도 나중에 깨진다.</p>
+<blockquote>공식 문이 닫히면, 남은 문은 브라우저가 쓰는 문뿐이다.</blockquote>
+<details><summary>약관은 괜찮을까?</summary><div><p>약관에 "자동 게시 금지" 조항은 없지만, 비공식 접근을 허용한다는 근거도 없다. 역설계 금지, 비정상 로그인 보호조치 조항이 있다.</p></div></details>
+<hr>
+<p>같이 읽으면 좋은 글: <a href="#" data-post="notion-blocks">Notion API로 블록 트리 끝까지 읽기</a>, <a href="#" data-post="keychain">macOS 키체인에 토큰 넣어 두기</a></p>`,
+};
+function genericBody(p){
+  const rel = (p.links||[]).map(byId);
+  return `
+<p>${p.intro}</p>
+<h2>들어가며</h2>
+<p>이 글은 공부하면서 남긴 메모를 다시 정리한 것이다. 처음 읽을 때 헷갈렸던 부분과, 직접 해 보고 나서야 이해된 부분을 위주로 적었다.</p>
+<aside class="callout"><span>🚧</span><p>프로토타입이라 이 글의 본문은 자리만 채웠다. 모든 블록이 들어간 본문은 <a href="#" data-post="rust-ownership">Rust 소유권 정리</a>에서 볼 수 있다.</p></aside>
+<h2>정리</h2>
+<ul><li>처음 헷갈렸던 것을 한 줄로 다시 적는다.</li><li>직접 돌려 본 예제와 결과를 남긴다.</li><li>다음에 볼 것을 적어 둔다.</li></ul>
+${rel.length?`<p>같이 읽으면 좋은 글: ${rel.map(r=>`<a href="#" data-post="${r.id}">${r.title}</a>`).join(', ')}</p>`:''}`;
+}
+
+
+/* ───────────── 도우미 ───────────── */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+function byId(id){ return POSTS.find(p=>p.id===id) || POSTS[1]; }
+const sorted = () => [...POSTS].sort((a,b)=>b.date.localeCompare(a.date));
+const bodyOf = p => BODIES[p.id] || genericBody(p);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function fmt(d){ const [y,m,dd]=d.split('-'); return `${y}년 ${+m}월 ${+dd}일`; }
+function fmtShort(d){ const [,m,dd]=d.split('-'); return `${+m}월 ${+dd}일`; }
+const isOwner = () => S.owner==='1';
+const pathOf = id => { const out=[]; for(let n=CAT[id]; n; n=n.parent) out.unshift(n); return out; };
+const colorOf = id => { for(let n=CAT[id]; n; n=n.parent) if(n.color) return n.color; return ['#f1f1f3','#3f3f46']; };
+const subtreeIds = id => [id, ...CAT[id].kids.flatMap(k=>subtreeIds(k.id))];
+const postsIn = id => { const ids=new Set(subtreeIds(id)); return sorted().filter(p=>ids.has(p.cat)); };
+const directPosts = id => sorted().filter(p=>p.cat===id);
+const pathText = id => pathOf(id).map(n=>n.name).join(' › ');
+function cover(p){
+  if(p.img) return `<div class="cover img" style="background-image:url(&quot;${OWN_IMG}&quot;)" role="img" aria-label="${esc(p.title)}"></div>`;
+  const [c1,c2] = colorOf(p.cat);
+  return `<div class="cover" style="--c1:${c1};--c2:${c2}" role="img" aria-label="${esc(p.title)}"><span class="cv-cat">${CAT[p.cat].name}</span><span class="cv-title">${p.title}</span><span class="cv-site">broco.blog</span></div>`;
+}
+function highlight(root){
+  $$('pre code', root).forEach(code=>{
+    const src = code.textContent;
+    const re = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|\b(fn|let|mut|pub|struct|impl|use|match|if|else|return|for|in|while|loop|mod|enum|trait|where|as|move|async|await|const|static|self|Self|true|false)\b|\b([a-z_][a-z0-9_]*!)|\b(String|Vec|usize|i32|u8|bool|char|str|Option|Result|Some|None|Ok|Err)\b|\b(POST|PUT|GET|DELETE)\b|(\{[a-z]+\})/g;
+    let out='', last=0, m;
+    while((m=re.exec(src))){
+      out += esc(src.slice(last, m.index));
+      const cls = m[1]?'comment':m[2]?'string':m[3]?'keyword':m[4]?'built_in':m[5]?'type':m[6]?'keyword':'variable';
+      out += `<span class="hl-${cls}">${esc(m[0])}</span>`; last = re.lastIndex;
+    }
+    code.innerHTML = out + esc(src.slice(last));
+  });
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), 1700); }
+function copyText(text, msg){ const ok=()=>toast(msg); try{ navigator.clipboard.writeText(text).then(ok, ok); }catch{ ok(); } }
+
+/* ───────────── 사이드바: A의 틀 + B의 3단계 트리 ───────────── */
+const OPEN = new Set(['dev']);
+function openIds(){
+  const s = new Set(OPEN);
+  const cur = S.view==='post' ? byId(S.post).cat : S.view==='cat' ? S.cat : null;
+  if(cur && CAT[cur]) pathOf(cur).forEach(n=>s.add(n.id));
+  return s;
+}
+/* 트리는 <details>로 그린다. JS가 없어도 펼치고 접히고, 카테고리 이름은 그냥 링크다. */
+function treeNode(n, d, open){
+  const pad = 4+(d-1)*14;
+  return `<details class="tree-node" data-node="${n.id}" ${open.has(n.id)?'open':''}>
+    <summary class="tree-row ${S.view==='cat'&&S.cat===n.id?'on':''}" style="padding-left:${pad}px"><span class="tw" title="펼치기/접기">${I('chevR',14)}</span><a class="tree-link" href="#" data-cat="${n.id}">${I('folder',16)}<span class="t">${n.name}</span><span class="count">${postsIn(n.id).length}</span></a></summary>
+    <div class="tree-kids">${n.kids.map(k=>treeNode(k, d+1, open)).join('')}${directPosts(n.id).map(p=>treeLeaf(p, d+1)).join('')}</div></details>`;
+}
+const treeLeaf = (p, d) => `<a class="tree-row ${S.view==='post'&&S.post===p.id?'on':''}" href="#" data-post="${p.id}" style="padding-left:${4+(d-1)*14}px"><span class="tw"></span>${I('file',16)}<span class="t">${p.title}</span></a>`;
+function side(){
+  const own=isOwner(), prof=S.side==='profile', open=openIds(), dark=THEME==='dark';
+  const collapse = `<button class="ibtn" data-side title="사이드바 닫기 (⌘\\)">${I('panel')}</button>`;
+  const head = prof ? `<div class="side-head"><span class="site-name">broco.blog</span>${collapse}</div>`
+                    : `<div class="side-head"><a class="brand" data-home><span class="logo">b</span><span>broco</span></a>${collapse}</div>`;
+  const profile = prof ? `<div class="profile"><span class="ava">b</span><b>broco</b><p>서버 개발을 공부하며 배운 것을 정리합니다. 이 블로그는 직접 만든 Ferry로 운영해요.</p>
+      <div class="links"><a class="ibtn" title="Threads">${I('at')}</a><a class="ibtn" title="RSS">${I('rss')}</a><a class="ibtn" title="GitHub">${I('code')}</a></div></div>` : '';
+  const foot = prof ? `<a class="nav-item" data-theme-toggle>${I(dark?'sun':'moon')}<span>${dark?'라이트 모드':'다크 모드'}</span></a>`
+                    : `<div class="me-row"><a class="me" data-nav='{"view":"about"}'><span class="ava">b</span><div><b>broco</b><small>${own?'주인으로 보는 중':'서버 개발을 공부합니다'}</small></div></a><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon')}</button></div>`;
+  return `<div class="full">${head}
+    <div class="side-scroll">${profile}
+      ${own?`<a class="nav-item primary" data-act="new">${I('pen')}<span>새 글</span></a>`:''}
+      <a class="nav-item" data-search>${I('search')}<span>검색</span><kbd>⌘K</kbd></a>
+      <a class="nav-item ${S.view==='home'?'on':''}" data-home>${I('home')}<span>홈</span></a>
+      <a class="nav-item ${S.view==='about'?'on':''}" data-nav='{"view":"about"}'>${I('user')}<span>소개</span></a>
+      ${own?`<a class="nav-item" data-act="cards">${I('bulb')}<span>영감 카드</span><span class="count">12</span></a>`:''}
+      <div class="side-label"><span>카테고리</span>${own?`<span class="add" data-act="newcat" title="카테고리 만들기 (3단계까지)">${I('plus',14)}</span>`:''}</div>
+      ${TREE.map(n=>treeNode(n, 1, open)).join('')}
+      ${own?`<div class="side-label">임시 글</div>${DRAFTS.map(d=>`<a class="hist" data-act="draft"><span class="badge">임시</span>${d.title}</a>`).join('')}`:''}
+      <div class="side-label">최근 글</div>
+      ${sorted().slice(0,5).map(p=>`<a class="hist ${S.view==='post'&&S.post===p.id?'on':''}" data-post="${p.id}">${p.title}</a>`).join('')}
+    </div>
+    <div class="side-foot">${foot}</div>
+  </div>
+  <div class="rail">
+    <button class="ibtn" data-side title="사이드바 열기 (⌘\\)">${I('panel')}</button>
+    ${own?`<button class="ibtn" data-act="new" title="새 글">${I('pen')}</button>`:''}
+    <button class="ibtn" data-search title="검색 (⌘K)">${I('search')}</button>
+    <button class="ibtn" data-home title="홈">${I('home')}</button>
+    <button class="ibtn" data-side title="카테고리 (사이드바 열기)">${I('folder')}</button>
+    ${own?`<button class="ibtn" data-act="cards" title="영감 카드">${I('bulb')}</button>`:''}
+    <div style="flex:1"></div>
+    <a class="ava" data-nav='{"view":"about"}' title="소개">b</a>
+  </div>`;
+}
+
+/* ───────────── 위쪽 막대 ───────────── */
+function topbar(){
+  const post = S.view==='post' ? byId(S.post) : null, dark=THEME==='dark';
+  let left = `<button class="ibtn only-m" data-side title="메뉴">${I('menu')}</button>`;
+  const cr = [];
+  if(post){ pathOf(post.cat).forEach(n=>cr.push(`<a data-cat="${n.id}">${n.name}</a>`)); cr.push(`<span class="cur">${post.title}</span>`); }
+  else if(S.view==='cat' && CAT[S.cat]){ const ps=pathOf(S.cat); ps.slice(0,-1).forEach(n=>cr.push(`<a data-cat="${n.id}">${n.name}</a>`)); cr.push(`<span class="cur">${ps[ps.length-1].name}</span>`); }
+  else if(S.view==='about') cr.push(`<span class="cur">소개</span>`);
+  left += `<nav class="crumb">${cr.join(I('chevR',14))}</nav>`;
+  const right = `${post?`<button class="btn" data-copy>${I('link',16)}<span class="hide-m">링크 복사</span></button>`:''}${post&&isOwner()?`<button class="btn" data-act="edit">${I('pen',16)}<span>고치기</span></button>`:''}<button class="ibtn" data-search title="검색 (⌘K)">${I('search')}</button><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon')}</button>`;
+  return `<header class="top"><div class="top-l">${left}</div><div class="top-r">${right}</div></header>`;
+}
+
+/* ───────────── 홈과 카테고리: C의 카드 (A의 목록으로 바꿀 수 있다) ───────────── */
+const viewToggle = () => `<div class="vt" role="group" aria-label="보기"><button data-layout="card" class="${S.layout!=='list'?'on':''}" title="카드로 보기">${I('grid',16)}</button><button data-layout="list" class="${S.layout==='list'?'on':''}" title="목록으로 보기">${I('list',16)}</button></div>`;
+const cardHTML = p => `<article class="card" data-post="${p.id}">${cover(p)}<div class="card-b"><h3>${p.title}</h3><p>${p.intro}</p><div class="m">${fmt(p.date)} · ${p.read}분 읽기</div></div><div class="card-f"><span class="ava">b</span><span>by <b>broco</b></span><span class="c" style="color:${colorOf(p.cat)[1]}">${CAT[p.cat].name}</span></div></article>`;
+const rowHTML = p => `<article class="row" data-post="${p.id}"><div><div class="row-meta"><span class="p">${pathText(p.cat)}</span><span>·</span><span>${fmt(p.date)}</span><span>·</span><span>${p.read}분</span></div><h2 class="row-title">${p.title}</h2><p class="row-intro">${p.intro}</p></div>${cover(p)}</article>`;
+const postsBlock = list => S.layout==='list' ? `<div class="list-wrap">${list.map(rowHTML).join('')}</div>` : `<div class="grid">${list.map(cardHTML).join('')}</div>`;
+function homeView(){
+  const hero = S.side==='profile' ? `<section class="hero m-only"><span class="ava">b</span><div><h1>broco</h1><p>서버 개발을 공부하며 배운 것을 정리합니다.</p></div></section>` : `<section class="hero"><span class="ava">b</span><div><h1>broco</h1><p>서버 개발을 공부하며 배운 것을 정리합니다. 이해한 만큼만, 예제와 함께.</p><div class="links"><a class="ibtn" title="Threads">${I('at')}</a><a class="ibtn" title="RSS">${I('rss')}</a><a class="ibtn" title="GitHub">${I('code')}</a></div></div></section>`;
+  return `<div class="wrap wide">${hero}
+    <div class="home-bar"><nav class="ctabs"><a class="on" data-home>${I('clock',18)}최신</a>${TREE.map(n=>`<a data-cat="${n.id}">${n.name}</a>`).join('')}</nav>${viewToggle()}</div>
+    ${postsBlock(sorted())}
+  </div>`;
+}
+function catView(){
+  const n = CAT[S.cat] || CAT.backend, ps = pathOf(n.id), list = postsIn(n.id);
+  return `<div class="wrap wide">
+    <nav class="path"><a data-home>홈</a>${ps.slice(0,-1).map(x=>I('chevR',13)+`<a data-cat="${x.id}">${x.name}</a>`).join('')}</nav>
+    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">${n.name}</h1><p class="home-sub" style="margin:0">글 ${list.length}개${n.kids.length?` · 하위 카테고리 ${n.kids.length}개`:''} · ${n.depth}단계${n.depth===3?' (마지막)':''}</p></div>${viewToggle()}</div>
+    ${n.kids.length?`<div class="subs">${n.kids.map(k=>`<a class="sub" data-cat="${k.id}">${I('folder',18)}<span>${k.name}</span><span class="count">${postsIn(k.id).length}</span></a>`).join('')}</div>`:'<div style="height:26px"></div>'}
+    ${list.length ? postsBlock(list) : '<p class="home-sub">아직 글이 없어요.</p>'}
+  </div>`;
+}
+function aboutView(){
+  return `<div class="wrap about"><span class="ava">b</span><h1 class="home-h1">broco</h1><p class="home-sub">서버 개발을 공부하는 사람입니다.</p>
+  <div class="prose"><p>공부한 것을 이해한 만큼만, 예제와 함께 정리합니다. 틀린 곳이 보이면 알려 주세요.</p>
+  <h2>이 블로그</h2><p>글은 노션처럼 블록으로 쓰고, 다 쓰면 발행합니다. 블로그는 직접 만든 오픈소스 <strong>Ferry</strong>로 운영해요. 새 글은 Threads에도 알립니다.</p>
+  <h2>찾아오는 길</h2><ul><li>Threads: @broco</li><li>RSS: /rss.xml</li><li>GitHub: broco</li></ul></div></div>`;
+}
+
+/* ───────────── 글: C의 velog식 / Notion식 ───────────── */
+function postView(p){
+  const notion = S.page==='notion', list=sorted(), i=list.indexOf(p), prev=list[i+1], next=list[i-1];
+  const [c1,c2] = colorOf(p.cat);
+  const hs=[...bodyOf(p).matchAll(/<h([23])>(.*?)<\/h\1>/g)].map((m,k)=>({lv:+m[1], text:m[2].replace(/<[^>]+>/g,''), k}));
+  const pathLinks = pathOf(p.cat).map(n=>`<a data-cat="${n.id}">${n.name}</a>`).join(I('chevR',13));
+  const head = notion
+    ? `<div class="n-icon" style="--c1:${c1};--c2:${c2}">${CAT[p.cat].name.slice(0,1)}</div><h1 class="n-title">${p.title}</h1>
+       <div class="n-props">
+         <div class="n-prop"><span class="k">${I('folder',16)}카테고리</span><span class="n-path">${pathLinks}</span></div>
+         <div class="n-prop"><span class="k">${I('clock',16)}발행일</span><span>${fmt(p.date)}</span></div>
+         <div class="n-prop"><span class="k">${I('file',16)}읽는 시간</span><span>${p.read}분</span></div>
+       </div>`
+    : `<h1 class="v-title">${p.title}</h1>
+       <div class="v-meta"><span>${fmt(p.date)}</span><span>·</span><span>${p.read}분 읽기</span></div>
+       <a class="v-tag" data-cat="${p.cat}">${pathText(p.cat)}</a>`;
+  const pn = `<nav class="pn">${prev?`<a data-post="${prev.id}"><small>${I('chevL',14)}이전 글</small><b>${prev.title}</b></a>`:'<span></span>'}${next?`<a class="nx" data-post="${next.id}"><small>다음 글${I('chevR',14)}</small><b>${next.title}</b></a>`:'<span></span>'}</nav>`;
+  const same = postsIn(p.cat).filter(x=>x!==p).slice(0,3);
+  const related = same.length?`<section class="related"><h4>${CAT[p.cat].name}의 다른 글</h4>${same.map(x=>`<a data-post="${x.id}"><b>${x.title}</b><span>${fmtShort(x.date)}</span></a>`).join('')}</section>`:'';
+  const author = `<section class="author"><span class="ava">b</span><div><b>broco</b><p>서버 개발을 공부하며 배운 것을 정리합니다. 이 블로그는 직접 만든 Ferry로 운영해요.</p></div></section>`;
+  const coverBanner = notion ? (p.img ? `<div class="n-cover img" style="background-image:url(&quot;${OWN_IMG}&quot;)"></div>` : `<div class="n-cover pat" style="--c1:${c1};--c2:${c2}"></div>`) : '';
+  return `<div class="progress"><i></i></div>${coverBanner}
+  <div class="post-wrap ${notion?'nt':''}">
+    ${notion?'':`<div class="float-rail"><div class="float-in"><button class="ibtn" data-copy title="링크 복사">${I('link')}</button><button class="ibtn" data-top title="맨 위로">${I('arrowUp')}</button></div></div>`}
+    <article class="post">${head}<div class="prose">${bodyOf(p)}</div>${notion ? pn + related : author + pn + related}</article>
+    ${hs.length?`<aside class="toc"><nav class="toc-in" style="${notion?'top:70px':''}">${hs.map(h=>`<a data-scroll="${h.k}" class="${h.lv===3?'sub':''}">${h.text}</a>`).join('')}</nav></aside>`:''}
+  </div>`;
+}
+
+/* ───────────── 상태, 그리기 ───────────── */
+const LS = (k, v) => { try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch{ return null; } };
+let THEME = LS('ferry-v3-theme') || 'light';
+let SIDE_CLOSED = LS('ferry-v3-side')==='closed';
+let MOBILE_OPEN = false, S = readURL(), AC = new AbortController();
+const mobile = () => innerWidth <= 860;
+const isClosed = () => mobile() ? !MOBILE_OPEN : SIDE_CLOSED;
+function readURL(){
+  const s = Object.fromEntries(new URLSearchParams(location.search));
+  s.view ||= 'home'; s.post ||= 'rust-ownership'; s.side ||= 'profile'; s.page ||= 'velog'; s.layout ||= 'card';
+  if(s.view==='cat' && !CAT[s.cat]) s.cat='backend';
+  return s;
+}
+function nav(patch, push=false, keepScroll=false){
+  Object.assign(S, patch);
+  for(const k of Object.keys(S)) if(S[k]==null || S[k]==='') delete S[k];
+  MOBILE_OPEN = false;
+  try{ history[push?'pushState':'replaceState'](null, '', '?'+new URLSearchParams(S)); }catch{}
+  const y = scrollY; render(); window.scrollTo(0, keepScroll ? y : 0);
+}
+function render(){
+  AC.abort(); AC = new AbortController();
+  document.documentElement.dataset.theme = THEME;
+  const content = S.view==='post' ? postView(byId(S.post)) : S.view==='cat' ? catView() : S.view==='about' ? aboutView() : homeView();
+  $('#app').innerHTML = `<div class="shell ${isClosed()?'closed':''}">
+    <aside class="side" aria-label="사이드바">${side()}</aside>
+    <div class="main">${topbar()}<main class="content">${content}</main></div>
+    <div class="scrim" data-side></div>
+  </div>`;
+  enhance($('#app'));
+  renderSwitcher();
+}
+function enhance(root){
+  highlight(root);
+  $$('.prose pre', root).forEach(pre=>{
+    const box=document.createElement('div'); box.className='codeblock';
+    box.innerHTML=`<div class="cb-head"><span>${pre.dataset.lang||'code'}</span><button data-copycode>${I('copy',14)}복사</button></div>`;
+    pre.replaceWith(box); box.appendChild(pre);
+  });
+  $$('.prose h2, .prose h3', root).forEach((h,k)=>{ h.id='h-'+k; h.insertAdjacentHTML('afterbegin', `<a class="anchor" data-scroll="${k}" aria-hidden="true">#</a>`); });
+  const bar=$('.progress i', root), toc=$$('.toc-in a', root), hs=$$('.prose h2, .prose h3', root);
+  if(bar){
+    const onScroll=()=>{
+      const max=document.documentElement.scrollHeight-innerHeight;
+      bar.style.width=(max>0?Math.min(100, scrollY/max*100):0)+'%';
+      let cur=-1; hs.forEach((h,k)=>{ if(h.getBoundingClientRect().top<110) cur=k; });
+      toc.forEach((a,k)=>a.classList.toggle('on', k===cur));
+    };
+    addEventListener('scroll', onScroll, {signal:AC.signal}); onScroll();
+  }
+}
+function toggleSide(){
+  const shell=$('.shell'); if(!shell) return;
+  const closed=!shell.classList.contains('closed');
+  if(mobile()) MOBILE_OPEN=!closed; else { SIDE_CLOSED=closed; LS('ferry-v3-side', closed?'closed':'open'); }
+  shell.classList.toggle('closed', closed);
+}
+function toggleTheme(){ THEME = THEME==='dark'?'light':'dark'; LS('ferry-v3-theme', THEME); const y=scrollY; render(); window.scrollTo(0,y); }
+function renderSwitcher(){
+  const b = (attr, val, cur, label, title='') => `<button ${attr}="${val}" class="${cur===val?'on':''}" title="${title}">${label}</button>`;
+  $('#pt').innerHTML =
+    `<div class="grp"><span class="gl">사이드바</span>${b('data-sw-side','compact',S.side,'간결','A처럼 로고만')}${b('data-sw-side','profile',S.side,'프로필','C처럼 프로필을 사이드바에')}</div><span class="sep"></span>
+     <div class="grp"><span class="gl">글</span>${b('data-sw-page','velog',S.page,'velog')}${b('data-sw-page','notion',S.page,'Notion')}</div><span class="sep"></span>
+     <div class="grp">${b('data-sw-view','home',S.view,'홈')}${b('data-sw-view','cat',S.view,'카테고리','3단계 카테고리 페이지')}${b('data-sw-view','post',S.view,'글')}</div><span class="sep"></span>
+     <div class="grp">${b('data-sw-owner','0',isOwner()?'1':'0','독자','로그인하지 않은 독자')}${b('data-sw-owner','1',isOwner()?'1':'0','주인','로그인한 주인')}</div>`;
+}
+
+/* ───────────── 검색 ───────────── */
+let SEARCH_OPEN=false;
+function openSearch(){
+  SEARCH_OPEN=true;
+  $('#search').innerHTML = `<div class="sx"><div class="sx-box" role="dialog" aria-label="검색"><div class="sx-in">${I('search')}<input id="sxq" placeholder="제목, 내용, 카테고리로 글 찾기" autocomplete="off"><kbd>esc</kbd></div><div class="sx-list" id="sxl"></div><div class="sx-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> 고르기</span><span><kbd>enter</kbd> 열기</span><span><kbd>esc</kbd> 닫기</span></div></div></div>`;
+  const q=$('#sxq'); let idx=0, res=[];
+  const mark=(s,t)=>{ if(!t) return esc(s); const i=s.toLowerCase().indexOf(t); return i<0?esc(s):`${esc(s.slice(0,i))}<mark>${esc(s.slice(i,i+t.length))}</mark>${esc(s.slice(i+t.length))}`; };
+  const draw=()=>{ const t=q.value.trim().toLowerCase();
+    res=sorted().filter(p=>!t || (p.title+' '+p.intro+' '+pathText(p.cat)).toLowerCase().includes(t));
+    idx=Math.min(idx, Math.max(res.length-1,0));
+    $('#sxl').innerHTML = res.length ? res.map((p,i)=>`<div class="sx-item ${i===idx?'on':''}" data-sx="${p.id}">${I('file',17)}<div><div class="t">${mark(p.title,t)}</div><div class="s">${pathText(p.cat)} · ${fmt(p.date)}</div></div></div>`).join('') : `<div class="sx-empty">“${esc(q.value)}”에 맞는 글이 없어요.</div>`;
+    $('.sx-item.on')?.scrollIntoView({block:'nearest'}); };
+  q.addEventListener('input', ()=>{ idx=0; draw(); });
+  q.addEventListener('keydown', e=>{
+    if(e.key==='ArrowDown'){ idx=Math.min(idx+1, res.length-1); draw(); e.preventDefault(); }
+    else if(e.key==='ArrowUp'){ idx=Math.max(idx-1, 0); draw(); e.preventDefault(); }
+    else if(e.key==='Enter' && res[idx]){ closeSearch(); nav({view:'post', post:res[idx].id}, true); }
+    else if(e.key==='Escape'){ closeSearch(); }
+    e.stopPropagation();
+  });
+  draw(); q.focus();
+}
+function closeSearch(){ SEARCH_OPEN=false; $('#search').innerHTML=''; }
+
+/* ───────────── 입력 ───────────── */
+document.addEventListener('click', e=>{
+  const t=e.target;
+  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-view],[data-sw-owner]');
+  if(sw){ const d=sw.dataset;
+    if(d.swSide) nav({side:d.swSide}, false, true);
+    else if(d.swPage) nav({page:d.swPage, view:'post'}, false, S.view==='post');
+    else if(d.swView) nav({view:d.swView, cat: d.swView==='cat' ? (CAT[S.cat]?S.cat:'backend') : S.cat});
+    else nav({owner: d.swOwner==='1'?'1':null}, false, true);
+    return; }
+  const sx=t.closest('[data-sx]'); if(sx){ closeSearch(); nav({view:'post', post:sx.dataset.sx}, true); return; }
+  if(t.classList.contains('sx')){ closeSearch(); return; }
+  if(t.closest('[data-side]')){ e.preventDefault(); toggleSide(); return; }
+  if(t.closest('[data-search]')){ e.preventDefault(); openSearch(); return; }
+  if(t.closest('[data-theme-toggle]')){ e.preventDefault(); toggleTheme(); return; }
+  const lay=t.closest('[data-layout]'); if(lay){ nav({layout:lay.dataset.layout}, false, true); return; }
+  if(t.closest('[data-copycode]')){ copyText(t.closest('.codeblock').querySelector('pre').textContent, '코드를 복사했어요'); return; }
+  if(t.closest('[data-copy]')){ copyText(location.href, '글 주소를 복사했어요'); return; }
+  if(t.closest('[data-top]')){ window.scrollTo({top:0, behavior:'smooth'}); return; }
+  const sc=t.closest('[data-scroll]'); if(sc){ e.preventDefault(); document.getElementById('h-'+sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'}); return; }
+  const act=t.closest('[data-act]'); if(act){ e.preventDefault(); toast({new:'새 글 쓰기 화면은 이 시안의 범위 밖이에요', newcat:'카테고리는 3단계까지 만들 수 있어요 (화면은 범위 밖)', cards:'영감 카드 화면은 이 시안의 범위 밖이에요', draft:'임시 글은 주인만 봐요 (화면은 범위 밖)', edit:'글쓰기 화면은 이 시안의 범위 밖이에요'}[act.dataset.act]||'범위 밖이에요'); return; }
+  const nv=t.closest('[data-nav]'); if(nv){ e.preventDefault(); nav(JSON.parse(nv.dataset.nav), true); return; }
+  const po=t.closest('[data-post]'); if(po){ e.preventDefault(); nav({view:'post', post:po.dataset.post}, true); return; }
+  const ca=t.closest('[data-cat]'); if(ca){ e.preventDefault(); nav({view:'cat', cat:ca.dataset.cat}, true); return; }
+  if(t.closest('[data-home]')){ e.preventDefault(); nav({view:'home'}, true); return; }
+  if(t.closest('a[href="#"]')) e.preventDefault();
+});
+document.addEventListener('keydown', e=>{
+  const mod = e.metaKey || e.ctrlKey;
+  if(mod && (e.key==='k' || e.key==='K')){ e.preventDefault(); SEARCH_OPEN ? closeSearch() : openSearch(); return; }
+  if(mod && (e.key==='\\' || e.key==='.')){ e.preventDefault(); toggleSide(); return; }
+});
+let wasMobile = mobile();
+document.addEventListener('toggle', e=>{ const d=e.target; if(d.matches?.('details.tree-node')) d.open?OPEN.add(d.dataset.node):OPEN.delete(d.dataset.node); }, true);
+addEventListener('resize', ()=>{ if(mobile()!==wasMobile){ wasMobile=mobile(); MOBILE_OPEN=false; render(); } });
+addEventListener('popstate', ()=>{ S=readURL(); render(); });
+render();
+</script>
+</body>
+</html>

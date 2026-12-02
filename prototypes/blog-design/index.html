@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Ferry 블로그 디자인 시안</title>
+<!--
+  PROTOTYPE: 버릴 코드다. 실제 Ferry 코드가 아니다.
+
+  질문: "Ferry 블로그(ADR 0013)에서 독자가 보는 화면은 어떤 모양이어야 하나?"
+  계획: 시안 다섯 개(A~E)를 이 파일 하나에서 ?variant=A..E 로 바꿔 본다. 시안마다 '홈(글 목록)'과 '글' 두 화면이 있다.
+  바꾸는 법: 아래쪽 검은 막대의 ◀ ▶, 또는 키보드 ← →. 막대의 [홈] [글]로 화면을 바꾼다.
+
+  글 본문 HTML은 Ferry가 앞으로 그릴 모양을 가정했다(시맨틱 HTML + 노션식 블록: 콜아웃, 토글, 할 일).
+  시안마다 같은 본문에 CSS만 다르게 입힌다. 글과 숫자는 모두 가짜다.
+
+  실행: open prototypes/blog-design/index.html
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+<style>
+/* ───────────── 공통 ───────────── */
+:root{--sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--serif:"Noto Serif KR","AppleMyungjo",serif;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;--hand:"Nanum Pen Script",cursive}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+a{color:inherit;text-decoration:none}
+[data-post],[data-home],[data-nav],[data-board],[data-scroll]{cursor:pointer}
+img{max-width:100%;display:block}
+.post-body figure{margin:0}
+.post-body figure img{width:100%;height:auto}
+.post-body details>summary{cursor:pointer}
+.post-body ul.todo{list-style:none;padding-left:0}
+.post-body ul.todo li{display:flex;gap:8px;align-items:flex-start}
+.post-body ul.todo input{margin:.35em 0 0}
+.post-body ul.todo li.done>span{text-decoration:line-through;opacity:.55}
+
+/* 시안 바꾸는 막대: 디자인의 일부가 아니다 */
+#pt{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:4px;padding:5px;background:#0b0b0c;color:#fff;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.1);font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Pretendard Variable",sans-serif;user-select:none}
+#pt button{all:unset;cursor:pointer;padding:8px 12px;border-radius:999px;color:#c9c9cf}
+#pt button:hover{background:#222;color:#fff}
+#pt button.on{background:#fff;color:#000}
+#pt .lbl{min-width:290px;text-align:center;padding:0 6px}
+#pt .lbl b{display:inline-block;background:#ffd84d;color:#000;border-radius:6px;padding:1px 6px;margin-right:6px}
+#pt .lbl small{display:block;color:#8e8e96;font-size:11px;margin-top:4px;font-weight:400}
+#pt .sep{width:1px;height:24px;background:#333;margin:0 4px}
+
+/* 코드 색 (시안마다 덮어쓴다) */
+.hl-comment{font-style:italic}
+
+/* ───────────── A. 문서형 (Notion) ───────────── */
+.v-A{background:#fff;color:rgb(55,53,47);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Helvetica,"Apple Color Emoji",Arial,"Apple SD Gothic Neo",sans-serif}
+.a-top{position:sticky;top:0;z-index:5;height:45px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);font-size:14px}
+.a-crumb{display:flex;align-items:center}
+.a-crumb a{padding:2px 6px;border-radius:4px}
+.a-crumb a:hover,.a-actions span:hover{background:rgba(55,53,47,.08)}
+.a-crumb .sep{color:rgba(55,53,47,.35);margin:0 1px}
+.a-actions{display:flex;gap:2px;color:rgba(55,53,47,.85)}
+.a-actions span{padding:4px 8px;border-radius:4px;cursor:default}
+.a-cover{height:30vh;max-height:280px;min-height:170px;background-size:cover;background-position:center}
+.a-page{max-width:900px;margin:0 auto;padding:0 96px 160px}
+.a-icon{font-size:78px;line-height:1.1;margin-top:-42px;position:relative;width:max-content}
+.a-title{font-size:40px;font-weight:700;line-height:1.2;margin:8px 0 6px;letter-spacing:-.01em}
+.a-desc{font-size:16px;line-height:1.5;color:rgba(55,53,47,.75);margin:0 0 4px}
+.a-callout{display:flex;gap:10px;background:rgb(241,241,239);border-radius:4px;padding:16px 16px 16px 12px;margin:16px 0 30px;font-size:16px;line-height:1.5}
+.a-dbtitle{font-size:20px;font-weight:700;margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.a-dbhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgb(233,233,231);font-size:14px}
+.a-tabs{display:flex;gap:2px}
+.a-tabs a{padding:8px 8px 7px;color:rgba(55,53,47,.6);border-bottom:2px solid transparent;margin-bottom:-1px}
+.a-tabs a.on{color:rgb(55,53,47);border-color:rgb(55,53,47);font-weight:500}
+.a-dbtools{display:flex;gap:2px;color:rgba(55,53,47,.6);align-items:center}
+.a-dbtools span{padding:4px 6px;border-radius:4px}
+.a-table{width:100%;border-collapse:collapse;font-size:14px}
+.a-table th{font-weight:400;color:rgba(55,53,47,.6);text-align:left;padding:0 8px;height:33px;border-bottom:1px solid rgb(233,233,231);border-right:1px solid rgb(233,233,231);white-space:nowrap}
+.a-table td{padding:6px 8px;border-bottom:1px solid rgb(233,233,231);border-right:1px solid rgb(233,233,231);vertical-align:top}
+.a-table th:last-child,.a-table td:last-child{border-right:none}
+.a-table tr:hover td{background:rgba(55,53,47,.03)}
+.a-name{display:flex;gap:6px;align-items:flex-start;font-weight:500;line-height:1.5}
+.a-name .t{border-bottom:1px solid rgba(55,53,47,.16)}
+.a-open{opacity:0;font-size:12px;color:rgba(55,53,47,.6);border:1px solid rgb(233,233,231);border-radius:4px;padding:0 6px;margin-left:auto;background:#fff;box-shadow:0 1px 2px rgba(15,15,15,.1);white-space:nowrap}
+.a-table tr:hover .a-open{opacity:1}
+.a-pill{display:inline-block;padding:0 6px;border-radius:3px;font-size:14px;line-height:20px;margin:0 4px 4px 0;white-space:nowrap;color:rgb(50,48,44)}
+.a-date{color:rgba(55,53,47,.65);white-space:nowrap}
+.a-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding-top:16px}
+.a-gcard{border-radius:4px;box-shadow:rgba(15,15,15,.1) 0 0 0 1px,rgba(15,15,15,.1) 0 2px 4px;overflow:hidden;background:#fff}
+.a-gcard:hover{background:rgb(251,251,250)}
+.a-gcover{height:124px;display:flex;align-items:flex-end;padding:10px 12px;font-size:38px;background-size:cover}
+.a-gbody{padding:8px 10px 10px;font-size:14px}
+.a-gtitle{font-weight:500;margin-bottom:6px;line-height:1.45}
+.a-gintro{color:rgba(55,53,47,.6);font-size:12px;line-height:1.5;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.a-board{display:flex;gap:14px;padding-top:16px;overflow-x:auto;padding-bottom:12px}
+.a-col{flex:0 0 236px;border-radius:6px;padding:8px}
+.a-colhead{font-size:14px;margin:2px 2px 10px;display:flex;gap:6px;align-items:center}
+.a-colhead em{color:rgba(55,53,47,.45);font-style:normal}
+.a-col .a-gcard{margin-bottom:8px}
+.a-col .a-gcover{height:72px;font-size:28px}
+.a-props{font-size:14px;margin:16px 0 4px}
+.a-prop{display:flex;min-height:34px;align-items:flex-start}
+.a-prop .k{width:150px;flex:none;color:rgba(55,53,47,.6);display:flex;gap:8px;padding:7px 6px 6px 0}
+.a-prop .v{padding:6px 8px;flex:1;line-height:1.5}
+.a-sub{border-top:1px solid rgb(233,233,231);margin:10px 0 28px;padding-top:12px;font-size:14px;color:rgba(55,53,47,.45)}
+.a-pagelinks{margin-top:56px;border-top:1px solid rgb(233,233,231);padding-top:12px;font-size:16px}
+.a-pagelinks a{display:flex;gap:6px;padding:4px 2px;border-radius:4px;line-height:1.5}
+.a-pagelinks a:hover{background:rgba(55,53,47,.06)}
+.a-pagelinks a .t{border-bottom:1px solid rgba(55,53,47,.25);font-weight:500}
+.a-toc{position:fixed;right:18px;top:34%;display:flex;flex-direction:column;gap:12px;align-items:flex-end;padding:10px 0 10px 30px}
+.a-toc i{display:block;width:16px;height:2px;border-radius:2px;background:rgba(55,53,47,.2)}
+.a-toc i.sub{width:10px}
+.a-tocpanel{display:none;position:absolute;right:0;top:-8px;width:240px;background:#fff;border-radius:8px;box-shadow:rgba(15,15,15,.05) 0 0 0 1px,rgba(15,15,15,.1) 0 3px 6px,rgba(15,15,15,.2) 0 9px 24px;padding:6px;font-size:13px}
+.a-tocpanel a{display:block;padding:5px 8px;border-radius:4px;color:rgba(55,53,47,.75)}
+.a-tocpanel a.sub{padding-left:20px}
+.a-tocpanel a:hover{background:rgba(55,53,47,.06)}
+.a-toc:hover .a-tocpanel{display:block}
+.v-A .post-body{font-size:16px;line-height:1.5;max-width:708px}
+.v-A .post-body p{margin:1px 0;padding:3px 2px}
+.v-A .post-body h2{font-size:1.875em;font-weight:600;line-height:1.3;margin:1.6em 0 4px;padding:3px 2px}
+.v-A .post-body h3{font-size:1.5em;font-weight:600;line-height:1.3;margin:1.2em 0 1px;padding:3px 2px}
+.v-A .post-body ul,.v-A .post-body ol{margin:1px 0;padding-left:1.7em}
+.v-A .post-body li{padding:3px 0}
+.v-A .post-body ul ul{list-style:circle}
+.v-A .post-body blockquote{margin:5px 0;padding:3px 14px;border-left:3px solid currentColor;font-size:1.2em}
+.v-A .post-body .callout{display:flex;gap:10px;margin:5px 0;padding:16px 16px 16px 12px;background:rgb(241,241,239);border-radius:4px}
+.v-A .post-body .callout p{margin:0;padding:0}
+.v-A .post-body details{margin:2px 0;padding:3px 2px}
+.v-A .post-body summary{list-style:none;display:flex;gap:6px;align-items:baseline}
+.v-A .post-body summary::before{content:"▸";font-size:.85em;width:18px;transition:transform .15s;display:inline-block}
+.v-A .post-body details[open] summary::before{transform:rotate(90deg)}
+.v-A .post-body details>div{padding-left:24px}
+.v-A .post-body pre{position:relative;background:rgb(247,246,243);border-radius:4px;padding:34px 16px 32px 32px;margin:6px 0;overflow-x:auto;font:85%/1.5 "SFMono-Regular",Menlo,Consolas,"PT Mono",monospace;tab-size:2}
+.v-A .post-body pre::before{content:attr(data-lang);position:absolute;top:8px;left:12px;font:12px ui-sans-serif,-apple-system,sans-serif;color:rgba(55,53,47,.5);text-transform:capitalize}
+.v-A .post-body :not(pre)>code{font:85% "SFMono-Regular",Menlo,monospace;color:#eb5757;background:rgba(135,131,120,.15);border-radius:4px;padding:.2em .4em}
+.v-A .post-body table{margin:8px 0;border-collapse:collapse;font-size:14px}
+.v-A .post-body th,.v-A .post-body td{border:1px solid rgb(233,233,231);padding:7px 9px;text-align:left;vertical-align:top}
+.v-A .post-body th{background:rgb(247,246,243);font-weight:500}
+.v-A .post-body hr{border:none;border-top:1px solid rgba(55,53,47,.16);margin:14px 0}
+.v-A .post-body figure{margin:10px 0}
+.v-A .post-body figcaption{color:rgba(55,53,47,.6);font-size:14px;padding:6px 2px 4px}
+.v-A .post-body a{border-bottom:.05em solid rgba(55,53,47,.4);opacity:.9}
+.v-A .hl-keyword{color:rgb(0,119,170)} .v-A .hl-string{color:rgb(102,153,0)} .v-A .hl-comment{color:slategray}
+.v-A .hl-built_in{color:rgb(221,74,104)} .v-A .hl-type{color:rgb(153,0,85)} .v-A .hl-variable{color:rgb(233,150,18)}
+
+/* ───────────── B. 피드형 (Facebook 느낌) ───────────── */
+.v-B{background:#f0f2f5;color:#080809;font-size:15px}
+.b-nav{position:sticky;top:0;z-index:20;height:56px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px}
+.b-brand{display:flex;gap:8px;align-items:center}
+.b-logo{width:40px;height:40px;border-radius:50%;background:#1b74e4;color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center}
+.b-search{background:#f0f2f5;border-radius:999px;padding:10px 14px;color:#65686c;width:240px}
+.b-mid{display:flex}
+.b-mid a{width:104px;height:56px;display:grid;place-items:center;color:#65686c;font-size:21px;border-bottom:3px solid transparent}
+.b-mid a.on{color:#1b74e4;border-color:#1b74e4}
+.b-right{display:flex;justify-content:flex-end;gap:8px}
+.b-circle{width:40px;height:40px;border-radius:50%;background:#e4e6eb;display:grid;place-items:center;font-size:17px}
+.b-profile{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.b-in{max-width:1100px;margin:0 auto}
+.b-cover{height:340px;border-radius:0 0 12px 12px;background-size:cover;position:relative}
+.b-ident{display:flex;align-items:flex-end;gap:18px;padding:0 32px 16px;margin-top:-80px;position:relative}
+.b-avatar{width:168px;height:168px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font-size:74px;flex:none;background:linear-gradient(135deg,#ffe0b2,#ffccbc)}
+.b-name{flex:1;padding-bottom:10px}
+.b-name h1{font-size:32px;margin:0 0 4px;font-weight:700}
+.b-name .sub{color:#65686c;font-weight:600}
+.b-faces{display:flex;margin-top:8px}
+.b-faces span{width:32px;height:32px;border-radius:50%;border:2px solid #fff;margin-left:-8px;display:grid;place-items:center;font-size:15px}
+.b-faces span:first-child{margin-left:0}
+.b-btns{display:flex;gap:8px;padding-bottom:14px}
+.b-btn{display:inline-flex;gap:6px;align-items:center;padding:0 14px;height:36px;border-radius:6px;background:#e4e6eb;font-weight:600;cursor:pointer}
+.b-btn.pri{background:#1b74e4;color:#fff}
+.b-tabs{display:flex;gap:4px;border-top:1px solid #ced0d4;margin:0 32px}
+.b-tabs a{padding:16px;font-weight:600;color:#65686c}
+.b-tabs a.on{color:#1b74e4;box-shadow:inset 0 -3px 0 #1b74e4}
+.b-main{max-width:1100px;margin:16px auto 120px;padding:0 16px;display:grid;grid-template-columns:2fr 3fr;gap:16px;align-items:start}
+.b-side{position:sticky;top:72px;display:flex;flex-direction:column;gap:16px}
+.b-card{background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.2);padding:12px 16px}
+.b-card h3{font-size:20px;margin:4px 0 12px;font-weight:700}
+.b-info{display:flex;gap:10px;align-items:center;margin:10px 0}
+.b-info i{font-style:normal;width:20px;text-align:center}
+.b-chip{display:inline-block;background:#f0f2f5;border-radius:999px;padding:6px 12px;margin:0 6px 8px 0;font-size:14px;font-weight:600}
+.b-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:8px;overflow:hidden}
+.b-tiles div{aspect-ratio:1;display:grid;place-items:center;font-size:30px;background-size:cover}
+.b-feed{display:flex;flex-direction:column;gap:16px}
+.b-composer .row{display:flex;gap:8px;align-items:center}
+.b-composer .fake{flex:1;background:#f0f2f5;border-radius:999px;padding:10px 14px;color:#65686c}
+.b-composer .acts{display:flex;justify-content:space-around;border-top:1px solid #ced0d4;margin-top:12px;padding-top:8px;color:#65686c;font-weight:600;font-size:14px}
+.b-post{padding:12px 0 4px}
+.b-hd{display:flex;gap:8px;padding:0 16px;align-items:center}
+.b-ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none;background:linear-gradient(135deg,#ffe0b2,#ffccbc)}
+.b-who b{font-weight:600}
+.b-meta{color:#65686c;font-size:13px}
+.b-pin{margin-left:auto;color:#65686c;font-size:13px}
+.b-txt{padding:10px 16px;line-height:1.5}
+.b-link{margin-top:4px;cursor:pointer}
+.b-link .img{height:270px;display:grid;place-items:center;font-size:84px;background-size:cover}
+.b-link .cap{background:#f0f2f5;padding:10px 16px;border-bottom:1px solid #ced0d4}
+.b-link .dom{font-size:13px;color:#65686c;text-transform:uppercase}
+.b-link .t{font-weight:600;font-size:17px;margin:3px 0;line-height:1.3}
+.b-link .d{color:#65686c;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-counts{display:flex;justify-content:space-between;padding:10px 16px;color:#65686c}
+.b-react{display:inline-flex;align-items:center;gap:4px}
+.b-react i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;border:2px solid #fff;margin-right:-6px}
+.b-actions{display:flex;margin:0 16px;border-top:1px solid #ced0d4;padding:4px 0}
+.b-actions span{flex:1;text-align:center;padding:8px;border-radius:4px;color:#65686c;font-weight:600;cursor:pointer}
+.b-actions span:hover{background:#f2f2f2}
+.b-read{max-width:1100px;margin:16px auto 120px;padding:0 16px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.b-article{padding:20px 0 6px}
+.b-article .b-hd{padding:0 24px}
+.b-article h1{font-size:30px;line-height:1.35;margin:16px 24px 14px;font-weight:700;letter-spacing:-.01em}
+.b-article .cover{height:340px;margin:0 0 12px;display:grid;place-items:center;font-size:110px;background-size:cover}
+.v-B .post-body{padding:8px 24px 16px;font-size:17px;line-height:1.75;color:#1c1e21}
+.v-B .post-body p{margin:0 0 14px}
+.v-B .post-body h2{font-size:24px;margin:36px 0 12px;font-weight:700}
+.v-B .post-body h3{font-size:20px;margin:28px 0 10px}
+.v-B .post-body ul,.v-B .post-body ol{padding-left:1.4em;margin:0 0 14px}
+.v-B .post-body blockquote{margin:16px 0;padding:12px 16px;border-left:4px solid #1b74e4;background:#f5f8ff;border-radius:0 8px 8px 0;font-weight:500}
+.v-B .post-body .callout{display:flex;gap:10px;margin:16px 0;padding:14px 16px;background:#e7f3ff;border-radius:12px}
+.v-B .post-body .callout p{margin:0}
+.v-B .post-body details{margin:12px 0;background:#f0f2f5;border-radius:12px;padding:10px 16px}
+.v-B .post-body summary{font-weight:600}
+.v-B .post-body details>div{margin-top:8px}
+.v-B .post-body pre{background:#1c1e21;color:#e4e6eb;border-radius:12px;padding:18px 20px;font:14px/1.6 var(--mono);overflow-x:auto}
+.v-B .post-body :not(pre)>code{background:#f0f2f5;border-radius:6px;padding:2px 6px;font:.88em var(--mono)}
+.v-B .post-body table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #ced0d4;border-radius:10px;overflow:hidden;font-size:15px;margin:0 0 14px}
+.v-B .post-body th{background:#f0f2f5;text-align:left;padding:10px 12px;font-weight:600}
+.v-B .post-body td{padding:10px 12px;border-top:1px solid #e4e6eb}
+.v-B .post-body figure{margin:16px 0}
+.v-B .post-body figure img{border-radius:10px}
+.v-B .post-body figcaption{text-align:center;color:#65686c;font-size:14px;margin-top:8px}
+.v-B .post-body hr{border:none;height:1px;background:#ced0d4;margin:28px 0}
+.v-B .post-body a{color:#1b74e4;font-weight:500}
+.v-B .hl-keyword{color:#ff7b72} .v-B .hl-string{color:#a5d6ff} .v-B .hl-comment{color:#8b949e}
+.v-B .hl-built_in{color:#d2a8ff} .v-B .hl-type{color:#ffa657} .v-B .hl-variable{color:#79c0ff}
+.b-tags{padding:0 24px 12px}
+.b-cmts{padding:8px 16px 16px}
+.b-cmt{display:flex;gap:8px;margin:12px 0 0}
+.b-cmt .b-ava{width:32px;height:32px;font-size:15px}
+.b-bub{background:#f0f2f5;border-radius:18px;padding:8px 12px;line-height:1.4}
+.b-bub b{display:block;font-size:13px}
+.b-sm{font-size:12px;color:#65686c;margin:4px 12px;font-weight:600}
+.b-write{display:flex;gap:8px;align-items:center;margin-top:14px}
+.b-write .fake{flex:1;background:#f0f2f5;border-radius:18px;padding:9px 12px;color:#65686c}
+.b-mini a{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}
+.b-mini a:hover{background:#f2f2f2}
+.b-mini .th{width:56px;height:56px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:24px;background-size:cover}
+.b-mini .tt{font-weight:600;font-size:14px;line-height:1.35}
+.b-mini .mm{color:#65686c;font-size:12px;margin-top:2px}
+
+/* ───────────── C. 캔버스형 (Muse 느낌) ───────────── */
+.v-C{background:#ebe8e1;color:#1d1d1f}
+.c-view{position:fixed;inset:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.c-view.grabbing{cursor:grabbing}
+.c-world{position:absolute;left:0;top:0;transform-origin:0 0}
+.c-item{position:absolute;cursor:pointer;transition:box-shadow .15s}
+.c-item.lifted{z-index:50;filter:drop-shadow(0 14px 22px rgba(0,0,0,.18))}
+.c-card{background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.06)}
+.c-card:hover{box-shadow:0 2px 4px rgba(0,0,0,.1),0 10px 28px rgba(0,0,0,.12)}
+.c-label{position:absolute;left:2px;top:100%;margin-top:8px;font-size:13px;font-weight:600;color:#3a3a3c;display:flex;gap:6px;align-items:baseline;white-space:nowrap}
+.c-label em{font-style:normal;color:#8e8e93;font-weight:400;font-size:12px}
+.c-board{background:#f6f4ef;overflow:hidden}
+.c-mini{position:absolute;background:#fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.14);overflow:hidden;font-size:9.5px;line-height:1.35}
+.c-mini .art{height:46px;display:grid;place-items:center;font-size:20px;background-size:cover}
+.c-mini .tx{padding:6px 7px 7px;font-weight:600}
+.c-post{overflow:hidden}
+.c-post .art{height:118px;display:grid;place-items:center;font-size:46px;background-size:cover}
+.c-post .tx{padding:11px 13px 13px}
+.c-post h4{margin:0 0 5px;font-size:14.5px;line-height:1.38}
+.c-post p{margin:0;color:#6e6e73;font-size:12.5px;line-height:1.55}
+.c-post .dt{margin-top:8px;font-size:11px;color:#8e8e93}
+.c-note{background:#fff7b8;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.08);padding:16px 16px 18px;font-size:14px;line-height:1.6;border-radius:2px;cursor:default}
+.c-text{font-size:14px;line-height:1.75;color:#2c2c2e;cursor:default}
+.c-text b{font-size:15px}
+.c-ink{position:absolute;font-family:var(--hand);color:#2c2c2e;pointer-events:none;white-space:nowrap;line-height:1}
+.c-ink.red{color:#d6453d}
+.c-ink.blue{color:#2f5bd3}
+.c-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.c-crumb{position:fixed;top:14px;left:16px;z-index:30;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:#3a3a3c;background:rgba(235,232,225,.85);backdrop-filter:blur(8px);padding:7px 11px;border-radius:9px}
+.c-crumb a{color:#8e8e93}
+.c-crumb a:hover{color:#1d1d1f}
+.c-hint{position:fixed;left:16px;bottom:24px;z-index:30;font-size:12px;color:#8e8e93}
+.c-zoom{position:fixed;right:16px;bottom:22px;z-index:30;display:flex;gap:2px;align-items:center;background:rgba(255,255,255,.7);border-radius:9px;padding:3px;font-size:12px;color:#3a3a3c}
+.c-zoom button{all:unset;cursor:pointer;width:28px;height:26px;text-align:center;border-radius:6px}
+.c-zoom button:hover{background:#fff}
+.c-zoom span{min-width:44px;text-align:center}
+.c-read{min-height:100vh;padding:70px 24px 140px;display:grid;grid-template-columns:minmax(0,760px) 300px;gap:40px;justify-content:center;align-items:start}
+.c-paper{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px rgba(0,0,0,.08);padding:56px 64px 64px;animation:cZoom .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes cZoom{from{transform:scale(.93);opacity:0}to{transform:none;opacity:1}}
+.c-paper .art{height:220px;margin:-56px -64px 36px;border-radius:6px 6px 0 0;display:grid;place-items:center;font-size:86px;background-size:cover}
+.c-paper h1{font-size:34px;line-height:1.3;margin:4px 0 10px;letter-spacing:-.02em}
+.c-meta{color:#8e8e93;font-size:13px;margin-bottom:30px}
+.c-margin{position:sticky;top:70px;display:flex;flex-direction:column;gap:22px}
+.c-margin .c-note{transform:rotate(1.2deg)}
+.c-margin .c-card{padding:14px 16px;font-size:13.5px;line-height:1.5}
+.c-margin .c-card h5{margin:0 0 8px;font-size:12px;color:#8e8e93;font-weight:600}
+.c-margin .c-card a{display:block;padding:3px 0;color:#3a3a3c}
+.c-margin .c-card a.sub{padding-left:12px;color:#6e6e73}
+.c-rel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.c-rel .c-post .art{height:70px;font-size:28px}
+.c-rel .c-post h4{font-size:12.5px}
+.c-hand{font-family:var(--hand);font-size:25px;color:#2f5bd3;line-height:1.15;padding:0 6px}
+.v-C .post-body{font-size:16.5px;line-height:1.75}
+.v-C .post-body p{margin:0 0 14px}
+.v-C .post-body h2{font-size:24px;margin:42px 0 12px;letter-spacing:-.01em}
+.v-C .post-body h3{font-size:19px;margin:30px 0 10px}
+.v-C .post-body ul,.v-C .post-body ol{padding-left:1.4em;margin:0 0 14px}
+.v-C .post-body blockquote{font-family:var(--hand);font-size:31px;line-height:1.25;color:#2f5bd3;margin:22px 0;padding:2px 0 2px 22px;border-left:3px solid #2f5bd3;border-radius:2px}
+.v-C .post-body .callout{display:flex;gap:10px;margin:22px 0;padding:16px 18px;background:#fff7b8;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.07);transform:rotate(-.4deg)}
+.v-C .post-body .callout p{margin:0}
+.v-C .post-body details{margin:16px 0;border:1px dashed #c9c4b8;border-radius:6px;padding:10px 14px}
+.v-C .post-body summary{font-weight:600}
+.v-C .post-body details>div{margin-top:10px}
+.v-C .post-body pre{background:#f5f3ee;border:1px solid #ece8df;border-radius:6px;padding:18px 20px;font:13.5px/1.65 var(--mono);overflow-x:auto}
+.v-C .post-body :not(pre)>code{background:#f2efe8;border-radius:4px;padding:1px 5px;font:.88em var(--mono)}
+.v-C .post-body table{width:100%;border-collapse:collapse;font-size:15px;margin:0 0 16px}
+.v-C .post-body th{text-align:left;border-bottom:2px solid #1d1d1f;padding:8px 10px}
+.v-C .post-body td{border-bottom:1px solid #ece8df;padding:8px 10px}
+.v-C .post-body figure{margin:20px 0}
+.v-C .post-body figure img{border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.v-C .post-body figcaption{font-family:var(--hand);font-size:23px;color:#6e6e73;text-align:center;margin-top:8px}
+.v-C .post-body hr{border:none;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22'%3E%3Cpath d='M2 11 Q 17 2 32 11 T 62 11 T 92 11 T 118 11' fill='none' stroke='%23b9b3a6' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat;margin:30px 0}
+.v-C .post-body a{color:#2f5bd3;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.v-C .hl-keyword{color:#ad3da4} .v-C .hl-string{color:#c41a16} .v-C .hl-comment{color:#6c7986}
+.v-C .hl-built_in{color:#3900a0} .v-C .hl-type{color:#0b4f79} .v-C .hl-variable{color:#1c00cf}
+
+/* ───────────── D. 매거진형 ───────────── */
+.v-D{background:#f7f4ee;color:#141414}
+.d-wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.d-topline{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.06em;color:#555;padding:14px 0;border-bottom:1px solid #141414}
+.d-logo{font-family:var(--serif);font-weight:900;font-size:84px;letter-spacing:-.04em;text-align:center;margin:22px 0 4px;line-height:1}
+.d-logo small{display:block;font:500 13px var(--sans);letter-spacing:.35em;margin-top:14px;color:#555}
+.d-nav{display:flex;justify-content:center;gap:30px;border-top:3px double #141414;border-bottom:1px solid #141414;padding:12px 0;margin-top:20px;font-size:13px;font-weight:700;letter-spacing:.14em}
+.d-art{background-size:cover;display:grid;place-items:center}
+.d-hero{display:grid;grid-template-columns:1.6fr 1fr;gap:40px;padding:36px 0;border-bottom:1px solid #141414;cursor:pointer}
+.d-hero .d-art{height:440px;font-size:130px}
+.d-kick{font-size:12px;font-weight:800;letter-spacing:.18em;margin-bottom:12px}
+.d-hero h2{font-family:var(--serif);font-size:46px;line-height:1.2;margin:0 0 18px;font-weight:700;letter-spacing:-.03em}
+.d-deck{font-family:var(--serif);font-size:18px;line-height:1.75;color:#3d3d3d}
+.d-by{font-size:13px;color:#666;margin-top:18px}
+.d-three{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #141414}
+.d-three article{padding:28px 24px;border-right:1px solid #d6d1c4;cursor:pointer}
+.d-three article:first-child{padding-left:0}
+.d-three article:last-child{border-right:none;padding-right:0}
+.d-three .d-art{height:190px;margin-bottom:16px;font-size:58px}
+.d-three h3{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 10px;letter-spacing:-.02em}
+.d-three p{font-size:14px;line-height:1.65;color:#444;margin:0}
+.d-split{display:grid;grid-template-columns:2fr 1fr;gap:44px;padding:32px 0 40px;border-bottom:1px solid #141414}
+.d-sechead{font-size:12px;font-weight:800;letter-spacing:.22em;border-bottom:2px solid #141414;padding-bottom:8px;margin-bottom:4px}
+.d-list article{display:grid;grid-template-columns:130px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid #d6d1c4;cursor:pointer}
+.d-list .d-art{height:92px;font-size:36px}
+.d-list h4{font-family:var(--serif);font-size:20px;margin:0 0 6px;line-height:1.38;letter-spacing:-.02em}
+.d-list p{margin:0;font-size:14px;color:#555;line-height:1.6}
+.d-rank{list-style:none;margin:0;padding:0}
+.d-rank li{display:grid;grid-template-columns:48px 1fr;padding:14px 0;border-bottom:1px solid #d6d1c4;cursor:pointer}
+.d-rank .n{font-family:var(--serif);font-size:38px;font-weight:900;color:#c9c2b2;line-height:1}
+.d-rank h5{font-family:var(--serif);font-size:16px;margin:0 0 4px;line-height:1.45}
+.d-rank small{color:#777;font-size:12px}
+.d-essay{background:#141414;color:#f7f4ee;padding:48px 0}
+.d-essay .d-sechead{border-color:#f7f4ee}
+.d-essay .grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:24px}
+.d-essay article{cursor:pointer}
+.d-essay q{display:block;font-family:var(--serif);font-size:26px;line-height:1.5;font-weight:600;quotes:"“" "”"}
+.d-essay small{display:block;margin-top:16px;color:#bdb6a6;font-size:13px}
+.d-foot{padding:36px 0 120px;font-size:13px;color:#666;display:flex;justify-content:space-between}
+.d-mini{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #141414;padding:14px 0;font-size:13px}
+.d-mini .lg{font-family:var(--serif);font-weight:900;font-size:26px;letter-spacing:-.03em}
+.d-head{max-width:860px;margin:60px auto 34px;text-align:center}
+.d-head h1{font-family:var(--serif);font-size:54px;line-height:1.2;font-weight:700;letter-spacing:-.035em;margin:0 0 22px}
+.d-head .d-deck{font-size:21px}
+.d-figure .d-art{height:480px;font-size:150px}
+.d-figure figcaption{font-size:13px;color:#666;margin-top:8px}
+.v-D .post-body{max-width:680px;margin:52px auto 0;font-family:var(--serif);font-size:18px;line-height:1.9;color:#1a1a1a}
+.v-D .post-body p{margin:0 0 1.3em}
+.v-D .post-body>p:first-child::first-letter{float:left;font-size:4.4em;line-height:.85;font-weight:900;padding:8px 10px 0 0}
+.v-D .post-body h2{font-size:28px;margin:2.2em 0 .7em;letter-spacing:-.02em;line-height:1.35}
+.v-D .post-body h2::before{content:"";display:block;width:44px;height:3px;background:#141414;margin-bottom:18px}
+.v-D .post-body h3{font:800 13px var(--sans);letter-spacing:.16em;margin:2em 0 .8em}
+.v-D .post-body ul,.v-D .post-body ol{padding-left:1.3em;margin:0 0 1.3em}
+.v-D .post-body blockquote{font-size:30px;line-height:1.45;font-weight:700;text-align:center;border-top:3px solid #141414;border-bottom:1px solid #141414;padding:28px 10px;margin:1.8em -70px;letter-spacing:-.02em}
+.v-D .post-body .callout{font-family:var(--sans);font-size:15px;line-height:1.75;background:#ece6d8;border-top:4px solid #141414;padding:20px 24px;margin:1.6em 0;display:block}
+.v-D .post-body .callout::before{content:"알아 둘 것";display:block;font-size:11px;letter-spacing:.24em;font-weight:800;margin-bottom:8px}
+.v-D .post-body .callout-icon{display:none}
+.v-D .post-body .callout p{margin:0}
+.v-D .post-body details{font-family:var(--sans);font-size:15.5px;line-height:1.75;border-top:1px solid #141414;border-bottom:1px solid #141414;padding:14px 0;margin:1.6em 0}
+.v-D .post-body summary{font-weight:700;letter-spacing:.02em}
+.v-D .post-body details>div{margin-top:10px}
+.v-D .post-body pre{background:#141414;color:#f2efe8;font:14px/1.7 var(--mono);padding:24px 28px;margin:1.6em -40px;overflow-x:auto}
+.v-D .post-body :not(pre)>code{font:.82em var(--mono);background:#ece6d8;padding:2px 5px}
+.v-D .post-body table{width:100%;border-collapse:collapse;font:14.5px/1.6 var(--sans);border-top:2px solid #141414;border-bottom:2px solid #141414;margin:1.6em 0}
+.v-D .post-body th{text-align:left;border-bottom:1px solid #141414;padding:10px 8px;font-weight:700}
+.v-D .post-body td{border-bottom:1px solid #d6d1c4;padding:10px 8px}
+.v-D .post-body figure{margin:1.8em -70px}
+.v-D .post-body figcaption{font:13px/1.6 var(--sans);color:#666;border-left:2px solid #141414;padding-left:10px;margin:10px 70px 0}
+.v-D .post-body hr{border:none;text-align:center;margin:2.4em 0}
+.v-D .post-body hr::after{content:"✦  ✦  ✦";color:#9a9384;letter-spacing:.4em;font-size:14px}
+.v-D .post-body a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.v-D .hl-keyword{color:#f92672} .v-D .hl-string{color:#e6db74} .v-D .hl-comment{color:#8f8a76}
+.v-D .hl-built_in{color:#a6e22e} .v-D .hl-type{color:#66d9ef} .v-D .hl-variable{color:#fd971f}
+.d-end{max-width:680px;margin:56px auto 0;border-top:1px solid #141414;padding-top:22px;display:flex;gap:18px;align-items:center}
+.d-end .av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:#ece6d8;flex:none}
+.d-end p{margin:4px 0 0;color:#555;font-size:14px;line-height:1.6}
+.d-next{max-width:1180px;margin:56px auto 0;padding:0 32px 120px}
+
+/* ───────────── E. 가든형 (옆으로 쌓이는 패널) ───────────── */
+.v-E{background:#e9e5da;color:#22201b}
+.e-bar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #d9d3c3;background:#f6f3ea;font-size:13.5px;z-index:5}
+.e-bar b{font-family:var(--serif);font-size:16px}
+.e-bar span{color:#7a7566}
+.e-wrap{position:fixed;top:46px;left:0;right:0;bottom:0;overflow-x:auto;overflow-y:hidden}
+.e-panes{display:flex;height:100%;width:max-content}
+.e-pane{position:sticky;flex:0 0 620px;height:100%;background:#fffdf8;border-left:1px solid #e2ddd0;box-shadow:-8px 0 20px rgba(60,50,20,.06)}
+.e-pane:first-child{border-left:none}
+.e-scroll{height:100%;overflow-y:auto;padding:34px 44px 140px 64px}
+.e-spine{position:absolute;left:0;top:0;bottom:0;width:40px;writing-mode:vertical-rl;padding-top:20px;font-size:13px;font-weight:600;color:#6b6656;opacity:0;transition:opacity .2s;display:flex;align-items:center;line-height:40px;overflow:hidden;white-space:nowrap;cursor:pointer}
+.e-pane.collapsed .e-spine{opacity:1}
+.e-pane.collapsed .e-scroll{opacity:.15}
+.e-stage{font-size:13px;color:#7a7566;margin-bottom:12px}
+.e-pane h1{font-family:var(--serif);font-size:30px;line-height:1.32;margin:0 0 14px;letter-spacing:-.025em}
+.e-tags{margin-bottom:26px}
+.e-tags span{font-size:12px;color:#4d6b3c;background:#e6efdc;border-radius:999px;padding:3px 9px;margin-right:4px}
+.e-idx h2{font-family:var(--serif);font-size:19px;margin:30px 0 10px}
+.e-idx p{line-height:1.8;margin:0 0 12px}
+.e-idx ul{padding-left:1.2em;line-height:2}
+.e-recent{list-style:none;padding:0!important}
+.e-recent li{display:flex;gap:10px;border-bottom:1px dashed #e2ddd0;padding:4px 0}
+.e-recent small{margin-left:auto;color:#9a9484;white-space:nowrap}
+.v-E [data-post]{color:#2f5d1e;background:#e6efdc;border-radius:3px;padding:0 3px;box-shadow:inset 0 -1px 0 #9cbf85}
+.v-E [data-post].open{background:#cbe1b6}
+.v-E .post-body{font-size:16px;line-height:1.8}
+.v-E .post-body p{margin:0 0 14px}
+.v-E .post-body h2{font-family:var(--serif);font-size:22px;margin:34px 0 10px;letter-spacing:-.02em}
+.v-E .post-body h3{font-family:var(--serif);font-size:18px;margin:26px 0 8px}
+.v-E .post-body ul,.v-E .post-body ol{padding-left:1.3em;margin:0 0 14px}
+.v-E .post-body blockquote{border-left:2px solid #9cbf85;margin:18px 0;padding:2px 0 2px 16px;color:#4a463c;font-family:var(--serif)}
+.v-E .post-body .callout{display:flex;gap:10px;background:#f1ede0;border-radius:8px;padding:14px 16px;margin:18px 0}
+.v-E .post-body .callout p{margin:0}
+.v-E .post-body details{background:#f6f3ea;border-radius:8px;padding:10px 14px;margin:14px 0}
+.v-E .post-body summary{font-weight:600;color:#4d6b3c}
+.v-E .post-body details>div{margin-top:8px}
+.v-E .post-body pre{background:#f4f1e8;border:1px solid #e2ddd0;border-radius:8px;padding:16px 18px;font:13.5px/1.6 var(--mono);overflow-x:auto}
+.v-E .post-body :not(pre)>code{background:#f1ede0;border-radius:4px;padding:1px 5px;font:.88em var(--mono)}
+.v-E .post-body table{width:100%;border-collapse:collapse;font-size:14.5px;margin:0 0 14px}
+.v-E .post-body th{background:#f1ede0;text-align:left;padding:8px 10px}
+.v-E .post-body td{border-bottom:1px solid #ebe6d8;padding:8px 10px}
+.v-E .post-body figure{margin:18px 0}
+.v-E .post-body figure img{border-radius:8px;border:1px solid #e2ddd0}
+.v-E .post-body figcaption{font-size:13px;color:#7a7566;margin-top:8px}
+.v-E .post-body hr{border:none;border-top:1px dashed #d9d3c3;margin:28px 0}
+.v-E .hl-keyword{color:#7a3e9d} .v-E .hl-string{color:#448c27} .v-E .hl-comment{color:#9a9a9a}
+.v-E .hl-built_in{color:#325cc0} .v-E .hl-type{color:#aa3731} .v-E .hl-variable{color:#cb9000}
+.e-back{margin-top:42px;border-top:1px solid #e2ddd0;padding-top:18px}
+.e-back h5{font-size:12px;letter-spacing:.14em;color:#7a7566;margin:0 0 12px;font-weight:700}
+.e-bl{display:block;background:#f6f3ea;border-radius:8px;padding:12px 14px;margin-bottom:8px;font-size:14px;line-height:1.5;box-shadow:none!important;color:inherit!important}
+.e-bl:hover{background:#efeadc!important}
+.e-bl b{display:block;margin-bottom:3px;color:#2f5d1e}
+.e-bl span{color:#7a7566;font-size:13px}
+.e-pop{position:fixed;z-index:60;width:300px;background:#fffdf8;border:1px solid #e2ddd0;border-radius:10px;box-shadow:0 12px 30px rgba(40,30,10,.15);padding:14px 16px;font-size:13.5px;line-height:1.6;pointer-events:none}
+.e-pop b{display:block;font-family:var(--serif);font-size:15px;margin-bottom:4px}
+.e-pop small{color:#7a7566}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="pt" role="toolbar" aria-label="시안 바꾸기"></div>
+<script>
+/* ───────────── 가짜 데이터 ───────────── */
+const TODAY = new Date('2026-12-02T12:00:00');
+const CAT = {
+  'Rust':        {pill:'rgb(250,222,201)', col:['#f97316','#fed7aa','#9a3412'], ink:'#c2410c', tint:'rgba(250,222,201,.35)'},
+  'Ferry 만들기': {pill:'rgb(211,229,239)', col:['#2563eb','#bfdbfe','#1e3a8a'], ink:'#1d4ed8', tint:'rgba(211,229,239,.4)'},
+  '백엔드':       {pill:'rgb(219,237,219)', col:['#16a34a','#bbf7d0','#14532d'], ink:'#15803d', tint:'rgba(219,237,219,.4)'},
+  '책':          {pill:'rgb(232,222,238)', col:['#9333ea','#e9d5ff','#581c87'], ink:'#7e22ce', tint:'rgba(232,222,238,.4)'},
+  '회고':         {pill:'rgb(245,224,233)', col:['#db2777','#fbcfe8','#831843'], ink:'#be185d', tint:'rgba(245,224,233,.4)'},
+};
+const TAGPILL = ['rgb(227,226,224)','rgb(238,224,218)','rgb(253,236,200)','rgb(219,237,219)','rgb(211,229,239)','rgb(232,222,238)','rgb(245,224,233)','rgb(255,226,221)'];
+const POSTS = [
+  {id:'retro-11', title:'11월 회고: Ferry를 블로그로 바꾸기로 했다', cat:'회고', tags:['회고','Ferry'], date:'2026-11-30', emoji:'🌙', read:6, stage:'🌳', links:['tistory-after-api','adr-solo'],
+   intro:'나르기만 하던 Ferry를, 글을 쓰고 발행하는 블로그로 바꾸기로 했다. 한 달 동안 잘한 것과 아쉬운 것, 그리고 방향을 바꾼 이유.'},
+  {id:'rust-ownership', title:'Rust 소유권 정리', cat:'Rust', tags:['Rust','메모리','소유권'], date:'2026-11-29', emoji:'🦀', read:8, stage:'🌳', links:['mcp-rust'], pinned:true,
+   intro:'값마다 주인이 하나라는 규칙 하나로 GC 없이 메모리를 지킨다. 이동, 빌림, Copy 타입까지 예제로 정리했다.'},
+  {id:'tistory-after-api', title:'Open API가 끝난 티스토리에 글을 올리는 법', cat:'Ferry 만들기', tags:['티스토리','자동화'], date:'2026-11-28', emoji:'⛴️', read:11, stage:'🌳', links:['notion-blocks','keychain'],
+   intro:'공식 API가 사라진 뒤 남은 길은 에디터가 부르는 내부 JSON 엔드포인트뿐이다. 오픈소스 여섯 곳을 읽고 정리했다.'},
+  {id:'notion-blocks', title:'Notion API로 블록 트리 끝까지 읽기', cat:'Ferry 만들기', tags:['Notion API','페이지네이션'], date:'2026-11-21', emoji:'🧱', read:7, stage:'🌿', links:['tistory-after-api'],
+   intro:'children은 100개씩 끊겨 오고, 중첩 블록은 따로 불러야 한다. 재귀와 페이지네이션을 함께 다루는 법.'},
+  {id:'mcp-rust', title:'Rust로 MCP 서버 만들며 배운 것', cat:'Rust', tags:['MCP','Rust','Claude'], date:'2026-11-14', emoji:'🔌', read:9, stage:'🌿', links:['rust-ownership','keychain'],
+   intro:'stdio로 JSON-RPC를 주고받는 작은 서버. 도구 설명을 어떻게 쓰느냐가 코드만큼 중요했다.'},
+  {id:'isolation', title:'트랜잭션 격리 수준, 두 세션으로 직접 재현하기', cat:'백엔드', tags:['DB','MySQL','트랜잭션'], date:'2026-11-07', emoji:'🗄️', read:10, stage:'🌳', links:['ddia-5'],
+   intro:'Dirty read부터 Phantom read까지, 터미널 두 개를 나란히 띄워 하나씩 재현해 봤다.'},
+  {id:'ddia-5', title:'『데이터 중심 애플리케이션 설계』 5장, 복제', cat:'책', tags:['DDIA','분산 시스템'], date:'2026-10-31', emoji:'📚', read:12, stage:'🌿', links:['isolation','kafka-rebalance'],
+   intro:'리더 기반 복제, 복제 지연, 쓰기 후 읽기 일관성. 읽으며 헷갈렸던 부분만 모았다.'},
+  {id:'kafka-rebalance', title:'Kafka 컨슈머 리밸런싱이 멈추지 않는 이유', cat:'백엔드', tags:['Kafka','메시징'], date:'2026-10-24', emoji:'📨', read:7, stage:'🌱', links:['ddia-5'],
+   intro:'처리가 max.poll.interval.ms를 넘기면 그룹에서 쫓겨난다. 설정 세 개의 관계를 그림으로 정리했다.'},
+  {id:'keychain', title:'macOS 키체인에 토큰 넣어 두기', cat:'Ferry 만들기', tags:['macOS','보안'], date:'2026-10-17', emoji:'🔐', read:5, stage:'🌱', links:['mcp-rust'],
+   intro:'토큰을 git에 넣지 않으려고 키체인을 썼다. Rust에서 키체인을 읽고 쓰는 법.'},
+  {id:'adr-solo', title:'혼자 하는 프로젝트에도 ADR을 쓰는 이유', cat:'회고', tags:['ADR','설계'], date:'2026-10-10', emoji:'🧭', read:4, stage:'🌳', links:['retro-11'],
+   intro:'석 달 뒤의 나는 남이다. 결정과 버린 대안을 한 쪽씩 남겨 두니 같은 고민을 두 번 하지 않았다.'},
+  {id:'http-cache', title:'HTTP 캐시 헤더 한 장 정리', cat:'백엔드', tags:['HTTP','캐시'], date:'2026-09-26', emoji:'🌐', read:6, stage:'🌿', links:['isolation'],
+   intro:'Cache-Control, ETag, Last-Modified가 언제 어떻게 쓰이는지 표 한 장으로.'},
+];
+
+const OWN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" font-family="-apple-system,Pretendard,sans-serif" font-size="14">
+<rect width="680" height="260" fill="#fafaf8"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<text x="48" y="36" fill="#999" font-size="12">스택</text><text x="420" y="36" fill="#999" font-size="12">힙</text>
+<g opacity=".38"><rect x="48" y="52" width="210" height="72" rx="8" fill="#fff" stroke="#999"/><text x="66" y="80" font-weight="700">s1</text><text x="66" y="104" fill="#666" font-size="12">ptr · len 5 · cap 5</text></g>
+<line x1="42" y1="88" x2="264" y2="88" stroke="#e5534b" stroke-width="2.5"/>
+<rect x="48" y="152" width="210" height="72" rx="8" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="66" y="180" font-weight="700">s2</text><text x="66" y="204" fill="#666" font-size="12">ptr · len 5 · cap 5</text>
+${[...'hello'].map((c,i)=>`<rect x="${420+i*44}" y="118" width="44" height="48" fill="#fff" stroke="#333"/><text x="${436+i*44}" y="148" font-size="16">${c}</text>`).join('')}
+<path d="M258 188 C 340 188, 350 142, 416 142" fill="none" stroke="#333" stroke-width="2" marker-end="url(#a)"/>
+<path d="M258 88 C 330 88, 350 120, 416 128" fill="none" stroke="#bbb" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="290" y="246" fill="#e5534b" font-size="12.5">s1은 더 쓸 수 없다 (moved)</text>
+</svg>`;
+const OWN_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(OWN_SVG);
+
+/* 글 본문: Ferry가 발행본을 그릴 때 낼 법한 시맨틱 HTML (가정) */
+const BODIES = {
+'rust-ownership': `
+<p>C로 짤 때는 <code>free</code>를 잊을까 봐, Java로 짤 때는 GC가 언제 돌지 몰라서 불안했다. Rust는 <strong>소유권</strong>이라는 규칙 하나로 둘 다 피한다. 공식 문서 4장을 읽고 헷갈린 부분을 예제로 다시 정리했다.</p>
+<h2>소유권 규칙 세 가지</h2>
+<ol><li>값마다 <strong>주인(owner)</strong>이 하나 있다.</li><li>주인은 한 번에 하나뿐이다.</li><li>주인이 스코프를 벗어나면 값은 버려진다(<code>drop</code>).</li></ol>
+<aside class="callout"><span class="callout-icon">💡</span><p>값을 넘기면 주인도 넘어간다. 넘긴 뒤의 변수는 더 쓸 수 없다.</p></aside>
+<h2>이동(move)</h2>
+<p>힙에 있는 <code>String</code>을 다른 변수에 대입하면 복사가 아니라 <em>이동</em>이 일어난다.</p>
+<pre data-lang="rust"><code>fn main() {
+    let s1 = String::from("hello");
+    let s2 = s1;          // s1의 소유권이 s2로 이동
+    println!("{s1}");     // 컴파일 에러: borrow of moved value
+}</code></pre>
+<figure><img src="${OWN_IMG}" alt="s1에서 s2로 소유권이 이동하는 그림"><figcaption>s1에서 s2로 포인터만 옮겨 가고, 힙의 데이터는 그대로다.</figcaption></figure>
+<h3>Copy인 타입</h3>
+<p>정수, 불리언, 문자처럼 크기가 정해진 타입은 스택에만 살아서, 대입하면 그냥 복사된다.</p>
+<table><thead><tr><th>타입</th><th>대입하면</th><th>이유</th></tr></thead><tbody>
+<tr><td><code>i32</code>, <code>bool</code>, <code>char</code></td><td>복사</td><td>스택에만 있고 크기가 정해져 있다</td></tr>
+<tr><td><code>String</code>, <code>Vec&lt;T&gt;</code></td><td>이동</td><td>힙 데이터를 가리킨다</td></tr>
+<tr><td><code>&amp;T</code></td><td>복사</td><td>빌린 것은 주인이 아니다</td></tr></tbody></table>
+<h2>빌림(borrow)</h2>
+<p>매번 소유권을 넘겼다 돌려받기는 번거롭다. 참조 <code>&amp;</code>로 <strong>빌리면</strong> 주인은 그대로 둔 채 값을 쓸 수 있다.</p>
+<pre data-lang="rust"><code>fn len(s: &amp;String) -&gt; usize {
+    s.len()
+}
+
+fn main() {
+    let s = String::from("hello");
+    let n = len(&amp;s);   // 빌려 주기만 한다
+    println!("{s}의 길이는 {n}");
+}</code></pre>
+<ul><li>불변 참조 <code>&amp;T</code>는 동시에 여러 개 있어도 된다.</li><li>가변 참조 <code>&amp;mut T</code>는 한 번에 하나만 있을 수 있다.<ul><li>그래서 데이터 경쟁이 컴파일할 때 막힌다.</li></ul></li></ul>
+<blockquote>공유하려면 바꾸지 말고, 바꾸려면 공유하지 마라.</blockquote>
+<details><summary>왜 가변 참조는 하나만 될까?</summary><div><p>두 곳에서 동시에 같은 값을 바꾸면 어느 쪽 변경이 남을지 알 수 없다. Rust는 이런 데이터 경쟁을 실행 중이 아니라 컴파일할 때 막는다. 빌림이 끝나는 지점(마지막으로 쓰인 곳)은 컴파일러가 계산한다.</p></div></details>
+<hr>
+<h2>다음에 볼 것</h2>
+<ul class="todo"><li class="done"><input type="checkbox" checked disabled><span>공식 문서 4장 소유권</span></li><li><input type="checkbox" disabled><span>수명(lifetime) 표기 <code>'a</code></span></li><li><input type="checkbox" disabled><span><code>Rc</code>와 <code>RefCell</code>로 소유권 나누기</span></li></ul>
+<p>이 규칙에 실제로 부딪힌 이야기는 <a href="#" data-post="mcp-rust">Rust로 MCP 서버 만들며 배운 것</a>에 적었다.</p>`,
+'tistory-after-api': `
+<p>Ferry는 처음에 Notion에 쓴 글을 티스토리에 대신 올려 주는 도구였다. 그런데 티스토리 Open API는 2024년 2월에 끝났다. 공식 문은 닫혔고, 남은 길이 무엇인지 공지·약관과 오픈소스 코드를 읽어 정리했다.</p>
+<h2>요약: 설계에 바로 영향을 주는 사실</h2>
+<ol><li><strong>Open API로 쓸 수 있는 것은 남아 있지 않다.</strong> 옛 API 주소는 지금 404를 돌려준다.</li><li><strong>에디터가 쓰는 내부 JSON 엔드포인트로 글 생성·수정·그림 업로드가 된다.</strong> CSRF 토큰은 없고 로그인 쿠키만 있으면 된다.</li><li><strong>생성 요청은 항상 새 글을 만든다.</strong> 그대로 다시 보내면 글이 둘이 된다.</li><li><strong>로그인 세션은 몇 시간짜리다.</strong> 사람 없이 나중에 올리기는 어렵다.</li></ol>
+<aside class="callout"><span class="callout-icon">⚠️</span><p>비공식 경로라 예고 없이 바뀔 수 있다. 그래서 실패하면 자동으로 다시 보내지 않고, 글이 생겼을 수 있다고 알린다.</p></aside>
+<h2>에디터가 부르는 요청</h2>
+<p>글쓰기 화면에서 발행을 누르면 브라우저는 아래 요청을 보낸다. 오픈소스 여섯 곳이 같은 모양을 쓴다.</p>
+<pre data-lang="http"><code>POST https://{blog}.tistory.com/manage/post.json
+PUT  https://{blog}.tistory.com/manage/post/{id}.json
+POST https://{blog}.tistory.com/manage/post/attach.json</code></pre>
+<table><thead><tr><th>하고 싶은 일</th><th>요청</th><th>주의</th></tr></thead><tbody>
+<tr><td>새 글</td><td><code>POST /manage/post.json</code></td><td>다시 보내면 글이 둘</td></tr>
+<tr><td>글 고치기</td><td><code>PUT /manage/post/{id}.json</code></td><td>빠뜨린 필드는 지워진다</td></tr>
+<tr><td>그림 올리기</td><td><code>POST /manage/post/attach.json</code></td><td>본문과 첨부 목록 두 곳에 넣는다</td></tr></tbody></table>
+<h2>그림이 깨지지 않으려면</h2>
+<p>업로드 응답으로 받은 <code>kage@…</code> 참조를 본문과 <code>attachments[]</code> 두 곳에 똑같이 넣어야 한다. 하나라도 빠지면 당장은 보여도 나중에 깨진다.</p>
+<blockquote>공식 문이 닫히면, 남은 문은 브라우저가 쓰는 문뿐이다.</blockquote>
+<details><summary>약관은 괜찮을까?</summary><div><p>약관에 "자동 게시 금지" 조항은 없지만, 비공식 접근을 허용한다는 근거도 없다. 역설계 금지, 비정상 로그인 보호조치 조항이 있다.</p></div></details>
+<hr>
+<p>같이 읽으면 좋은 글: <a href="#" data-post="notion-blocks">Notion API로 블록 트리 끝까지 읽기</a>, <a href="#" data-post="keychain">macOS 키체인에 토큰 넣어 두기</a></p>`,
+};
+function genericBody(p){
+  const rel = (p.links||[]).map(byId);
+  return `
+<p>${p.intro}</p>
+<h2>들어가며</h2>
+<p>이 글은 공부하면서 남긴 메모를 다시 정리한 것이다. 처음 읽을 때 헷갈렸던 부분과, 직접 해 보고 나서야 이해된 부분을 위주로 적었다.</p>
+<aside class="callout"><span class="callout-icon">🚧</span><p>프로토타입이라 이 글의 본문은 자리만 채웠다. 모든 블록이 들어간 본문은 <a href="#" data-post="rust-ownership">Rust 소유권 정리</a>에서 볼 수 있다.</p></aside>
+<h2>정리</h2>
+<ul>${p.tags.map(t=>`<li><strong>${t}</strong>: 핵심만 한 줄로 다시 적어 둔다.</li>`).join('')}</ul>
+${rel.length?`<p>같이 읽으면 좋은 글: ${rel.map(r=>`<a href="#" data-post="${r.id}">${r.title}</a>`).join(', ')}</p>`:''}`;
+}
+
+/* ───────────── 도우미 ───────────── */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+function byId(id){ return POSTS.find(p=>p.id===id) || POSTS[1]; }
+const sorted = () => [...POSTS].sort((a,b)=>b.date.localeCompare(a.date));
+const bodyOf = p => BODIES[p.id] || genericBody(p);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function fmt(d){ const [y,m,dd]=d.split('-'); return `${y}년 ${+m}월 ${+dd}일`; }
+function dotted(d){ return d.replace(/-/g,'. ')+'.'; }
+function ago(d){ const n=Math.round((TODAY-new Date(d+'T12:00:00'))/864e5); if(n<1)return '오늘'; if(n<7)return n+'일 전'; if(n<30)return Math.floor(n/7)+'주 전'; return fmt(d); }
+function hash(s){ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
+function art(p){ const [a,b,c]=CAT[p.cat].col; const h=hash(p.id);
+  return `radial-gradient(circle at ${12+h%40}% ${18+(h>>3)%50}%, ${b} 0 15%, transparent 15.5%), radial-gradient(circle at ${55+(h>>5)%35}% ${40+(h>>7)%45}%, ${a}cc 0 24%, transparent 24.5%), linear-gradient(${(h%4)*45+20}deg, ${c}, ${a})`; }
+function artSoft(p){ const [,b]=CAT[p.cat].col; const h=hash(p.id); return `radial-gradient(circle at ${20+h%60}% ${30+(h>>4)%40}%, #ffffffaa 0 20%, transparent 21%), linear-gradient(135deg, ${b}, #fff 120%)`; }
+const counts = p => { const h=hash(p.id); return {like:9+h%41, cmt:h%9, share:(h>>3)%5}; };
+const catsWithCount = () => Object.keys(CAT).map(c=>[c, POSTS.filter(p=>p.cat===c).length]);
+function headings(html){ return [...html.matchAll(/<h([23])>(.*?)<\/h\1>/g)].map((m,i)=>({lv:+m[1], text:m[2].replace(/<[^>]+>/g,''), i})); }
+function tocLinks(p, cls=''){ return headings(bodyOf(p)).map(h=>`<a data-scroll="${h.i}" class="${h.lv===3?'sub':''} ${cls}">${h.text}</a>`).join(''); }
+
+function highlight(root){
+  $$('pre code', root).forEach(code=>{
+    const src = code.textContent;
+    const re = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|\b(fn|let|mut|pub|struct|impl|use|match|if|else|return|for|in|while|loop|mod|enum|trait|where|as|move|async|await|const|static|self|Self|true|false)\b|\b([a-z_][a-z0-9_]*!)|\b(String|Vec|usize|i32|u8|bool|char|str|Option|Result|Some|None|Ok|Err)\b|\b(POST|PUT|GET|DELETE)\b|(\{[a-z]+\})/g;
+    let out='', last=0, m;
+    while((m=re.exec(src))){
+      out += esc(src.slice(last, m.index));
+      const cls = m[1]?'comment':m[2]?'string':m[3]?'keyword':m[4]?'built_in':m[5]?'type':m[6]?'keyword':'variable';
+      out += `<span class="hl-${cls}">${esc(m[0])}</span>`; last = re.lastIndex;
+    }
+    code.innerHTML = out + esc(src.slice(last));
+  });
+}
+function numberHeadings(root){ $$('.post-body', root).forEach(b=>$$('h2,h3', b).forEach((h,i)=>h.id='h-'+i)); }
+
+/* ───────────── A. 문서형 (Notion) ───────────── */
+const A = {
+  name:'문서형 · Notion', fit:'서버 렌더만으로 충분 · 표/갤러리/보드 전환도 링크로 된다',
+  home(){
+    const db = S.db || 'table';
+    const tag = (t)=>`<span class="a-pill" style="background:${TAGPILL[hash(t)%TAGPILL.length]}">${t}</span>`;
+    const catPill = c=>`<span class="a-pill" style="background:${CAT[c].pill}">${c}</span>`;
+    const gcard = p=>`<div class="a-gcard" data-post="${p.id}"><div class="a-gcover" style="background-image:${artSoft(p)}">${p.emoji}</div><div class="a-gbody"><div class="a-gtitle">${p.title}</div><div class="a-gintro">${p.intro}</div>${catPill(p.cat)}<div class="a-date" style="font-size:12px">${fmt(p.date)}</div></div></div>`;
+    let view;
+    if(db==='table') view = `<table class="a-table"><thead><tr><th style="width:46%">Aa 이름</th><th>◉ 분류</th><th>≡ 태그</th><th>📅 발행일</th></tr></thead><tbody>${
+      sorted().map(p=>`<tr><td><div class="a-name" data-post="${p.id}"><span>${p.emoji}</span><span class="t">${p.title}</span><span class="a-open">↗ 열기</span></div></td><td>${catPill(p.cat)}</td><td>${p.tags.map(tag).join('')}</td><td class="a-date">${fmt(p.date)}</td></tr>`).join('')}</tbody></table>`;
+    else if(db==='gallery') view = `<div class="a-gallery">${sorted().map(gcard).join('')}</div>`;
+    else view = `<div class="a-board">${Object.keys(CAT).map(c=>{const ps=sorted().filter(p=>p.cat===c);return `<div class="a-col" style="background:${CAT[c].tint}"><div class="a-colhead">${catPill(c)}<em>${ps.length}</em></div>${ps.map(gcard).join('')}</div>`;}).join('')}</div>`;
+    return `
+<div class="a-top"><div class="a-crumb"><a data-home>📓 broco의 공부 노트</a></div><div class="a-actions"><span>🔍 검색</span><span>RSS</span><span>···</span></div></div>
+<div class="a-cover" style="background-image:linear-gradient(120deg,#e9e5dc 0%,#dbe6ec 50%,#efe6f0 100%)"></div>
+<div class="a-page">
+  <div class="a-icon">📓</div>
+  <h1 class="a-title">broco의 공부 노트</h1>
+  <p class="a-desc">서버 개발을 공부하며 배운 것을 정리합니다.</p>
+  <div class="a-callout"><span>💡</span><div>이 블로그는 <b>Ferry</b>로 운영합니다. 노션처럼 블록으로 쓰고, 다 쓰면 발행해요.</div></div>
+  <div class="a-dbtitle">📚 글 목록</div>
+  <div class="a-dbhead"><div class="a-tabs">
+    <a data-nav='{"db":"table"}' class="${db==='table'?'on':''}">▤ 표</a>
+    <a data-nav='{"db":"gallery"}' class="${db==='gallery'?'on':''}">▦ 갤러리</a>
+    <a data-nav='{"db":"board"}' class="${db==='board'?'on':''}">▥ 분류별 보드</a>
+  </div><div class="a-dbtools"><span>필터</span><span>정렬</span><span>🔍</span></div></div>
+  ${view}
+</div>`;
+  },
+  post(p){
+    const i = sorted().indexOf(p), prev = sorted()[i+1], next = sorted()[i-1];
+    return `
+<div class="a-top"><div class="a-crumb"><a data-home>📓 broco의 공부 노트</a><span class="sep">/</span><a>${p.emoji} ${p.title}</a></div><div class="a-actions"><span>🔗 글 주소 복사</span><span>···</span></div></div>
+<div class="a-cover" style="background-image:${art(p)}"></div>
+<div class="a-page">
+  <div class="a-icon">${p.emoji}</div>
+  <h1 class="a-title">${p.title}</h1>
+  <div class="a-props">
+    <div class="a-prop"><div class="k">◉ 분류</div><div class="v"><span class="a-pill" style="background:${CAT[p.cat].pill}">${p.cat}</span></div></div>
+    <div class="a-prop"><div class="k">≡ 태그</div><div class="v">${p.tags.map(t=>`<span class="a-pill" style="background:${TAGPILL[hash(t)%TAGPILL.length]}">${t}</span>`).join('')}</div></div>
+    <div class="a-prop"><div class="k">📅 발행일</div><div class="v">${fmt(p.date)}</div></div>
+    <div class="a-prop"><div class="k">⏱ 읽는 시간</div><div class="v">${p.read}분</div></div>
+  </div>
+  <div class="a-sub"></div>
+  <article class="post-body">${bodyOf(p)}</article>
+  <div class="a-pagelinks">
+    ${prev?`<a data-post="${prev.id}">← ${prev.emoji} <span class="t">${prev.title}</span></a>`:''}
+    ${next?`<a data-post="${next.id}">→ ${next.emoji} <span class="t">${next.title}</span></a>`:''}
+  </div>
+</div>
+<nav class="a-toc">${headings(bodyOf(p)).map(h=>`<i class="${h.lv===3?'sub':''}"></i>`).join('')}<div class="a-tocpanel">${tocLinks(p)}</div></nav>`;
+  },
+};
+
+/* ───────────── B. 피드형 (Facebook 느낌) ───────────── */
+function bNav(on){ return `
+<nav class="b-nav">
+  <div class="b-brand"><div class="b-logo" data-home>b</div><div class="b-search">🔍 broco 블로그에서 검색</div></div>
+  <div class="b-mid"><a data-home class="${on==='home'?'on':''}" title="홈">🏠</a><a class="${on==='post'?'on':''}" title="글">📝</a><a title="시리즈">🗂️</a></div>
+  <div class="b-right"><div class="b-circle">🔔</div><div class="b-circle">🌙</div></div>
+</nav>`; }
+const B = {
+  name:'피드형 · Facebook 느낌', fit:'서버 렌더 가능 · 반응·댓글·구독은 지금 스토리 밖이라 새로 만들어야 한다',
+  home(){
+    const feed = [...sorted()].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+    return `${bNav('home')}
+<header class="b-profile"><div class="b-in">
+  <div class="b-cover" style="background-image:radial-gradient(circle at 18% 40%,#ffd6a5 0 12%,transparent 12.5%),radial-gradient(circle at 70% 60%,#a0c4ff 0 22%,transparent 22.5%),radial-gradient(circle at 90% 20%,#caffbf 0 10%,transparent 10.5%),linear-gradient(120deg,#355070,#6d597a 55%,#b56576)"></div>
+  <div class="b-ident">
+    <div class="b-avatar">🧑‍💻</div>
+    <div class="b-name"><h1>broco</h1><div class="sub">글 ${POSTS.length}개 · 구독자 128명</div><div class="b-faces">${['🐻','🦊','🐼','🐨','🐯','🦁'].map((e,i)=>`<span style="background:hsl(${i*55},70%,88%)">${e}</span>`).join('')}</div></div>
+    <div class="b-btns"><span class="b-btn pri">＋ 구독하기</span><span class="b-btn">🧵 Threads</span><span class="b-btn">⌄</span></div>
+  </div>
+  <div class="b-tabs"><a class="on">글</a><a>소개</a><a>분류</a><a>태그</a><a>방명록</a></div>
+</div></header>
+<main class="b-main">
+  <aside class="b-side">
+    <section class="b-card"><h3>소개</h3>
+      <div style="text-align:center;margin-bottom:12px;line-height:1.5">서버 개발을 공부하며 배운 것을 정리합니다. 노션처럼 블록으로 쓰고 Ferry로 발행해요.</div>
+      <div class="b-info"><i>💼</i><span><b>서버 개발</b> 공부 중</span></div>
+      <div class="b-info"><i>🦀</i><span><b>Rust</b>로 Ferry를 만드는 중</span></div>
+      <div class="b-info"><i>📍</i><span>서울</span></div>
+      <div class="b-info"><i>🧵</i><span>Threads @broco</span></div>
+    </section>
+    <section class="b-card"><h3>분류</h3>${catsWithCount().map(([c,n])=>`<span class="b-chip">${c} ${n}</span>`).join('')}</section>
+    <section class="b-card"><h3>대표 그림</h3><div class="b-tiles">${sorted().slice(0,6).map(p=>`<div data-post="${p.id}" style="background-image:${art(p)}">${p.emoji}</div>`).join('')}</div></section>
+  </aside>
+  <section class="b-feed">
+    <div class="b-card b-composer"><div class="row"><div class="b-ava">🧑‍💻</div><div class="fake">오늘은 무엇을 공부했나요?</div></div><div class="acts"><span>✏️ 새 글</span><span>💡 영감 카드</span><span>🖼️ 그림</span></div></div>
+    ${feed.map(p=>{const c=counts(p);return `
+    <article class="b-card b-post">
+      <div class="b-hd"><div class="b-ava">🧑‍💻</div><div><div class="b-who"><b>broco</b> · ${p.cat}</div><div class="b-meta">${ago(p.date)} · 🌐</div></div>${p.pinned?'<span class="b-pin">📌 고정됨</span>':''}</div>
+      <div class="b-txt">${p.intro}</div>
+      <div class="b-link" data-post="${p.id}"><div class="img" style="background-image:${art(p)}">${p.emoji}</div><div class="cap"><div class="dom">broco.ferry.blog</div><div class="t">${p.title}</div><div class="d">${p.read}분 읽기 · ${p.tags.map(t=>'#'+t).join(' ')}</div></div></div>
+      <div class="b-counts"><span class="b-react"><i style="background:#1b74e4">👍</i><i style="background:#f33e58">❤️</i>&nbsp;&nbsp;${c.like}</span><span>댓글 ${c.cmt}개 · 공유 ${c.share}회</span></div>
+      <div class="b-actions"><span>👍 좋아요</span><span data-post="${p.id}">💬 댓글 달기</span><span>↗ 공유하기</span></div>
+    </article>`;}).join('')}
+  </section>
+</main>`;
+  },
+  post(p){
+    const c = counts(p);
+    const same = sorted().filter(x=>x.cat===p.cat && x.id!==p.id);
+    const more = sorted().filter(x=>x.id!==p.id && x.cat!==p.cat).slice(0,4);
+    const cmts = [['🐻','지나가던 개발자','이동이랑 복사 차이를 표로 보니까 한 번에 이해되네요. 감사합니다!','2일'],['🦊','rustacean','가변 참조 하나만 되는 이유 토글 좋네요 👍','1일'],['🧑‍💻','broco','읽어 주셔서 고마워요. 다음엔 수명(lifetime)을 정리해 볼게요.','1일']];
+    return `${bNav('post')}
+<main class="b-read">
+  <aside class="b-side">
+    <section class="b-card" style="text-align:center"><div class="b-avatar" style="width:84px;height:84px;font-size:40px;margin:6px auto 8px;border-width:0">🧑‍💻</div><b style="font-size:17px">broco</b><div class="b-meta" style="margin:4px 0 12px">글 ${POSTS.length}개 · 구독자 128명</div><span class="b-btn pri" style="width:100%;justify-content:center">＋ 구독하기</span></section>
+    ${same.length?`<section class="b-card b-mini"><h3 style="font-size:17px">같은 분류의 글</h3>${same.map(x=>`<a data-post="${x.id}"><div class="th" style="background-image:${art(x)}">${x.emoji}</div><div><div class="tt">${x.title}</div><div class="mm">${ago(x.date)}</div></div></a>`).join('')}</section>`:''}
+    <section class="b-card b-mini"><h3 style="font-size:17px">다른 글</h3>${more.map(x=>`<a data-post="${x.id}"><div class="th" style="background-image:${art(x)}">${x.emoji}</div><div><div class="tt">${x.title}</div><div class="mm">${x.cat} · ${ago(x.date)}</div></div></a>`).join('')}</section>
+  </aside>
+  <article class="b-card b-article" style="padding-left:0;padding-right:0">
+    <div class="b-hd"><div class="b-ava">🧑‍💻</div><div><div class="b-who"><b>broco</b> · ${p.cat}</div><div class="b-meta">${fmt(p.date)} 발행 · ${p.read}분 읽기 · 🌐</div></div><span class="b-pin" data-home>✕</span></div>
+    <h1>${p.title}</h1>
+    <div class="cover" style="background-image:${art(p)}">${p.emoji}</div>
+    <div class="post-body">${bodyOf(p)}</div>
+    <div class="b-tags">${p.tags.map(t=>`<span class="b-chip">#${t}</span>`).join('')}</div>
+    <div class="b-counts"><span class="b-react"><i style="background:#1b74e4">👍</i><i style="background:#f33e58">❤️</i>&nbsp;&nbsp;${c.like}</span><span>댓글 ${cmts.length}개 · 공유 ${c.share}회</span></div>
+    <div class="b-actions"><span>👍 좋아요</span><span>💬 댓글 달기</span><span>↗ 공유하기</span></div>
+    <div class="b-cmts">${cmts.map(([e,n,t,d])=>`<div class="b-cmt"><div class="b-ava">${e}</div><div><div class="b-bub"><b>${n}</b>${t}</div><div class="b-sm">좋아요 · 답글 달기 · ${d}</div></div></div>`).join('')}
+      <div class="b-write"><div class="b-ava" style="width:32px;height:32px;font-size:15px;background:#e4e6eb">🙂</div><div class="fake">댓글을 입력하세요… (로그인 없이)</div></div></div>
+  </article>
+</main>`;
+  },
+};
+
+/* ───────────── C. 캔버스형 (Muse 느낌) ───────────── */
+function cPostCard(p, x, y, w, rot=0, extra=''){
+  return `<div class="c-item c-card c-post" data-post="${p.id}" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${rot}deg)${extra}">
+    <div class="art" style="background-image:${art(p)}">${p.emoji}</div>
+    <div class="tx"><h4>${p.title}</h4><p>${p.intro}</p><div class="dt">${fmt(p.date)} · ${p.read}분</div></div></div>`;
+}
+function cBoard(cat, x, y, w, h){
+  const ps = sorted().filter(p=>p.cat===cat);
+  const n = Math.min(ps.length, 3), mw = Math.min(118, (w-40)/Math.max(n,1) - 8);
+  const minis = ps.slice(0,3).map((p,i)=>{
+    const h1 = hash(p.id);
+    return `<div class="c-mini" style="left:${18+i*(mw+14)+(h1%10)}px;top:${24+(h1>>4)%38}px;width:${mw}px;transform:rotate(${((h1%7)-3)*.6}deg)"><div class="art" style="background-image:${art(p)}">${p.emoji}</div><div class="tx">${p.title}</div></div>`;
+  }).join('');
+  return `<div class="c-item c-card c-board" data-board="${cat}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${minis}</div>
+  <div class="c-item" data-board="${cat}" style="left:${x}px;top:${y+h}px;width:${w}px;height:0"><div class="c-label">${cat} <em>글 ${ps.length}개</em></div></div>`;
+}
+const C = {
+  name:'캔버스형 · Muse 느낌', fit:'홈 캔버스는 JS가 꼭 필요 (JS 없으면 카드 목록으로 물러섬) · 글은 서버 렌더',
+  home(){
+    if(S.board) return C.boardView(S.board);
+    const W=1780, H=1100;
+    return `
+<div class="c-crumb"><span>◧ broco</span></div>
+<div class="c-view"><div class="c-world" data-w="${W}" data-h="${H}" style="width:${W}px;height:${H}px">
+  <svg class="c-svg" width="${W}" height="${H}">
+    <path d="M350 250 C 380 245, 395 255, 412 262" fill="none" stroke="#2c2c2e" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M404 252 L413 262 L401 268" fill="none" stroke="#2c2c2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="636" cy="640" rx="205" ry="178" fill="none" stroke="#d6453d" stroke-width="2.6" transform="rotate(-6 636 640)" stroke-dasharray="1100" />
+    <path d="M846 860 C 800 850, 790 820, 812 800" fill="none" stroke="#d6453d" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M1180 905 C 1210 905, 1230 900, 1250 892" fill="none" stroke="#2f5bd3" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M1240 884 L1251 892 L1239 899" fill="none" stroke="#2f5bd3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M86 128 C 200 122, 330 126, 430 120" fill="none" stroke="#2c2c2e" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+  </svg>
+  <div class="c-ink" style="left:80px;top:40px;font-size:60px">broco의 공부 보드</div>
+  <div class="c-ink" style="left:84px;top:136px;font-size:25px;color:#6e6e73">서버 개발 공부 · 노션처럼 쓰고 Ferry로 발행</div>
+  <div class="c-item c-note" style="left:80px;top:190px;width:265px;transform:rotate(-1.5deg)"><b>안녕하세요, broco예요 👋</b><br>서버 개발을 공부하며 배운 것을 정리합니다. 카드를 누르면 글이 열리고, 보드를 누르면 안으로 들어가요. 카드는 끌어서 옮길 수 있어요.</div>
+  ${cBoard('Rust', 420, 190, 360, 240)}
+  ${cBoard('Ferry 만들기', 850, 150, 420, 280)}
+  ${cBoard('백엔드', 1340, 200, 370, 250)}
+  ${cPostCard(byId('rust-ownership'), 480, 500, 310, -1.5)}
+  <div class="c-ink red" style="left:860px;top:830px;font-size:30px">요즘 제일 열심히 하는 것!</div>
+  ${cPostCard(byId('retro-11'), 92, 470, 270, 2)}
+  ${cBoard('책', 900, 520, 290, 200)}
+  ${cBoard('회고', 1290, 540, 300, 200)}
+  <div class="c-item c-text" style="left:96px;top:860px;width:300px"><b>📖 읽는 중</b><br>— 데이터 중심 애플리케이션 설계 6장<br>— Rust Atomics and Locks<br>☐ Kafka 정확히 한 번 정리하기</div>
+  <div class="c-ink blue" style="left:960px;top:888px;font-size:28px">새 글은 Threads에서도 알려요</div>
+  <div class="c-item c-card" style="left:1262px;top:850px;width:260px;padding:14px 16px;font-size:13.5px;line-height:1.5;cursor:default"><b>🧵 Threads</b><br><span style="color:#6e6e73">@broco · 발행하면 소개 문구와 글 주소를 나릅니다</span></div>
+</div></div>
+<div class="c-hint">끌어서 움직이기 · ⌘/Ctrl + 스크롤로 확대 · 카드는 끌어서 옮기기</div>
+<div class="c-zoom" style="bottom:70px"><button data-z="-1">−</button><span>100%</span><button data-z="1">＋</button><button data-z="0" style="width:auto;padding:0 8px">맞추기</button></div>`;
+  },
+  boardView(cat){
+    const ps = sorted().filter(p=>p.cat===cat);
+    const W=1320, H=Math.max(760, 220+Math.ceil(ps.length/3)*360);
+    return `
+<div class="c-crumb"><a data-home>◧ broco</a><span>›</span><span>${cat}</span></div>
+<div class="c-view"><div class="c-world" data-w="${W}" data-h="${H}" style="width:${W}px;height:${H}px">
+  <div class="c-ink" style="left:70px;top:36px;font-size:64px;color:${CAT[cat].ink}">${cat}</div>
+  <div class="c-ink" style="left:74px;top:112px;font-size:25px;color:#6e6e73">글 ${ps.length}개 · 가장 최근 ${fmt(ps[0].date)}</div>
+  ${ps.map((p,i)=>{const h=hash(p.id);return cPostCard(p, 80+(i%3)*400+(h%24), 180+Math.floor(i/3)*360+((h>>4)%30), 320, ((h%5)-2)*.8);}).join('')}
+  <div class="c-ink red" style="left:420px;top:150px;font-size:28px">← 새 글!</div>
+</div></div>
+<div class="c-hint">보드 안 · 왼쪽 위 ‘broco’를 누르면 바깥으로</div>
+<div class="c-zoom" style="bottom:70px"><button data-z="-1">−</button><span>100%</span><button data-z="1">＋</button><button data-z="0" style="width:auto;padding:0 8px">맞추기</button></div>`;
+  },
+  post(p){
+    const rel = (p.links||[]).map(byId).concat(sorted().filter(x=>x.cat===p.cat && x.id!==p.id)).filter((x,i,a)=>a.indexOf(x)===i && x.id!==p.id).slice(0,4);
+    return `
+<div class="c-crumb"><a data-home>◧ broco</a><span>›</span><a data-board="${p.cat}">${p.cat}</a><span>›</span><span>${p.title}</span></div>
+<div class="c-read">
+  <article class="c-paper">
+    <div class="art" style="background-image:${art(p)}">${p.emoji}</div>
+    <h1>${p.title}</h1>
+    <div class="c-meta">${fmt(p.date)} 발행 · ${p.read}분 읽기 · ${p.tags.map(t=>'#'+t).join(' ')}</div>
+    <div class="post-body">${bodyOf(p)}</div>
+  </article>
+  <aside class="c-margin">
+    <div class="c-note">${p.intro}</div>
+    <div class="c-card"><h5>이 글의 차례</h5>${tocLinks(p)}</div>
+    <div class="c-hand">같이 보면 좋은 카드 ↓</div>
+    <div class="c-rel">${rel.map(x=>`<div class="c-card c-post" data-post="${x.id}" style="cursor:pointer"><div class="art" style="background-image:${art(x)}">${x.emoji}</div><div class="tx"><h4>${x.title}</h4></div></div>`).join('')}</div>
+  </aside>
+</div>`;
+  },
+  after(app){
+    const view = $('.c-view', app); if(!view) return;
+    const world = $('.c-world', app), W=+world.dataset.w, H=+world.dataset.h;
+    let s, x, y;
+    const fit = ()=>{ s=Math.min((innerWidth-60)/W,(innerHeight-150)/H,1); x=(innerWidth-W*s)/2; y=Math.max(56,(innerHeight-H*s)/2-24); };
+    const apply = ()=>{ world.style.transform=`translate(${x}px,${y}px) scale(${s})`; const z=$('.c-zoom span'); if(z) z.textContent=Math.round(s*100)+'%'; };
+    fit(); apply();
+    const sig = {signal: AC.signal};
+    let drag = null;
+    view.addEventListener('pointerdown', e=>{
+      if(e.button!==0) return;
+      const item = e.target.closest('.c-item');
+      drag = {sx:e.clientX, sy:e.clientY, x, y, item, ix:item?parseFloat(item.style.left):0, iy:item?parseFloat(item.style.top):0, moved:false, id:e.pointerId};
+    }, sig);
+    view.addEventListener('pointermove', e=>{
+      if(!drag) return;
+      const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
+      if(!drag.moved){ if(Math.hypot(dx,dy)<4) return; drag.moved=true; view.setPointerCapture(drag.id); if(drag.item) drag.item.classList.add('lifted'); else view.classList.add('grabbing'); }
+      if(drag.item){ drag.item.style.left=drag.ix+dx/s+'px'; drag.item.style.top=drag.iy+dy/s+'px'; }
+      else { x=drag.x+dx; y=drag.y+dy; apply(); }
+    }, sig);
+    const end = ()=>{ if(drag?.moved){ suppressClick=true; setTimeout(()=>suppressClick=false, 0); } drag?.item?.classList.remove('lifted'); drag=null; view.classList.remove('grabbing'); };
+    view.addEventListener('pointerup', end, sig);
+    view.addEventListener('pointercancel', end, sig);
+    view.addEventListener('wheel', e=>{
+      e.preventDefault();
+      if(e.ctrlKey||e.metaKey){ const ns=Math.min(2.5,Math.max(.25,s*Math.exp(-e.deltaY*.01))); x=e.clientX-(e.clientX-x)*ns/s; y=e.clientY-(e.clientY-y)*ns/s; s=ns; }
+      else { x-=e.deltaX; y-=e.deltaY; }
+      apply();
+    }, {passive:false, signal:AC.signal});
+    $$('.c-zoom button').forEach(b=>b.addEventListener('click', e=>{
+      e.stopPropagation(); const d=+b.dataset.z;
+      if(d===0) fit(); else { const ns=Math.min(2.5,Math.max(.25,s*(d>0?1.2:1/1.2))); const cx=innerWidth/2, cy=innerHeight/2; x=cx-(cx-x)*ns/s; y=cy-(cy-y)*ns/s; s=ns; }
+      apply();
+    }, sig));
+    addEventListener('resize', ()=>{ fit(); apply(); }, sig);
+  },
+};
+
+/* ───────────── D. 매거진형 ───────────── */
+function dMast(){ return `
+<div class="d-wrap"><header>
+  <div class="d-topline"><span>2026년 12월 2일 수요일</span><span>서버 개발 공부 노트 · 제 ${POSTS.length}호</span><span>구독 · RSS · 검색</span></div>
+  <div class="d-logo" data-home>broco<small>공부하고, 쓰고, 발행한다</small></div>
+  <nav class="d-nav"><a data-home>전체</a>${Object.keys(CAT).map(c=>`<a>${c}</a>`).join('')}</nav>
+</header></div>`; }
+const D = {
+  name:'매거진형 · 에디토리얼', fit:'서버 렌더로 충분 · 글마다 대표 그림이 있어야 산다',
+  home(){
+    const all = sorted(), lead = byId('rust-ownership');
+    const rest = all.filter(p=>p!==lead);
+    const three = rest.slice(0,3), list = rest.filter(p=>p.cat==='백엔드'||p.cat==='Rust'||p.cat==='책').filter(p=>!three.includes(p)).slice(0,4);
+    const rank = [lead, byId('tistory-after-api'), byId('isolation'), byId('ddia-5'), byId('adr-solo')];
+    const essays = all.filter(p=>p.cat==='회고');
+    const kick = p=>`<div class="d-kick" style="color:${CAT[p.cat].ink}">${p.cat.toUpperCase()}</div>`;
+    return `${dMast()}
+<div class="d-wrap">
+  <section class="d-hero" data-post="${lead.id}">
+    <div class="d-art" style="background-image:${art(lead)}">${lead.emoji}</div>
+    <div style="align-self:center">${kick(lead)}<h2>${lead.title}</h2><div class="d-deck">${lead.intro}</div><div class="d-by">글 broco · ${fmt(lead.date)} · ${lead.read}분 읽기</div></div>
+  </section>
+  <section class="d-three">${three.map(p=>`<article data-post="${p.id}"><div class="d-art" style="background-image:${art(p)}">${p.emoji}</div>${kick(p)}<h3>${p.title}</h3><p>${p.intro}</p></article>`).join('')}</section>
+  <section class="d-split">
+    <div><div class="d-sechead">더 읽을 글</div><div class="d-list">${list.map(p=>`<article data-post="${p.id}"><div class="d-art" style="background-image:${art(p)}">${p.emoji}</div><div>${kick(p)}<h4>${p.title}</h4><p>${p.intro}</p></div></article>`).join('')}</div></div>
+    <div><div class="d-sechead">많이 읽은 글</div><ol class="d-rank">${rank.map((p,i)=>`<li data-post="${p.id}"><span class="n">${i+1}</span><div><h5>${p.title}</h5><small>${p.cat} · ${p.read}분</small></div></li>`).join('')}</ol></div>
+  </section>
+</div>
+<section class="d-essay"><div class="d-wrap"><div class="d-sechead">에세이 · 회고</div><div class="grid">${essays.map(p=>`<article data-post="${p.id}"><q>${p.intro}</q><small>— ${p.title} · ${fmt(p.date)}</small></article>`).join('')}</div></div></section>
+<div class="d-wrap"><footer class="d-foot"><span>broco의 공부 노트 · Ferry로 발행합니다</span><span>RSS · Threads · GitHub</span></footer></div>`;
+  },
+  post(p){
+    const nexts = sorted().filter(x=>x.id!==p.id).slice(0,3);
+    return `
+<div class="d-wrap"><div class="d-mini"><span>${Object.keys(CAT).join(' · ')}</span><span class="lg" data-home>broco</span><span>구독 · 검색</span></div></div>
+<header class="d-head"><div class="d-kick" style="color:${CAT[p.cat].ink}">${p.cat.toUpperCase()}</div><h1>${p.title}</h1><div class="d-deck">${p.intro}</div><div class="d-by">글 broco · ${fmt(p.date)} 발행 · ${p.read}분 읽기</div></header>
+<div class="d-wrap"><figure class="d-figure" style="margin:0"><div class="d-art" style="background-image:${art(p)}">${p.emoji}</div><figcaption>대표 그림 · ${p.title}</figcaption></figure></div>
+<article class="post-body">${bodyOf(p)}</article>
+<div class="d-end"><div class="av">🧑‍💻</div><div><b>broco</b><p>서버 개발을 공부하며 배운 것을 정리한다. 이 블로그는 직접 만든 Ferry로 운영한다.</p></div></div>
+<section class="d-next"><div class="d-sechead">다음에 읽을 글</div><div class="d-three" style="border-bottom:none">${nexts.map(x=>`<article data-post="${x.id}"><div class="d-art" style="background-image:${art(x)}">${x.emoji}</div><div class="d-kick" style="color:${CAT[x.cat].ink}">${x.cat.toUpperCase()}</div><h3>${x.title}</h3><p>${x.intro}</p></article>`).join('')}</div></section>`;
+  },
+};
+
+/* ───────────── E. 가든형 (옆으로 쌓이는 패널) ───────────── */
+const STAGE = {'🌱':'새싹 · 막 적은 메모', '🌿':'자라는 중', '🌳':'다 자란 글'};
+function eStack(){ if(S.stack) return S.stack.split(',').filter(Boolean); return S.view==='post' ? ['index', S.post] : ['index']; }
+function eIndex(){ return `
+<div class="e-stage">🌳 계속 돌보는 노트 · 마지막 손질 2026년 12월 1일</div>
+<h1>broco의 정원</h1>
+<div class="e-idx">
+<p>블로그라기보다 정원에 가깝다. 다 자란 글도, 막 싹이 난 메모도 함께 있다. <b>초록 링크</b>를 누르면 오른쪽에 노트가 열리고, 계속 따라가면 옆으로 쌓인다.</p>
+<h2>주제 지도</h2>
+<ul>
+<li><b>Rust</b> — <a data-post="rust-ownership">소유권</a>부터 시작해서 <a data-post="mcp-rust">MCP 서버</a>를 만들며 부딪힌 것들</li>
+<li><b>Ferry 만들기</b> — <a data-post="notion-blocks">Notion 블록 읽기</a>, <a data-post="tistory-after-api">티스토리 올리기</a>, <a data-post="keychain">키체인</a></li>
+<li><b>백엔드</b> — <a data-post="isolation">격리 수준</a>, <a data-post="kafka-rebalance">Kafka 리밸런싱</a>, <a data-post="http-cache">HTTP 캐시</a></li>
+<li><b>책</b> — <a data-post="ddia-5">데이터 중심 애플리케이션 설계</a></li>
+<li><b>생각</b> — <a data-post="adr-solo">혼자서도 ADR</a>, <a data-post="retro-11">11월 회고</a></li>
+</ul>
+<h2>최근에 돌본 노트</h2>
+<ul class="e-recent">${sorted().slice(0,7).map(p=>`<li><span>${p.stage}</span><a data-post="${p.id}">${p.title}</a><small>${ago(p.date)}</small></li>`).join('')}</ul>
+<h2>자라는 정도</h2>
+<p>🌱 새싹: 막 적은 메모 · 🌿 자라는 중: 고치고 있는 글 · 🌳 다 자란 글: 한동안 그대로 둘 글</p>
+</div>`; }
+function eNote(p){
+  const back = POSTS.filter(x=>(x.links||[]).includes(p.id));
+  return `
+<div class="e-stage">${p.stage} ${STAGE[p.stage]} · ${fmt(p.date)}에 심음 · ${p.read}분</div>
+<h1>${p.title}</h1>
+<div class="e-tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+<div class="post-body">${bodyOf(p)}</div>
+<div class="e-back"><h5>이 노트를 가리키는 노트 ${back.length}</h5>${back.length?back.map(x=>`<a class="e-bl" data-post="${x.id}"><b>${x.title}</b><span>${x.intro}</span></a>`).join(''):'<span style="color:#9a9484;font-size:14px">아직 없다.</span>'}</div>`;
+}
+const E = {
+  name:'가든형 · 옆으로 쌓이는 패널', fit:'옆 패널은 JS가 꼭 필요 · JS 없으면 글 주소마다 한 장짜리 글로 열림',
+  home(){ return E.panes(); },
+  post(){ return E.panes(); },
+  panes(){
+    const st = eStack();
+    return `
+<div class="e-bar"><b data-home>🌿 broco의 정원</b><span>노트 ${st.length}개 열림 · 패널 제목을 누르면 다시 펼쳐진다</span></div>
+<div class="e-wrap"><div class="e-panes">${st.map((id,i)=>{
+  const isIdx = id==='index', p = isIdx?null:byId(id), next = st[i+1];
+  return `<section class="e-pane" data-i="${i}" style="left:${i*40}px;z-index:${i+1}">
+    <div class="e-spine" data-spine="${i}">${isIdx?'broco의 정원':p.title}</div>
+    <div class="e-scroll">${isIdx?eIndex():eNote(p)}</div></section>`;
+}).join('')}</div></div>`;
+  },
+  after(app){
+    const wrap = $('.e-wrap', app), st = eStack();
+    $$('.e-pane', app).forEach((pane,i)=>{ const next=st[i+1]; if(next) $$(`[data-post="${next}"]`, pane).forEach(a=>a.classList.add('open')); });
+    if(S._scrolls){ $$('.e-scroll', app).forEach((el,i)=>{ if(i<S._scrolls.length && i<st.length-1) el.scrollTop=S._scrolls[i]; }); delete S._scrolls; }
+    const mark = ()=>{ const ps=$$('.e-pane', app); ps.forEach((p,i)=>{ const n=ps[i+1]; p.classList.toggle('collapsed', !!n && n.getBoundingClientRect().left - p.getBoundingClientRect().left < 120); }); };
+    wrap.addEventListener('scroll', mark, {signal:AC.signal});
+    if(S._end){ requestAnimationFrame(()=>{ wrap.scrollTo({left:wrap.scrollWidth, behavior:'smooth'}); }); delete S._end; }
+    mark();
+    // 링크에 올리면 미리보기
+    let pop;
+    app.addEventListener('mouseover', e=>{ const a=e.target.closest('[data-post]'); if(!a||a.classList.contains('e-bl')) return; const p=byId(a.dataset.post);
+      pop?.remove(); pop=document.createElement('div'); pop.className='e-pop'; pop.innerHTML=`<b>${p.stage} ${p.title}</b>${p.intro}<br><small>${fmt(p.date)} · ${p.read}분</small>`;
+      document.body.appendChild(pop); const r=a.getBoundingClientRect(); pop.style.left=Math.min(r.left, innerWidth-320)+'px'; pop.style.top=(r.bottom+8)+'px'; }, {signal:AC.signal});
+    app.addEventListener('mouseout', e=>{ if(e.target.closest('[data-post]')) { pop?.remove(); pop=null; } }, {signal:AC.signal});
+    AC.signal.addEventListener('abort', ()=>pop?.remove());
+  },
+};
+function eOpen(id, from){
+  const st = eStack().slice(0, from+1);
+  if(st[st.length-1]===id) return;
+  st.push(id);
+  S._scrolls = $$('.e-scroll').map(el=>el.scrollTop);
+  nav({stack:st.join(','), view:'post', post:id, _end:1}, true);
+}
+
+/* ───────────── 상태, 그리기, 막대 ───────────── */
+const VARIANTS = {A, B, C, D, E};
+let S = readURL(), AC = new AbortController(), suppressClick = false;
+function readURL(){ const s=Object.fromEntries(new URLSearchParams(location.search)); s.variant = VARIANTS?.[s.variant] ? s.variant : 'A'; s.view ||= 'home'; s.post ||= 'rust-ownership'; return s; }
+function nav(patch, push=false){
+  Object.assign(S, patch);
+  for(const k of Object.keys(S)) if(S[k]==null) delete S[k];
+  const q = new URLSearchParams(Object.fromEntries(Object.entries(S).filter(([k])=>!k.startsWith('_'))));
+  try { history[push?'pushState':'replaceState'](null, '', '?'+q); } catch { /* 미리보기 창처럼 주소를 못 바꾸는 곳에서는 화면만 바꾼다 */ }
+  render();
+}
+function render(){
+  AC.abort(); AC = new AbortController();
+  const V = VARIANTS[S.variant];
+  document.body.className = 'v-'+S.variant;
+  const app = $('#app');
+  app.innerHTML = S.view==='post' ? V.post(byId(S.post)) : V.home();
+  numberHeadings(app); highlight(app);
+  const locked = (S.variant==='C' && S.view!=='post') || S.variant==='E';
+  document.body.classList.toggle('lock', locked);
+  V.after && V.after(app);
+  if(!S._keep) window.scrollTo(0,0);
+  delete S._keep;
+  const keys = Object.keys(VARIANTS);
+  $('#pt').innerHTML = `<button data-sw="prev" title="이전 시안 (←)">◀</button>
+    <div class="lbl"><div><b>${S.variant}</b>${V.name} <span style="color:#777">(${keys.indexOf(S.variant)+1}/${keys.length})</span></div><small>${V.fit}</small></div>
+    <button data-sw="next" title="다음 시안 (→)">▶</button><span class="sep"></span>
+    <button data-sw="home" class="${S.view!=='post'?'on':''}">홈</button><button data-sw="post" class="${S.view==='post'?'on':''}">글</button>`;
+}
+function cycle(d){ const keys=Object.keys(VARIANTS); const i=(keys.indexOf(S.variant)+d+keys.length)%keys.length; nav({variant:keys[i], board:null, stack:null}); }
+
+document.addEventListener('click', e=>{
+  if(suppressClick){ suppressClick=false; e.preventDefault(); e.stopPropagation(); return; }
+  const t = e.target;
+  const sw = t.closest('[data-sw]');
+  if(sw){ const k=sw.dataset.sw; if(k==='prev') cycle(-1); else if(k==='next') cycle(1); else nav({view:k, board:null, stack:null}); return; }
+  const sc = t.closest('[data-scroll]');
+  if(sc){ e.preventDefault(); document.getElementById('h-'+sc.dataset.scroll)?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  const spine = t.closest('[data-spine]');
+  if(spine){ const pane=spine.closest('.e-pane'), wrap=$('.e-wrap'); wrap.scrollTo({left: pane.offsetLeft - (+pane.dataset.i)*40, behavior:'smooth'}); return; }
+  const nv = t.closest('[data-nav]');
+  if(nv){ e.preventDefault(); S._keep=1; nav(JSON.parse(nv.dataset.nav)); return; }
+  const po = t.closest('[data-post]');
+  if(po){ e.preventDefault();
+    if(S.variant==='E'){ const pane=po.closest('.e-pane'); eOpen(po.dataset.post, pane? +pane.dataset.i : 0); }
+    else nav({view:'post', post:po.dataset.post, board:null}, true);
+    return; }
+  const bd = t.closest('[data-board]');
+  if(bd){ e.preventDefault(); nav({view:'home', board:bd.dataset.board}, true); return; }
+  const hm = t.closest('[data-home]');
+  if(hm){ e.preventDefault(); nav({view:'home', board:null, stack:null}, true); return; }
+  if(t.closest('a[href="#"]')) e.preventDefault();
+}, true);
+document.addEventListener('keydown', e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
+  if(e.key==='ArrowLeft'){ e.preventDefault(); cycle(-1); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); cycle(1); }
+});
+addEventListener('popstate', ()=>{ S = readURL(); render(); });
+render();
+</script>
+</body>
+</html>
