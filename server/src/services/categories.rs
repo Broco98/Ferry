@@ -46,7 +46,7 @@ fn forest(rows: Vec<CategoryRow>) -> Vec<CategoryNode> {
 }
 
 /// 카테고리는 이 단계까지 둔다. 맨 위 카테고리가 1단계다.
-pub const MAX_DEPTH: usize = 3;
+pub const MAX_DEPTH: usize = 2;
 
 /// 카테고리를 만든다. `parent_id`가 있으면 그 아래에 만든다.
 ///

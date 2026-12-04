@@ -13,7 +13,7 @@ const error: Record<ErrorCode, string> = {
   category_required: '카테고리를 골라 주세요.',
   post_is_public: '공개 중인 글은 먼저 비공개로 바꿔야 지울 수 있습니다.',
   category_in_use: '하위 카테고리나 공개 글이 있는 카테고리는 지울 수 없습니다.',
-  category_too_deep: '카테고리는 3단계까지 만들 수 있습니다.',
+  category_too_deep: '하위 카테고리 아래에는 하위 카테고리를 둘 수 없습니다.',
   image_too_large: '그림이 너무 큽니다.',
   image_type_not_allowed: 'JPEG, PNG, WebP, GIF 그림만 올릴 수 있습니다.',
   too_many_attempts: '비밀번호를 여러 번 틀려 로그인을 잠시 막았습니다. 15분 안에 풀리니 그때 다시 해 주세요.',
@@ -154,7 +154,7 @@ export const ko = {
   },
   categories: {
     title: '카테고리',
-    help: '카테고리 안에 하위 카테고리를 두어 3단계까지 나눌 수 있습니다.',
+    help: '카테고리 아래에 하위 카테고리를 한 단계 더 둘 수 있습니다. 글은 상위 카테고리와 하위 카테고리 어느 쪽에나 넣을 수 있습니다.',
     empty: '아직 카테고리가 없습니다.',
     newLabel: '새 카테고리 이름',
     create: '만들기',

@@ -85,35 +85,28 @@ async fn 하위_카테고리는_상위_아래에_만든_순으로_보이고_번�
     let rust = 만든다(&h, &owner, "Rust", Some(&개발)).await;
     만든다(&h, &owner, "여행", Some(&일상)).await;
     만든다(&h, &owner, "TypeScript", Some(&개발)).await;
-    let 소유권 = 만든다(&h, &owner, "소유권", Some(&rust)).await;
 
     assert_eq!(rust["parent_id"], 개발["id"]);
-    assert_eq!(소유권["parent_id"], rust["id"]);
     assert_eq!(
         모양(&트리(&h, &owner).await),
         json!([
-            [
-                "개발",
-                1,
-                [["Rust", 3, [["소유권", 6, []]]], ["TypeScript", 5, []]]
-            ],
+            ["개발", 1, [["Rust", 3, []], ["TypeScript", 5, []]]],
             ["일상", 2, [["여행", 4, []]]]
         ])
     );
 }
 
 #[sqlx::test]
-async fn 세_단계_카테고리_아래에는_만들_수_없다(pool: PgPool) {
+async fn 하위_카테고리_아래에는_하위_카테고리를_둘_수_없다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let 개발 = 만든다(&h, &owner, "개발", None).await;
     let rust = 만든다(&h, &owner, "Rust", Some(&개발)).await;
-    let 소유권 = 만든다(&h, &owner, "소유권", Some(&rust)).await;
 
     let reply = h
         .post("/api/categories")
         .session(&owner)
-        .json(json!({ "name": "빌림", "parent_id": 소유권["id"] }))
+        .json(json!({ "name": "소유권", "parent_id": rust["id"] }))
         .await;
 
     assert_eq!(
@@ -125,10 +118,10 @@ async fn 세_단계_카테고리_아래에는_만들_수_없다(pool: PgPool) {
     assert_eq!(reply.error_code(), "category_too_deep");
     assert_eq!(
         모양(&트리(&h, &owner).await),
-        json!([["개발", 1, [["Rust", 2, [["소유권", 3, []]]]]]])
+        json!([["개발", 1, [["Rust", 2, []]]]])
     );
     let 다음 = 만든다(&h, &owner, "일상", None).await;
-    assert_eq!(다음["number"], 4, "거절한 카테고리는 번호를 쓰지 않는다");
+    assert_eq!(다음["number"], 3, "거절한 카테고리는 번호를 쓰지 않는다");
 }
 
 /// 카테고리를 만들려다 `validation`으로 거절당한다.
@@ -327,20 +320,17 @@ async fn 하위_카테고리가_있는_카테고리는_지울_수_없다(pool: P
     let owner = h.log_in().await;
     let 개발 = 만든다(&h, &owner, "개발", None).await;
     let rust = 만든다(&h, &owner, "Rust", Some(&개발)).await;
-    let 소유권 = 만든다(&h, &owner, "소유권", Some(&rust)).await;
 
-    for category in [&개발, &rust] {
-        let reply = 지운다(&h, &owner, category).await;
-        assert_eq!(reply.status, StatusCode::CONFLICT, "{}", reply.text());
-        assert_eq!(reply.error_code(), "category_in_use");
-    }
+    let reply = 지운다(&h, &owner, &개발).await;
+    assert_eq!(reply.status, StatusCode::CONFLICT, "{}", reply.text());
+    assert_eq!(reply.error_code(), "category_in_use");
     assert_eq!(
         모양(&트리(&h, &owner).await),
-        json!([["개발", 1, [["Rust", 2, [["소유권", 3, []]]]]]])
+        json!([["개발", 1, [["Rust", 2, []]]]])
     );
 
     // 아래부터 지우면 모두 지울 수 있다.
-    for category in [&소유권, &rust, &개발] {
+    for category in [&rust, &개발] {
         let reply = 지운다(&h, &owner, category).await;
         assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
     }
