@@ -55,7 +55,7 @@ export const ko = {
     titleLabel: '제목',
     titlePlaceholder: '제목',
     body: '본문',
-    bodyPlaceholder: '여기에 글을 씁니다.',
+    bodyPlaceholder: '여기에 글을 씁니다. /를 치면 블록을 고를 수 있습니다.',
     notFound: '글을 찾을 수 없습니다.',
     category: {
       label: '카테고리',
@@ -85,6 +85,39 @@ export const ko = {
       apply: '링크 걸기',
       remove: '링크 빼기',
       invalid: 'http, https, mailto 주소만 걸 수 있습니다.',
+    },
+    // / 메뉴의 블록 이름. 메뉴에서 이 이름(띄어쓰기 없이)이나 editor/slash-command.tsx의 영어 별명으로 거른다.
+    blocks: {
+      paragraph: '문단',
+      heading1: '제목 1',
+      heading2: '제목 2',
+      heading3: '제목 3',
+      bulletList: '글머리 목록',
+      orderedList: '번호 목록',
+      blockquote: '인용',
+      callout: '콜아웃',
+      codeBlock: '코드',
+      horizontalRule: '구분선',
+      table: '표',
+    },
+    slash: {
+      label: '블록 고르기',
+      empty: '맞는 블록이 없습니다.',
+    },
+    dragHandle: '블록 옮기기',
+    code: {
+      language: '코드 언어',
+      plain: '언어 없음',
+    },
+    table: {
+      label: '표',
+      addRowAfter: '아래에 행 더하기',
+      addColumnAfter: '오른쪽에 열 더하기',
+      deleteRow: '행 지우기',
+      deleteColumn: '열 지우기',
+      toggleHeaderRow: '첫 행을 머리글로',
+      toggleHeaderColumn: '첫 열을 머리글로',
+      delete: '표 지우기',
     },
     delete: {
       button: '지우기',
