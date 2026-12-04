@@ -32,6 +32,7 @@ pub fn error_response(status: StatusCode, error: ApiError) -> Response {
         error: ErrorDetail {
             code: error.code,
             message: error.message,
+            current: error.current,
         },
     };
     (status, Json(body)).into_response()

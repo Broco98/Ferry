@@ -17,6 +17,7 @@ tags: Array<string>,
  */
 memo: Record<string, unknown>, 
 /**
- * 마지막으로 받은 `version`.
+ * 마지막으로 받은 `version`. 서버의 것과 다르면 고치지 않고 409 `version_conflict`와
+ * 지금 카드(`error.current`, [`Card`])를 준다.
  */
 version: number, };

@@ -10,7 +10,7 @@ use uuid::Uuid;
 use crate::{
     clock::Clock,
     content::memo,
-    error::ApiError,
+    error::{ApiError, Edited},
     repositories::{
         self, BlogId,
         cards::{CardContent, CardRow, CardSummaryRow},
@@ -89,26 +89,31 @@ pub async fn create(
 /// 카드를 고친다(자동 저장). 카드가 이 블로그에 없으면 `not_found`.
 /// 제목이 비었거나 메모에 허락하지 않는 것이 있으면 `validation`이고 카드는 그대로다.
 ///
-/// `version`은 고칠 때마다 오른다. 마지막으로 받은 `version`과 지금 카드의 것을 견주는 일은
-/// 카드 충돌 알림 티켓(#19)이 더한다(아래 자리).
+/// `version`은 이 기기가 마지막으로 받은 것이다. 지금 카드의 것과 다르면(그 사이 다른 기기가 고쳤으면)
+/// 고치지 않고 [`Edited::Conflict`]로 지금 카드를 준다. 같으면 고치고 `version`을 올린다.
 pub async fn update(
     pool: &PgPool,
     clock: &dyn Clock,
     blog: BlogId,
     id: Uuid,
+    version: i64,
     edit: CardEdit,
-) -> Result<CardRow, ApiError> {
+) -> Result<Edited<CardRow>, ApiError> {
     let checked = check(edit)?;
     let mut tx = pool.begin().await?;
-    // 카드 충돌 알림(#19): 여기서 카드를 잠그고(SELECT … FOR UPDATE) 없으면 not_found,
-    // 보낸 version이 지금 카드의 것과 다르면 고치지 않고 version_conflict와 지금 카드를 돌려준다.
+    let current = repositories::cards::lock(&mut *tx, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    if current.version != version {
+        return Ok(Edited::Conflict(current));
+    }
     let card = repositories::cards::update(&mut *tx, blog, id, checked.content(), clock.now())
         .await?
         .ok_or_else(ApiError::not_found)?;
     // 그림(#20): 이 트랜잭션에서 이 카드의 그림 사용 기록을 메모에서 뽑은 그림 주소로 다시 적는다.
     // 메모에서 빠진 그림은 다른 카드나 글이 쓰지 않아도 지우지 않는다(스펙: 지울 때만 정리한다).
     tx.commit().await?;
-    Ok(card)
+    Ok(Edited::Saved(card))
 }
 
 /// 카드 목록 한 쪽의 카드 수.
