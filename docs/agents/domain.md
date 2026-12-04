@@ -12,9 +12,8 @@ This repo is **single-context**: one `GLOSSARY.md` and one `docs/adr/` at the ro
 
 Other design docs worth reading when the topic touches them:
 
-- `docs/user-stories.md`: what Ferry does, completion conditions, things to verify while building, and the build order
-- `docs/notion-spec.md`: the shape Ferry expects of the Notion side, and which blocks it supports
-- `docs/research/`: external API and Tistory findings, with sources
+- `docs/user-stories.md`: what Ferry does, completion conditions, the tech layout, things to verify while building, and the build order
+- `docs/research/`: findings on external APIs, Tistory automation, and Rust DB access, with sources
 - `docs/learning/`: notes on what would change if Ferry became a service (not to be built now)
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
