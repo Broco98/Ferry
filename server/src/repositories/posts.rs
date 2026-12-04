@@ -186,6 +186,38 @@ pub async fn published_by_number(
     .await
 }
 
+/// 공개 글 목록의 한 줄(발행본).
+pub struct PublishedSummaryRow {
+    pub number: i64,
+    pub title: String,
+    pub published_on: NaiveDate,
+    pub category_name: String,
+}
+
+/// 블로그의 공개 글을 발행일 최신순으로(같은 날이면 나중에 처음 발행한 글이 먼저). `offset`부터 `limit`개.
+pub async fn published_list(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    limit: i64,
+    offset: i64,
+) -> sqlx::Result<Vec<PublishedSummaryRow>> {
+    sqlx::query_as!(
+        PublishedSummaryRow,
+        r#"SELECT p.number AS "number!", p.published_title AS "title!",
+                  p.published_on AS "published_on!", c.name AS category_name
+           FROM posts p
+           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id
+           WHERE p.blog_id = $1 AND p.state = 'public'
+           ORDER BY p.published_on DESC, p.number DESC
+           LIMIT $2 OFFSET $3"#,
+        blog.as_uuid(),
+        limit,
+        offset,
+    )
+    .fetch_all(db)
+    .await
+}
+
 /// 글을 지운다. 지웠으면 `true`, 없었으면 `false`.
 pub async fn delete(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx::Result<bool> {
     let result = sqlx::query!(

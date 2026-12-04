@@ -6,22 +6,28 @@
 use askama::Template;
 use axum::{
     Router,
-    extract::{Path, State, rejection::PathRejection},
+    extract::{
+        Path, Query, State,
+        rejection::{PathRejection, QueryRejection},
+    },
     http::StatusCode,
     response::{Html, IntoResponse, Response},
     routing::get,
 };
+use serde::Deserialize;
 
 use crate::{
     error::{ApiError, ErrorCode},
-    repositories::BlogId,
+    repositories::{BlogId, posts::PublishedSummaryRow},
     routes::{AppState, blog::RequestBlog},
     services,
-    templates::{self, NotFoundPage, PostPage},
+    templates::{self, HomePage, NotFoundPage, PostListItem, PostPage},
 };
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/posts/{number}", get(post))
+    Router::new()
+        .route("/", get(home))
+        .route("/posts/{number}", get(post))
 }
 
 /// 공개 페이지를 만들지 못한 까닭.
@@ -61,6 +67,66 @@ async fn respond(
     }
 }
 
+/// 공개 글 목록의 쿼리 `?page=`(1부터). 없으면 1이다.
+#[derive(Deserialize)]
+struct ListQuery {
+    page: Option<String>,
+}
+
+/// 목록의 페이지 번호. 없거나 읽지 못하면 `None`(404 페이지)이다.
+fn page_number(query: Result<Query<ListQuery>, QueryRejection>) -> Option<u32> {
+    match query.ok()?.0.page {
+        None => Some(1),
+        Some(raw) => positive_number(&raw).and_then(|n| u32::try_from(n).ok()),
+    }
+}
+
+/// 목록 페이지 `page`의 주소. 첫 페이지는 `?page=` 없이 `base`다.
+fn page_href(base: &str, page: u32) -> String {
+    if page == 1 {
+        base.to_owned()
+    } else {
+        format!("{base}?page={page}")
+    }
+}
+
+/// `GET /?page=`: 홈. 블로그 이름과 블로그 소개, 공개 글 목록(발행일 최신순, 한 페이지 20개).
+/// 글이 없는 둘째 페이지부터는 404 페이지다.
+async fn home(
+    State(state): State<AppState>,
+    RequestBlog(blog): RequestBlog,
+    query: Result<Query<ListQuery>, QueryRejection>,
+) -> Response {
+    let page = async {
+        let number = page_number(query).ok_or(PageError::NotFound)?;
+        let list = services::reading::home(&state.pool, blog, number).await?;
+        if list.posts.is_empty() && number > 1 {
+            return Err(PageError::NotFound);
+        }
+        let profile = services::reading::blog(&state.pool, blog).await?;
+        Ok(HomePage {
+            blog_name: &profile.name,
+            blog_description: &profile.description,
+            posts: list.posts.into_iter().map(list_item).collect(),
+            newer_page: (number > 1).then(|| page_href("/", number - 1)),
+            older_page: list.has_older.then(|| page_href("/", number + 1)),
+        }
+        .render()?)
+    }
+    .await;
+    respond(&state, blog, page).await
+}
+
+fn list_item(row: PublishedSummaryRow) -> PostListItem {
+    PostListItem {
+        number: row.number,
+        title: templates::post_title(&row.title).to_owned(),
+        published_on: row.published_on,
+        published_on_text: templates::korean_date(row.published_on),
+        category_name: row.category_name,
+    }
+}
+
 /// `GET /posts/{글 번호}`: 공개 글 하나의 발행본.
 async fn post(
     State(state): State<AppState>,
@@ -70,7 +136,7 @@ async fn post(
     let page = async {
         let number = number
             .ok()
-            .and_then(|Path(raw)| post_number(&raw))
+            .and_then(|Path(raw)| positive_number(&raw))
             .ok_or(PageError::NotFound)?;
         let post = services::reading::post(&state.pool, blog, number)
             .await?
@@ -78,7 +144,7 @@ async fn post(
         let profile = services::reading::blog(&state.pool, blog).await?;
         Ok(PostPage {
             blog_name: &profile.name,
-            title: &post.title,
+            title: templates::post_title(&post.title),
             published_on: post.published_on,
             published_on_text: templates::korean_date(post.published_on),
             category_name: &post.category_name,
@@ -90,8 +156,9 @@ async fn post(
     respond(&state, blog, page).await
 }
 
-/// 글 주소의 글 번호: 0으로 시작하지 않는 숫자만 받는다(`/posts/01`, `/posts/+1`은 없는 주소다).
-fn post_number(raw: &str) -> Option<i64> {
+/// 주소 안의 번호(글 번호, 페이지 번호): 0으로 시작하지 않는 숫자만 받는다.
+/// 그래서 `/posts/01`, `/posts/+1`, `?page=0`은 없는 주소다.
+fn positive_number(raw: &str) -> Option<i64> {
     let canonical = !raw.is_empty()
         && !raw.starts_with('0')
         && raw.bytes().all(|b| b.is_ascii_digit());

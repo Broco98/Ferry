@@ -8,6 +8,28 @@
 use askama::Template;
 use chrono::{Datelike, NaiveDate};
 
+/// 홈: `GET /`. 블로그 이름과 블로그 소개, 공개 글 목록.
+#[derive(Template)]
+#[template(path = "home.html")]
+pub struct HomePage<'a> {
+    pub blog_name: &'a str,
+    pub blog_description: &'a str,
+    /// `post_list.html` 조각이 쓴다.
+    pub posts: Vec<PostListItem>,
+    pub newer_page: Option<String>,
+    pub older_page: Option<String>,
+}
+
+/// 공개 글 목록(`post_list.html`)의 한 줄. 카테고리 글 목록(#29)도 같은 것을 쓴다.
+pub struct PostListItem {
+    pub number: i64,
+    pub title: String,
+    /// `YYYY-MM-DD`
+    pub published_on: NaiveDate,
+    pub published_on_text: String,
+    pub category_name: String,
+}
+
 /// 공개 글 하나: `GET /posts/{글 번호}`.
 #[derive(Template)]
 #[template(path = "post.html")]
@@ -31,4 +53,13 @@ pub struct NotFoundPage<'a> {
 /// 독자에게 보이는 날짜: `2026년 12월 4일`.
 pub fn korean_date(date: NaiveDate) -> String {
     format!("{}년 {}월 {}일", date.year(), date.month(), date.day())
+}
+
+/// 독자에게 보이는 글 제목. 제목 없이 발행한 글은 "제목 없음"이다.
+pub fn post_title(title: &str) -> &str {
+    if title.trim().is_empty() {
+        "제목 없음"
+    } else {
+        title
+    }
 }

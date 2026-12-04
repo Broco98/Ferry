@@ -6,12 +6,34 @@ use sqlx::PgPool;
 use crate::{
     content,
     error::ApiError,
-    repositories::{self, BlogId, blogs::BlogProfile},
+    repositories::{self, BlogId, blogs::BlogProfile, posts::PublishedSummaryRow},
 };
 
 /// 블로그 이름과 블로그 소개.
 pub async fn blog(pool: &PgPool, blog: BlogId) -> Result<BlogProfile, ApiError> {
     Ok(repositories::blogs::profile(pool, blog).await?)
+}
+
+/// 공개 글 목록 한 페이지에 보이는 글 수.
+pub const PAGE_SIZE: u32 = 20;
+
+/// 공개 글 목록의 한 페이지.
+pub struct PostListPage {
+    /// 발행일 최신순
+    pub posts: Vec<PublishedSummaryRow>,
+    /// 다음 페이지(더 오래된 글)가 있다.
+    pub has_older: bool,
+}
+
+/// 홈의 공개 글 목록: 발행일 최신순, `page`(1부터)번째 페이지.
+pub async fn home(pool: &PgPool, blog: BlogId, page: u32) -> Result<PostListPage, ApiError> {
+    let offset = i64::from(page.saturating_sub(1)) * i64::from(PAGE_SIZE);
+    // 하나 더 읽어 다음 페이지가 있는지 본다.
+    let mut posts =
+        repositories::posts::published_list(pool, blog, i64::from(PAGE_SIZE) + 1, offset).await?;
+    let has_older = posts.len() > PAGE_SIZE as usize;
+    posts.truncate(PAGE_SIZE as usize);
+    Ok(PostListPage { posts, has_older })
 }
 
 /// 독자가 여는 공개 글 하나(발행본).
