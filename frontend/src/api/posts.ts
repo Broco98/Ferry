@@ -44,6 +44,14 @@ export function publishPost(id: string, req: PublishRequest): Promise<Post> {
   return api<Post>('POST', `/api/posts/${encodeURIComponent(id)}/publish`, req)
 }
 
+/**
+ * 공개 글을 비공개로 바꾼다: 독자에게서 사라진다. 글 번호와 발행일은 남아서, 다시 발행하면 같은 글 주소로 돌아온다.
+ * 공개 글이 아니면 validation으로 실패한다.
+ */
+export function unpublishPost(id: string): Promise<Post> {
+  return api<Post>('POST', `/api/posts/${encodeURIComponent(id)}/unpublish`)
+}
+
 /** 글 주소: 독자가 글을 여는 주소(`/posts/<글 번호>`). */
 export function postAddress(number: number): string {
   return `/posts/${number}`
