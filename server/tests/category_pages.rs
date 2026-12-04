@@ -210,6 +210,30 @@ async fn 글_페이지와_글_목록의_카테고리_이름은_카테고리_주�
 }
 
 #[sqlx::test]
+async fn 비공개로_바꾼_글은_카테고리_글_목록과_글_수에서_빠진다(
+    pool: PgPool,
+) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let dev = 카테고리(&h, &owner, "개발", None).await;
+    let rust = 카테고리(&h, &owner, "Rust", Some(&dev)).await;
+    공개_글(&h, &owner, "개발 이야기", &dev).await;
+    let hidden = 공개_글(&h, &owner, "소유권", &rust).await;
+
+    let id = hidden["id"].as_str().unwrap();
+    let reply = h
+        .post(&format!("/api/posts/{id}/unpublish"))
+        .session(&owner)
+        .await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+
+    let page = h.get("/categories/1").await.page();
+    assert_eq!(글_제목(&page), ["개발 이야기"]);
+    assert_eq!(카테고리_목록(&page), [줄("개발 1", "/categories/1")]);
+    assert_eq!(h.get("/categories/2").await.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test]
 async fn 카테고리_이름을_바꿔도_카테고리_주소는_그대로다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
