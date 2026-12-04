@@ -96,6 +96,8 @@ export const ko = {
     titlePlaceholder: '제목',
     body: '본문',
     bodyPlaceholder: '여기에 글을 씁니다. /를 치면 블록을 고를 수 있습니다.',
+    // 본문에 이 화면(이전 Ferry)이 모르는 블록이 있을 때. 본문을 지키려고 고치지 못하게 한다.
+    unknownContent: '본문에 이 화면이 모르는 블록이 있어 본문을 보이거나 고칠 수 없습니다. 페이지를 새로 고쳐 주세요.',
     notFound: '글을 찾을 수 없습니다.',
     category: {
       label: '카테고리',

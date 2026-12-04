@@ -202,3 +202,44 @@ test('다른 기기에서 글의 카테고리를 지운 뒤 이 기기 내용으
   expect(post.category_id).toBeNull()
   expect(paragraphs(post)).toEqual(['처음 본문 이 기기에서'])
 })
+
+test('불러온 글에 이 화면이 모르는 블록이 있으면 본문을 고치지 못하게 하고 알리며, 본문은 받은 그대로 둔다', async ({
+  page,
+}) => {
+  await logIn(page)
+  const created = await draft(page, '새 블록이 든 글')
+  await openPost(page, created.id)
+  // 다른 기기(더 새 Ferry)가 이 화면이 모르는 블록을 넣어 저장했다.
+  // 이 서버도 그 블록을 모르므로, 충돌 응답의 지금 글에 블록을 넣어 흉내 낸다.
+  const saved = await page.request.put(`/api/posts/${created.id}`, {
+    headers,
+    data: { title: '다른 기기 제목', body: doc('다른 기기 본문'), category_id: null, version: created.version },
+  })
+  expect(saved.status(), await saved.text()).toBe(200)
+  const theirBody = {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: '다른 기기 본문' }] },
+      { type: 'futureBlock', attrs: { id: 'x' } },
+    ],
+  }
+  await page.route(`**/api/posts/${created.id}`, async (route) => {
+    const response = await route.fetch()
+    if (response.status() !== 409) return route.fulfill({ response })
+    const json = (await response.json()) as { error: { current: { body: unknown } } }
+    json.error.current.body = theirBody
+    return route.fulfill({ response, json })
+  })
+  await typeAtBodyEnd(page, ' 이 기기에서')
+  await conflictDialog(page).getByRole('button', { name: ko.conflict.load }).click()
+
+  await expect(conflictDialog(page)).toBeHidden()
+  await expect(page.getByText(ko.postEdit.unknownContent)).toBeVisible()
+  await expect(body(page)).toHaveAttribute('contenteditable', 'false')
+  await expect(page.getByRole('button', { name: ko.postEdit.toolbar.bold })).toHaveCount(0)
+
+  // 제목을 고쳐도 본문은 받은 그대로 보낸다(에디터가 모르는 블록을 빼고 지우지 않는다).
+  const put = page.waitForRequest((request) => request.method() === 'PUT')
+  await titleBox(page).fill('이 기기 제목')
+  expect((await put).postDataJSON()).toMatchObject({ title: '이 기기 제목', body: theirBody })
+})
