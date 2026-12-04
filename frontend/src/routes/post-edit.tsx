@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
 import { deletePost, postQuery, postsKey, updatePost } from '@/api/posts'
 import type { Post } from '@/api/types/Post'
+import { CategorySelect } from '@/components/category-select'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,6 +62,7 @@ function BackLink() {
 interface Draft {
   title: string
   body: JSONContent
+  categoryId: string | null
 }
 
 /** 연 글 하나를 고친다. `post`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다). */
@@ -69,13 +71,18 @@ function PostForm({ post }: { post: Post }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [title, setTitle] = useState(post.title)
-  const draft = useRef<Draft>({ title: post.title, body: post.body as JSONContent })
+  const [categoryId, setCategoryId] = useState(post.category_id)
+  const draft = useRef<Draft>({ title: post.title, body: post.body as JSONContent, categoryId: post.category_id })
   // 마지막으로 받은 version. 저장할 때마다 응답의 새 값으로 바꾼다.
   const version = useRef(post.version)
 
   const save = useMutation({
     mutationFn: ({ value, keepalive }: { value: Draft; keepalive: boolean }) =>
-      updatePost(post.id, { title: value.title, body: value.body, version: version.current }, { keepalive }),
+      updatePost(
+        post.id,
+        { title: value.title, body: value.body, category_id: value.categoryId, version: version.current },
+        { keepalive },
+      ),
     onSuccess: (saved) => {
       version.current = saved.version
       queryClient.setQueryData(postQuery(post.id).queryKey, saved)
@@ -100,6 +107,12 @@ function PostForm({ post }: { post: Post }) {
   function changeTitle(value: string) {
     setTitle(value)
     draft.current = { ...draft.current, title: value }
+    autosave.change(draft.current)
+  }
+
+  function changeCategory(id: string | null) {
+    setCategoryId(id)
+    draft.current = { ...draft.current, categoryId: id }
     autosave.change(draft.current)
   }
 
@@ -169,6 +182,7 @@ function PostForm({ post }: { post: Post }) {
         value={title}
         onChange={(e) => changeTitle(e.target.value)}
       />
+      <CategorySelect value={categoryId} onChange={changeCategory} />
       <PostEditor initialContent={draft.current.body} onChange={changeBody} />
     </main>
   )

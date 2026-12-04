@@ -101,18 +101,21 @@ pub async fn delete(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx::Re
     Ok(result.rows_affected() > 0)
 }
 
-/// 글의 제목과 본문을 바꾸고 `version`을 올린다. 글이 없으면 `None`.
+/// 글의 제목, 본문, 카테고리를 바꾸고 `version`을 올린다. 글이 없으면 `None`.
+/// 카테고리가 이 블로그에 없으면 오류다([`is_unknown_category`]).
 pub async fn update(
     db: impl PgExecutor<'_>,
     blog: BlogId,
     id: Uuid,
     title: &str,
     body: &Value,
+    category_id: Option<Uuid>,
     now: DateTime<Utc>,
 ) -> sqlx::Result<Option<PostRow>> {
     sqlx::query_as!(
         PostRow,
-        r#"UPDATE posts SET title = $3, body = $4, version = version + 1, updated_at = $5
+        r#"UPDATE posts
+           SET title = $3, body = $4, category_id = $5, version = version + 1, updated_at = $6
            WHERE blog_id = $1 AND id = $2
            RETURNING id, state AS "state: PostState", title, body, category_id, version,
                      created_at, updated_at"#,
@@ -120,8 +123,36 @@ pub async fn update(
         id,
         title,
         body,
+        category_id,
         now,
     )
     .fetch_optional(db)
     .await
+}
+
+/// 이 카테고리를 가리키던 글의 카테고리를 비운다(카테고리를 지울 때).
+///
+/// 글의 내용이 바뀌었으므로 `version`을 올린다. 주인이 글을 고친 것은 아니므로 고친 때는 그대로 둔다.
+pub async fn clear_category(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    category_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE posts SET category_id = NULL, version = version + 1
+         WHERE blog_id = $1 AND category_id = $2",
+        blog.as_uuid(),
+        category_id,
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// 글의 카테고리가 이 블로그에 없어서(다른 블로그의 것이거나 지웠거나) 저장하지 못했는가.
+pub fn is_unknown_category(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(|e| e.constraint())
+        .is_some_and(|c| c == "posts_category")
 }

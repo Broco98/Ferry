@@ -34,6 +34,7 @@ export const ko = {
   home: {
     logout: '로그아웃',
     posts: '글',
+    categories: '카테고리',
     settings: '설정',
   },
   posts: {
@@ -56,6 +57,10 @@ export const ko = {
     body: '본문',
     bodyPlaceholder: '여기에 글을 씁니다. /를 치면 블록을 고를 수 있습니다.',
     notFound: '글을 찾을 수 없습니다.',
+    category: {
+      label: '카테고리',
+      none: '카테고리 없음',
+    },
     save: {
       pending: '저장하는 중…',
       saving: '저장하는 중…',
@@ -134,6 +139,27 @@ export const ko = {
     confirmBody: '이 기기를 포함해 로그인한 모든 기기가 로그아웃됩니다. 다시 쓰려면 비밀번호로 로그인해야 합니다.',
     confirm: '모두 로그아웃',
     cancel: '취소',
+  },
+  categories: {
+    title: '카테고리',
+    help: '카테고리 안에 하위 카테고리를 두어 3단계까지 나눌 수 있습니다.',
+    empty: '아직 카테고리가 없습니다.',
+    newLabel: '새 카테고리 이름',
+    create: '만들기',
+    addChild: '‘{{name}}’ 아래에 하위 카테고리 만들기',
+    childLabel: '‘{{name}}’의 하위 카테고리 이름',
+    rename: '‘{{name}}’ 이름 바꾸기',
+    renameLabel: '‘{{name}}’의 새 이름',
+    save: '저장',
+    cancel: '취소',
+    nameTaken: '같은 상위 카테고리 아래에 같은 이름이 있습니다.',
+    delete: {
+      button: '‘{{name}}’ 지우기',
+      title: '‘{{name}}’ 카테고리를 지울까요?',
+      description: '이 카테고리에 있던 글은 카테고리가 비워집니다. 지운 카테고리는 되돌릴 수 없습니다.',
+      cancel: '취소',
+      confirm: '지우기',
+    },
   },
   common: {
     networkError: '서버에 닿지 못했습니다. 연결을 확인해 주세요.',
