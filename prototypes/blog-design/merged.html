@@ -24,6 +24,7 @@
     트리 속 글은 아래 막대에서 [모두/3개까지/숨김], 주인은 카테고리 줄의 + ⋯ (지우기는 비어 있을 때만),
     임시 글 → 초안, 테마는 사이드바 아래로, 다시 그려도 사이드바 스크롤 유지, 한국어는 낱말 단위 줄바꿈.
   2차 (broco): 프로필 가운데, 검색은 접기 옆 아이콘, "카테고리" 라벨 없이 홈·소개 바로 아래 트리, 아래에 최근 글 3개.
+  3차 (broco): 폭 264px → 300px(휴대폰 서랍 280px은 그대로). 글 페이지 차례는 180px 밑으로 줄지 않고, 자리가 모자라면 숨긴다.
 
   홈 다듬기 (broco): 홈 = 소개 + 블로그 정보(발행한 글, 다 읽는 데, 첫 글, 최장·지금 연속 발행) + 잔디밭 + 전체 글.
     소개 페이지와 사이드바 "소개"는 홈으로 합쳤다. 검색은 뺐다. 홈의 카테고리 탭은 사이드바와 겹쳐서 뺐다.
@@ -709,6 +710,23 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-width:860px){ .home .intro{padding-top:4px} }
 /* 시안 막대가 휴대폰에서 넘치면 옆으로 민다 */
 #pt{overflow-x:auto;scrollbar-width:none}
+
+/* ───────────── 사이드바 다듬기 3차 (broco): 폭 264px → 300px ─────────────
+   휴대폰 서랍(280px)은 그대로. 사이드바가 넓어진 만큼 글 페이지 차례가 끼던 것도 함께 고친다:
+   차례 칸은 180px 밑으로 줄지 않고(모자라면 본문이 조금 왼쪽으로), 그만큼도 없으면 차례를 숨기고 본문을 가운데로. */
+@media (min-width:861px){
+  :root{--side-w:300px}
+  .side,.side .full,.vB.closed.peek .side{width:var(--side-w)}
+}
+@media (min-width:1181px){   /* 1180 이하는 원래대로 차례 없이 한 칸 */
+  .post-wrap{grid-template-columns:minmax(0,1fr) minmax(0,720px) minmax(180px,1fr)}
+}
+/* 300(사이드바) + 64(여백) + 720(본문) + 96(사이) + 180(차례) = 1360 */
+@media (min-width:861px) and (max-width:1359px){
+  .shell:not(.closed) .post-wrap{grid-template-columns:minmax(0,720px);justify-content:center}
+  .shell:not(.closed) .post{grid-column:1}
+  .shell:not(.closed) .toc{display:none}
+}
 </style>
 </head>
 <body>
