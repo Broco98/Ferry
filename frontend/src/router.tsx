@@ -8,6 +8,8 @@ import {
 } from '@tanstack/react-router'
 import { isUnauthorized } from '@/api/client'
 import { meQuery } from '@/api/session'
+import { CardEditPage } from '@/routes/card-edit'
+import { CardsPage } from '@/routes/cards'
 import { CategoriesPage } from '@/routes/categories'
 import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
@@ -73,6 +75,19 @@ export const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+export const cardsRoute = createRoute({
+  getParentRoute: () => ownerRoute,
+  path: 'cards',
+  component: CardsPage,
+})
+
+/** 새 카드(`cards/new`)와 카드 열기(`cards/<id>`). 새 카드를 만들면 같은 라우트 안에서 주소만 바뀐다(card-edit.tsx). */
+export const cardEditRoute = createRoute({
+  getParentRoute: () => ownerRoute,
+  path: 'cards/$cardId',
+  component: CardEditPage,
+})
+
 export const postsRoute = createRoute({
   getParentRoute: () => ownerRoute,
   path: 'posts',
@@ -93,7 +108,15 @@ export const postEditRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  ownerRoute.addChildren([homeRoute, settingsRoute, postsRoute, postEditRoute, categoriesRoute]),
+  ownerRoute.addChildren([
+    homeRoute,
+    settingsRoute,
+    cardsRoute,
+    cardEditRoute,
+    postsRoute,
+    postEditRoute,
+    categoriesRoute,
+  ]),
 ])
 
 export const router = createRouter({

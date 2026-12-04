@@ -12,6 +12,7 @@
 //! 쿼리 여럿을 부르는 함수는 `&mut PgConnection`으로 받는다.
 
 pub mod blogs;
+pub mod cards;
 pub mod categories;
 pub mod owners;
 pub mod posts;

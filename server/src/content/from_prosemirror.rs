@@ -75,26 +75,26 @@ pub fn from_prosemirror(doc: &Value) -> Result<Vec<Block>, ContentError> {
     doc.content.iter().map(block).collect()
 }
 
-/// ProseMirror 노드. `content`와 `marks`는 비면 키가 빠진다.
+/// ProseMirror 노드. `content`와 `marks`는 비면 키가 빠진다. 메모 검사(`content::memo`)도 같이 쓴다.
 #[derive(Deserialize)]
-struct PmNode {
+pub(super) struct PmNode {
     #[serde(rename = "type")]
-    kind: String,
+    pub(super) kind: String,
     #[serde(default)]
-    attrs: Map<String, Value>,
+    pub(super) attrs: Map<String, Value>,
     #[serde(default)]
-    content: Vec<PmNode>,
+    pub(super) content: Vec<PmNode>,
     #[serde(default)]
-    marks: Vec<PmMark>,
-    text: Option<String>,
+    pub(super) marks: Vec<PmMark>,
+    pub(super) text: Option<String>,
 }
 
 #[derive(Deserialize)]
-struct PmMark {
+pub(super) struct PmMark {
     #[serde(rename = "type")]
-    kind: String,
+    pub(super) kind: String,
     #[serde(default)]
-    attrs: Map<String, Value>,
+    pub(super) attrs: Map<String, Value>,
 }
 
 /// 블록 노드.
