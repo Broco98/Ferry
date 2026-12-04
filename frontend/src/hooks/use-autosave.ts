@@ -55,6 +55,11 @@ export interface Autosave<T, C = unknown> {
   overwrite: () => Promise<boolean>
   /** 충돌을 끝내고 이 기기에서 저장하지 않은 값을 버린다("다른 기기 내용 불러오기"). 화면은 부르는 쪽이 conflict로 바꾼다. */
   takeTheirs: () => void
+  /**
+   * 저장이 아닌 요청(글의 발행)이 버전 충돌로 거절됐다. 저장이 충돌한 것처럼 자동 저장을 멈춘다.
+   * value는 이 기기의 지금 값이다. 덮어쓰기를 고르면 이것을 저장한다(아직 저장하지 않은 값이 있으면 그것을).
+   */
+  reportConflict: (current: C, value: T) => void
 }
 
 export function useAutosave<T, C = unknown>({ save, delay = 1000 }: AutosaveOptions<T>): Autosave<T, C> {
@@ -137,6 +142,14 @@ export function useAutosave<T, C = unknown>({ save, delay = 1000 }: AutosaveOpti
     setStatus('saved')
   }, [])
 
+  const reportConflict = useCallback((current: C, value: T) => {
+    clearTimeout(timer.current)
+    pending.current ??= { value }
+    conflicted.current = true
+    setConflict(current)
+    setStatus('conflict')
+  }, [])
+
   // 탭이 숨겨지면 바로 저장하고, 화면을 떠나면(언마운트) 남은 것을 저장한다.
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -149,5 +162,5 @@ export function useAutosave<T, C = unknown>({ save, delay = 1000 }: AutosaveOpti
     }
   }, [flush])
 
-  return { status, conflict, change, flush, discard, overwrite, takeTheirs }
+  return { status, conflict, change, flush, discard, overwrite, takeTheirs, reportConflict }
 }

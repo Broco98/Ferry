@@ -4,11 +4,13 @@ import type { JSONContent } from '@tiptap/core'
 import { ArrowLeft, EyeOff, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/client'
+import { categoriesQuery, flattenCategories } from '@/api/categories'
+import { ApiError, versionConflict } from '@/api/client'
 import { deletePost, postAddress, postQuery, postsKey, publishPost, unpublishPost, updatePost } from '@/api/posts'
 import type { Post } from '@/api/types/Post'
 import type { PostState } from '@/api/types/PostState'
 import { CategorySelect } from '@/components/category-select'
+import { ConflictDialog } from '@/components/conflict-dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,8 +68,31 @@ interface Draft {
   categoryId: string | null
 }
 
-/** 연 글 하나를 고친다. `post`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다). */
+/**
+ * 연 글 하나를 고친다.
+ *
+ * 버전 충돌에서 "다른 기기 내용 불러오기"를 고르면 받은 글로 입력 칸을 새로 만든다(에디터는 처음 문서만 읽는다).
+ */
 function PostForm({ post }: { post: Post }) {
+  const [loaded, setLoaded] = useState<{ post: Post; count: number } | null>(null)
+  return (
+    <PostFields
+      key={loaded?.count ?? 0}
+      post={loaded?.post ?? post}
+      onLoad={(theirs) => setLoaded((prev) => ({ post: theirs, count: (prev?.count ?? 0) + 1 }))}
+    />
+  )
+}
+
+/** 글의 입력 칸과 발행 막대. `post`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다). */
+function PostFields({
+  post,
+  onLoad,
+}: {
+  post: Post
+  /** 다른 기기 내용 불러오기: 이 글로 화면을 다시 만든다. */
+  onLoad: (post: Post) => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -95,7 +120,7 @@ function PostForm({ post }: { post: Post }) {
       ),
     onSuccess: received,
   })
-  const autosave = useAutosave<Draft>({
+  const autosave = useAutosave<Draft, Post>({
     save: async (value, { keepalive }) => {
       await save.mutateAsync({ value, keepalive })
     },
@@ -109,6 +134,11 @@ function PostForm({ post }: { post: Post }) {
       return publishPost(post.id, { version: version.current })
     },
     onSuccess: received,
+    onError: (error) => {
+      // 그 사이 다른 기기가 고쳤다(주인이 보는 것과 다른 글이다). 저장이 충돌한 것처럼 고르게 한다.
+      const theirs = versionConflict<Post>(error)
+      if (theirs) autosave.reportConflict(theirs, draft.current)
+    },
   })
 
   function startPublish() {
@@ -164,6 +194,36 @@ function PostForm({ post }: { post: Post }) {
     autosave.change(draft.current)
   }
 
+  /** 이 기기 내용으로 덮어쓰기: 서버의 지금 version으로 이 기기 내용을 다시 보낸다. */
+  async function overwrite(theirs: Post) {
+    publish.reset()
+    received(theirs)
+    // 다른 기기가 이 기기에서 고른 카테고리를 지웠으면(그래서 version이 올라 충돌했으면) 그 카테고리로는 저장하지 못한다.
+    // 서버의 지금 카테고리로 둔다(지운 카테고리의 글은 카테고리가 비어 있다).
+    const mine = draft.current.categoryId
+    if (mine !== null && mine !== theirs.category_id && (await isDeletedCategory(mine))) {
+      changeCategory(theirs.category_id)
+    }
+    await autosave.overwrite()
+  }
+
+  /** 다른 기기에서 지운 카테고리인가. 카테고리 목록을 새로 받아 본다(받지 못하면 지우지 않은 것으로 본다). */
+  async function isDeletedCategory(id: string): Promise<boolean> {
+    try {
+      const tree = await queryClient.fetchQuery({ ...categoriesQuery, staleTime: 0 })
+      return !flattenCategories(tree.categories).some(({ category }) => category.id === id)
+    } catch {
+      return false
+    }
+  }
+
+  /** 다른 기기 내용 불러오기: 이 기기에서 저장하지 않은 것을 버리고, 받은 글로 화면을 다시 만든다. */
+  function load(theirs: Post) {
+    autosave.takeTheirs()
+    received(theirs)
+    onLoad(theirs)
+  }
+
   const status = autosave.status === 'idle' ? null : t(`postEdit.save.${autosave.status}`)
   const publishProblem = needCategory
     ? t('postEdit.publish.needCategory')
@@ -187,7 +247,11 @@ function PostForm({ post }: { post: Post }) {
         <div className="flex items-center gap-3">
           <span
             role="status"
-            className={autosave.status === 'error' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+            className={
+              autosave.status === 'error' || autosave.status === 'conflict'
+                ? 'text-sm text-destructive'
+                : 'text-sm text-muted-foreground'
+            }
           >
             {status}
           </span>
@@ -229,6 +293,15 @@ function PostForm({ post }: { post: Post }) {
         onUnpublish={startUnpublish}
       />
       <PostEditor initialContent={draft.current.body} onChange={changeBody} />
+      <ConflictDialog
+        open={autosave.conflict !== null}
+        onOverwrite={() => {
+          if (autosave.conflict) void overwrite(autosave.conflict)
+        }}
+        onLoad={() => {
+          if (autosave.conflict) load(autosave.conflict)
+        }}
+      />
     </main>
   )
 }
