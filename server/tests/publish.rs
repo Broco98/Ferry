@@ -344,6 +344,36 @@ async fn 공개_글의_지금_카테고리일_뿐인_카테고리는_지울_수_
 }
 
 #[sqlx::test]
+async fn 글_목록에는_글_번호와_고친_내용이_있는지가_보인다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let category = 카테고리(&h, &owner, "개발").await;
+    let edited = 발행할_글(&h, &owner, "고친 공개 글", &category).await;
+    let edited = 발행했다(&h, &owner, &edited).await;
+    저장한다(&h, &owner, &edited, "고친 공개 글", 본문("고쳤다"), Some(&category)).await;
+    let untouched = 발행할_글(&h, &owner, "그대로인 공개 글", &category).await;
+    발행했다(&h, &owner, &untouched).await;
+    발행할_글(&h, &owner, "초안", &category).await;
+
+    let list = h.get("/api/posts").session(&owner).await.json();
+
+    let rows: Vec<(&str, &Value, &Value)> = list["posts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["title"].as_str().unwrap(), &p["number"], &p["has_changes"]))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("초안", &Value::Null, &json!(false)),
+            ("그대로인 공개 글", &json!(2), &json!(false)),
+            ("고친 공개 글", &json!(1), &json!(true)),
+        ]
+    );
+}
+
+#[sqlx::test]
 async fn 초안에는_고친_내용이_없다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;

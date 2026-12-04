@@ -50,6 +50,10 @@ pub struct PostSummary {
     pub state: PostState,
     pub title: String,
     pub updated_at: DateTime<Utc>,
+    /// 글 번호. 한 번이라도 발행한 글만 있다.
+    pub number: Option<i64>,
+    /// 고친 내용이 있다(공개 글만). [`Post::has_changes`]와 같다.
+    pub has_changes: bool,
 }
 
 impl From<PostSummaryRow> for PostSummary {
@@ -59,6 +63,8 @@ impl From<PostSummaryRow> for PostSummary {
             state: row.state,
             title: row.title,
             updated_at: row.updated_at,
+            number: row.number,
+            has_changes: row.has_changes,
         }
     }
 }

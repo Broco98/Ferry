@@ -59,6 +59,8 @@ pub struct PostSummaryRow {
     pub state: PostState,
     pub title: String,
     pub updated_at: DateTime<Utc>,
+    pub number: Option<i64>,
+    pub has_changes: bool,
 }
 
 /// 블로그의 글을 최근 고친 순으로. `state`가 있으면 그 상태의 글만.
@@ -69,7 +71,10 @@ pub async fn list(
 ) -> sqlx::Result<Vec<PostSummaryRow>> {
     sqlx::query_as!(
         PostSummaryRow,
-        r#"SELECT id, state AS "state: PostState", title, updated_at
+        r#"SELECT id, state AS "state: PostState", title, updated_at, number,
+                  (state = 'public' AND (title, body, category_id)
+                      IS DISTINCT FROM (published_title, published_body, published_category_id))
+                      AS "has_changes!"
            FROM posts
            WHERE blog_id = $1 AND ($2::post_state IS NULL OR state = $2)
            ORDER BY updated_at DESC, id DESC"#,
