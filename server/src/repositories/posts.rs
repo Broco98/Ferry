@@ -249,6 +249,24 @@ pub async fn clear_category(
     Ok(())
 }
 
+/// 발행본의 카테고리가 이 카테고리인 공개 글이 있는가.
+pub async fn has_public_in_category(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    category_id: Uuid,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1 FROM posts
+               WHERE blog_id = $1 AND published_category_id = $2 AND state = 'public'
+           ) AS "exists!""#,
+        blog.as_uuid(),
+        category_id,
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// 글의 카테고리가 이 블로그에 없어서(다른 블로그의 것이거나 지웠거나) 저장하지 못했는가.
 pub fn is_unknown_category(error: &sqlx::Error) -> bool {
     error

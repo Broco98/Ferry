@@ -304,6 +304,46 @@ async fn 공개_글은_지울_수_없다(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_지울_수_없다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let life = 카테고리(&h, &owner, "일상").await;
+    let post = 발행할_글(&h, &owner, "글", &dev).await;
+    let post = 발행했다(&h, &owner, &post).await;
+    // 지금 카테고리는 바꿨지만 발행본의 카테고리는 아직 "개발"이다.
+    저장한다(&h, &owner, &post, "글", 본문("글의 본문"), Some(&life)).await;
+
+    let reply = h.delete(&format!("/api/categories/{dev}")).session(&owner).await;
+
+    assert_eq!(reply.status, StatusCode::CONFLICT);
+    assert_eq!(reply.error_code(), "category_in_use");
+    let page = h.get("/posts/1").await.page();
+    assert!(page.text().contains("개발"), "{}", page.source);
+}
+
+#[sqlx::test]
+async fn 공개_글의_지금_카테고리일_뿐인_카테고리는_지울_수_있고_독자는_그대로_읽는다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let life = 카테고리(&h, &owner, "일상").await;
+    let post = 발행할_글(&h, &owner, "글", &dev).await;
+    let post = 발행했다(&h, &owner, &post).await;
+    저장한다(&h, &owner, &post, "글", 본문("글의 본문"), Some(&life)).await;
+
+    let reply = h.delete(&format!("/api/categories/{life}")).session(&owner).await;
+
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    let id = post["id"].as_str().unwrap();
+    let post = h.get(&format!("/api/posts/{id}")).session(&owner).await.json();
+    assert_eq!(post["category_id"], Value::Null);
+    assert_eq!(post["has_changes"], true);
+    let page = h.get("/posts/1").await.page();
+    assert!(page.text().contains("개발"), "{}", page.source);
+}
+
+#[sqlx::test]
 async fn 초안에는_고친_내용이_없다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
