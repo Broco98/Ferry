@@ -12,6 +12,8 @@ import { E2E } from './e2e/env.ts'
 process.env.FERRY_E2E_PORT ??= String(41000 + Math.floor(Math.random() * 8000))
 process.env.FERRY_E2E_DB ??= `ferry_e2e_${process.env.FERRY_E2E_PORT}`
 process.env.FERRY_DB_PORT ??= '5432'
+// 링크 미리보기의 로컬 가짜 페이지 포트(link-previews.spec.ts가 띄우고, 서버는 이 주소만 허락한다).
+process.env.FERRY_E2E_PAGES_PORT ??= String(Number(process.env.FERRY_E2E_PORT) + 8000)
 
 const port = process.env.FERRY_E2E_PORT
 const baseURL = `http://127.0.0.1:${port}`

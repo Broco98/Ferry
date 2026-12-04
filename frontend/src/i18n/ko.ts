@@ -53,6 +53,7 @@ export const ko = {
     memo: '메모',
     memoPlaceholder: '떠오른 생각을 적어 보세요',
     notFound: '카드를 찾을 수 없습니다.',
+    linkPreview: { label: '링크 미리보기', remove: '링크 미리보기 지우기' },
     save: {
       pending: '저장하는 중…',
       saving: '저장하는 중…',

@@ -38,7 +38,19 @@ async fn main() -> anyhow::Result<()> {
             .context("FERRY_PUBLIC_URL은 http(s) 주소여야 한다")?,
         media_dir,
         admin_dir: PathBuf::from(optional("FERRY_ADMIN_DIR", "frontend/dist")),
-        link_preview: Default::default(),
+        link_preview: ferry::config::LinkPreviewConfig {
+            // E2E의 로컬 가짜 페이지(127.0.0.1:<포트>, 쉼표로 여럿)만 쓴다. 실제 실행은 비워 둔다.
+            allowed_private: optional("FERRY_LINK_PREVIEW_ALLOW_PRIVATE", "")
+                .split(',')
+                .map(str::trim)
+                .filter(|addr| !addr.is_empty())
+                .map(|addr| {
+                    addr.parse().with_context(|| {
+                        format!("FERRY_LINK_PREVIEW_ALLOW_PRIVATE의 {addr}는 IP:포트가 아니다")
+                    })
+                })
+                .collect::<anyhow::Result<_>>()?,
+        },
     };
     let listen: SocketAddr = optional("FERRY_LISTEN", "127.0.0.1:3000")
         .parse()
