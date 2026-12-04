@@ -201,6 +201,6 @@ async fn remove(
     owner: Owner,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    services::cards::delete(&state.pool, owner.blog, id).await?;
+    services::cards::delete(&state.pool, &state.storage, owner.blog, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

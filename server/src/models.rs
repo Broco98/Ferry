@@ -6,6 +6,9 @@ use uuid::Uuid;
 
 pub use crate::repositories::BlogId;
 
+mod image;
+pub use image::{ImageFile, ImageFormat, ImageUser};
+
 /// 요청의 주인: 요청의 세션 쿠키가 가리키는 주인과 그 블로그.
 /// 핸들러는 `routes::owner`의 추출기로 받는다.
 #[derive(Debug, Clone)]

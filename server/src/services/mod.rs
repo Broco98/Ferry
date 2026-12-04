@@ -5,6 +5,7 @@
 pub mod blogs;
 pub mod cards;
 pub mod categories;
+pub mod images;
 pub mod login_attempts;
 pub mod password;
 pub mod posts;
