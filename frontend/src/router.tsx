@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { isUnauthorized } from '@/api/client'
 import { meQuery } from '@/api/session'
+import { CategoriesPage } from '@/routes/categories'
 import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
 import { PostEditPage } from '@/routes/post-edit'
@@ -78,6 +79,12 @@ export const postsRoute = createRoute({
   component: PostsPage,
 })
 
+export const categoriesRoute = createRoute({
+  getParentRoute: () => ownerRoute,
+  path: 'categories',
+  component: CategoriesPage,
+})
+
 export const postEditRoute = createRoute({
   getParentRoute: () => ownerRoute,
   path: 'posts/$postId',
@@ -86,7 +93,7 @@ export const postEditRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  ownerRoute.addChildren([homeRoute, settingsRoute, postsRoute, postEditRoute]),
+  ownerRoute.addChildren([homeRoute, settingsRoute, postsRoute, postEditRoute, categoriesRoute]),
 ])
 
 export const router = createRouter({
