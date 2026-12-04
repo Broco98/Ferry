@@ -38,6 +38,7 @@ pub async fn app(config: Config) -> anyhow::Result<Router> {
         clock: config.clock,
         blog,
         secure_cookies: config.public_url.scheme() == "https",
+        login_attempts: Default::default(),
     };
     Ok(routes::router(state, &config.admin_dir))
 }

@@ -46,9 +46,7 @@ impl FromRequestParts<AppState> for Owner {
             .await?
             .ok_or_else(ApiError::unauthorized)?;
         if found.extended {
-            parts
-                .extensions
-                .insert(ExtendedSession(token.to_owned()));
+            parts.extensions.insert(ExtendedSession(token.to_owned()));
         }
         parts.extensions.insert(found.owner.clone());
         Ok(found.owner)

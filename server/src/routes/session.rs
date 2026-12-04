@@ -1,6 +1,12 @@
-//! 로그인(`POST /api/session`).
+//! 로그인(`POST /api/session`), 로그인 확인(`GET /api/me`), 로그아웃(`DELETE /api/session`),
+//! 모든 기기 로그아웃(`DELETE /api/sessions`).
 
-use axum::{extract::State, http::StatusCode};
+use std::net::SocketAddr;
+
+use axum::{
+    extract::{ConnectInfo, State},
+    http::StatusCode,
+};
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -78,14 +84,24 @@ pub async fn log_out_everywhere(
 }
 
 /// `POST /api/session {password}`: 맞으면 세션 쿠키와 [`Me`]를 준다.
+///
+/// 실패 제한은 요청을 보낸 IP(`ConnectInfo`)로 센다. 프록시 뒤에서 IP를 어디서 읽을지는 배포할 때 정한다.
 pub async fn log_in(
     State(state): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     RequestBlog(blog): RequestBlog,
     jar: CookieJar,
     Json(req): Json<LoginRequest>,
 ) -> Result<(CookieJar, Json<Me>), ApiError> {
-    let token =
-        services::sessions::log_in(&state.pool, state.clock.as_ref(), blog, &req.password).await?;
+    let token = services::sessions::log_in(
+        &state.pool,
+        state.clock.as_ref(),
+        &state.login_attempts,
+        peer.ip(),
+        blog,
+        &req.password,
+    )
+    .await?;
     let profile = repositories::blogs::profile(&state.pool, blog).await?;
     Ok((
         jar.add(session_cookie(token, state.secure_cookies)),

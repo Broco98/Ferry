@@ -3,6 +3,8 @@
 //! 세션 토큰은 무작위 256비트이고, 쿠키에는 16진수 64자로 넣는다. DB에는 토큰의 SHA-256만 둔다.
 //! 세션은 [`LIFETIME`] 뒤 끝난다.
 
+use std::net::IpAddr;
+
 use chrono::TimeDelta;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
@@ -12,7 +14,7 @@ use crate::{
     error::ApiError,
     models::Owner,
     repositories::{self, BlogId},
-    services::password,
+    services::{login_attempts::LoginAttempts, password},
 };
 
 /// 세션이 유지되는 기간.
@@ -21,16 +23,21 @@ pub const LIFETIME: TimeDelta = TimeDelta::days(30);
 const EXTEND_EVERY: TimeDelta = TimeDelta::days(1);
 
 /// 이 블로그의 주인 비밀번호로 로그인한다. 맞으면 새 세션 토큰을, 틀리면 `unauthorized`를 돌려준다.
+/// 이 IP가 비밀번호를 너무 많이 틀렸으면 맞는 비밀번호여도 `too_many_attempts`다([`LoginAttempts`]).
 pub async fn log_in(
     pool: &PgPool,
     clock: &dyn Clock,
+    attempts: &LoginAttempts,
+    ip: IpAddr,
     blog: BlogId,
     password: &str,
 ) -> Result<String, ApiError> {
+    let attempt = attempts.begin(ip, clock.now())?;
     let owner = repositories::owners::of_blog(pool, blog)
         .await?
         .ok_or_else(ApiError::unauthorized)?;
     if !password::matches(password, &owner.password_hash).await? {
+        attempt.failed(clock.now());
         return Err(ApiError::new(
             crate::error::ErrorCode::Unauthorized,
             "비밀번호가 맞지 않는다",
@@ -77,8 +84,7 @@ pub async fn owner(
     token: &str,
 ) -> Result<Option<OwnerSession>, ApiError> {
     let now = clock.now();
-    let Some(found) =
-        repositories::sessions::owner_by_token(pool, &token_hash(token), now).await?
+    let Some(found) = repositories::sessions::owner_by_token(pool, &token_hash(token), now).await?
     else {
         return Ok(None);
     };

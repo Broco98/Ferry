@@ -10,8 +10,7 @@ pub mod session;
 use std::{path::Path, sync::Arc};
 
 use axum::{
-    Router,
-    middleware,
+    Router, middleware,
     routing::{delete, get, post},
 };
 use sqlx::PgPool;
@@ -20,7 +19,9 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::{clock::Clock, error::ApiError, repositories::BlogId};
+use crate::{
+    clock::Clock, error::ApiError, repositories::BlogId, services::login_attempts::LoginAttempts,
+};
 
 /// 핸들러가 `State<AppState>`로 받는 서버 상태.
 #[derive(Clone)]
@@ -31,6 +32,8 @@ pub struct AppState {
     pub(crate) blog: BlogId,
     /// 서버 주소가 https이면 쿠키에 Secure를 붙인다.
     pub secure_cookies: bool,
+    /// IP마다 로그인 실패 기록(서버 메모리).
+    pub login_attempts: Arc<LoginAttempts>,
 }
 
 /// 서버의 모든 라우트.
@@ -44,7 +47,10 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
         .route("/me", get(session::me))
         .route("/session", delete(session::log_out))
         .route("/sessions", delete(session::log_out_everywhere))
-        .route_layer(middleware::from_fn_with_state(state.clone(), owner::require_owner));
+        .route_layer(middleware::from_fn_with_state(
+            state.clone(),
+            owner::require_owner,
+        ));
 
     // 로그인하지 않아도 부르는 API는 로그인 하나뿐이다.
     let open_api = Router::new().route("/session", post(session::log_in));

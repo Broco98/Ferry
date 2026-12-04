@@ -41,7 +41,10 @@ async fn 로그인된_요청이_오면_세션이_그때부터_30일로_늘어난
     let owner = h.log_in().await;
 
     h.clock.advance(TimeDelta::days(20));
-    assert_eq!(h.get("/api/me").session(&owner).await.status, StatusCode::OK);
+    assert_eq!(
+        h.get("/api/me").session(&owner).await.status,
+        StatusCode::OK
+    );
     h.clock.advance(TimeDelta::days(29));
     assert_eq!(
         h.get("/api/me").session(&owner).await.status,
@@ -73,7 +76,9 @@ async fn 세션이_늘어나면_같은_세션_쿠키를_30일로_다시_준다(p
 }
 
 #[sqlx::test]
-async fn 세션은_하루에_한_번까지만_늘리고_그때만_쿠키를_다시_준다(pool: PgPool) {
+async fn 세션은_하루에_한_번까지만_늘리고_그때만_쿠키를_다시_준다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
 
@@ -83,12 +88,17 @@ async fn 세션은_하루에_한_번까지만_늘리고_그때만_쿠키를_다�
     let next_day = h.get("/api/me").session(&owner).await;
 
     assert_eq!(same_day.status, StatusCode::OK);
-    assert!(same_day.cookie(SESSION_COOKIE).is_none(), "하루가 안 지났다");
+    assert!(
+        same_day.cookie(SESSION_COOKIE).is_none(),
+        "하루가 안 지났다"
+    );
     assert_eq!(next_day.session(), Some(owner));
 }
 
 #[sqlx::test]
-async fn 모든_기기를_로그아웃하면_그_블로그의_세션이_모두_끝난다(pool: PgPool) {
+async fn 모든_기기를_로그아웃하면_그_블로그의_세션이_모두_끝난다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let phone = h.log_in().await;
     let laptop = h.log_in().await;
@@ -157,7 +167,10 @@ async fn 같은_비밀번호로_다시_띄우면_로그인한_기기가_그대�
 
     h.restart(Setup::default()).await;
 
-    assert_eq!(h.get("/api/me").session(&owner).await.status, StatusCode::OK);
+    assert_eq!(
+        h.get("/api/me").session(&owner).await.status,
+        StatusCode::OK
+    );
 }
 
 #[sqlx::test]
