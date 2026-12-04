@@ -1,0 +1,17 @@
+/* 영감 카드 메모 에디터의 모양. 메모장처럼 문단 사이를 띄우지 않는다. */
+
+.ferry-memo .tiptap {
+  outline: none;
+  min-height: 40dvh;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* 자리 글: 빈 메모의 첫 문단에만 */
+.ferry-memo .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

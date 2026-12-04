@@ -40,6 +40,9 @@ export function HomePage() {
       </header>
       <nav className="flex flex-col gap-2">
         <Button variant="outline" size="lg" className="justify-start" asChild>
+          <Link to="/cards">{t('home.cards')}</Link>
+        </Button>
+        <Button variant="outline" size="lg" className="justify-start" asChild>
           <Link to="/posts">{t('home.posts')}</Link>
         </Button>
         <Button variant="outline" size="lg" className="justify-start" asChild>
