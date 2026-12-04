@@ -72,7 +72,7 @@ async function holdUploads(page: Page): Promise<() => void> {
   return release
 }
 
-test('주인은 / 메뉴로 사진을 골라 글에 넣고 캡션을 달아 발행하고, 공개 페이지에는 크기와 캡션이 든 그림이 나온다', async ({
+test('주인은 / 메뉴로 사진을 골라 글에 넣고 캡션을 달아 발행하고, 독자는 공개 페이지에서 크기와 캡션이 든 그림을 본다', async ({
   page,
   browser,
 }) => {
@@ -138,8 +138,11 @@ test('주인은 / 메뉴로 사진을 골라 글에 넣고 캡션을 달아 발�
   await expect(published.locator('img')).toHaveAttribute('height', '1920')
   await expect(published.locator('img')).toHaveAttribute('loading', 'lazy')
   await expect(published.locator('figcaption')).toHaveText('해 질 녘 <바다> & "하늘"')
-  // 독자는 아직 그림을 열 수 없다(독자 그림 접근은 #30이 더한다).
-  expect((await readerPage.request.get(src)).status()).toBe(404)
+  // 독자(로그인하지 않은 브라우저)도 공개 글의 그림을 받아 본다.
+  await expect(published.locator('img')).toHaveJSProperty('naturalWidth', 2560)
+  const read = await readerPage.request.get(src)
+  expect(read.status()).toBe(200)
+  expect(await read.body()).toEqual(await stored.body())
   await reader.close()
 })
 

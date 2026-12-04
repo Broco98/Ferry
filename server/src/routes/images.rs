@@ -125,6 +125,7 @@ async fn media(
         return pages::not_found(State(state), request_blog).await;
     };
     let viewer = Viewer {
+        blog: request_blog.0,
         owner: match owner {
             Ok(owner) => owner.map(|owner| owner.blog),
             Err(e) => return e.into_response(),
@@ -135,7 +136,8 @@ async fn media(
             [
                 (header::CONTENT_TYPE, file.format().mime()),
                 (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-                // 주인의 브라우저만 들고 있게 한다(공용 캐시는 두지 않는다).
+                // 주인과 독자 모두 그 브라우저만 들고 있게 한다. 공용 캐시(프록시, CDN)는 두지 않는다:
+                // 글을 비공개로 바꾸거나 지우면 독자에게 바로 404여야 하고, 같은 주소가 로그인에 따라 다르게 답한다.
                 (header::CACHE_CONTROL, "private, max-age=3600"),
             ],
             bytes,

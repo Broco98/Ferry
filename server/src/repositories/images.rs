@@ -120,6 +120,28 @@ pub async fn insert(
     .await
 }
 
+/// 이 블로그의 공개 글 가운데 발행본이 이 파일 이름의 그림을 쓰는 글이 있는가.
+pub async fn is_published(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    file_name: &str,
+) -> sqlx::Result<bool> {
+    let published = sqlx::query_scalar!(
+        r#"SELECT EXISTS (
+               SELECT 1
+               FROM images AS i
+               JOIN image_uses AS u ON u.image_id = i.id AND u.kind = 'post_published'
+               JOIN posts AS p ON p.id = u.post_id
+               WHERE i.blog_id = $1 AND i.file_name = $2 AND p.blog_id = $1 AND p.state = 'public'
+           ) AS "published!""#,
+        blog.as_uuid(),
+        file_name,
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(published)
+}
+
 /// 이 블로그의 이 파일 이름의 그림.
 pub async fn by_file_name(
     db: impl PgExecutor<'_>,

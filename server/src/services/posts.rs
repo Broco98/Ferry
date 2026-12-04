@@ -1,6 +1,7 @@
-//! 글: 초안 만들기, 읽기, 고치기(자동 저장), 지우기.
+//! 글: 초안 만들기, 읽기, 고치기(자동 저장), 발행, 비공개로 바꾸기, 지우기.
 //!
-//! 본문의 그림(#25): 저장할 때마다 지금 본문이 쓰는 그림의 사용 기록을 다시 적고([`update`]),
+//! 본문의 그림: 저장할 때마다 지금 본문이 쓰는 그림의 사용 기록을 다시 적고([`update`]),
+//! 발행할 때마다 발행본이 쓰는 그림의 사용 기록을 다시 적는다([`publish`]).
 //! 글을 지울 때 그 글(지금 본문과 발행본)만 쓰던 그림을 함께 지운다([`delete`]).
 
 use serde_json::{Value, json};
@@ -118,6 +119,7 @@ pub async fn update(
 /// 4. 글 번호가 없으면(처음 발행) 블로그의 다음 글 번호를 매긴다
 /// 5. 발행일이 없으면 오늘(블로그 시간대)로 적는다
 /// 6. 지금의 제목, 본문, 카테고리를 발행본으로 굳히고 상태를 공개로 바꾼다
+/// 7. 발행본이 쓰는 그림의 사용 기록을 다시 적는다(독자는 공개 글의 발행본이 쓰는 그림만 연다)
 ///
 /// 다시 발행해도 글 번호와 발행일은 그대로다. 발행은 글의 내용을 바꾸지 않으므로 `version`은 오르지 않는다.
 pub async fn publish(
@@ -145,8 +147,18 @@ pub async fn publish(
         None => repositories::blogs::take_post_number(&mut *tx, blog).await?,
     };
     let published_on = post.published_on.unwrap_or_else(|| clock.today());
+    // 잠근 글의 지금 본문이 새 발행본이다. 저장할 때 검사한 본문이라 바꾸지 못하면 서버의 잘못이다.
+    let blocks = content::from_prosemirror(&post.body)
+        .map_err(|e| ApiError::internal(format!("글 {id}의 본문: {e}")))?;
     let post =
         repositories::posts::publish(&mut *tx, blog, id, number, published_on, clock.now()).await?;
+    services::images::record_uses(
+        &mut tx,
+        blog,
+        ImageUser::PostPublished(id),
+        &content::ir::images(&blocks),
+    )
+    .await?;
     tx.commit().await?;
     Ok(Edited::Saved(post))
 }

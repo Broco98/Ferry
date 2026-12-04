@@ -346,41 +346,91 @@ async fn 본문에서_뺀_그림은_글을_지워도_남는다(pool: PgPool) {
     assert!(그림이_있다(&h, &owner, &png).await);
 }
 
+/// 카테고리를 고르고 그림들을 넣어 저장한 초안(발행할 수 있는 글).
+async fn 발행할_글(h: &Harness, owner: &Session, images: &[&Value]) -> Value {
+    let category = h
+        .post("/api/categories")
+        .session(owner)
+        .json(json!({ "name": "사진" }))
+        .await
+        .json();
+    let mut post = 새_초안(h, owner).await;
+    post["category_id"] = category["id"].clone();
+    let figures: Vec<Value> = images.iter().map(|image| 그림_노드(image, "")).collect();
+    저장한다(h, owner, &post, 그림이_든_본문("그림", &figures)).await
+}
+
+/// 지금 받은 `version`으로 발행하고, 발행한 글을 돌려준다.
+async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Value {
+    let reply = h
+        .post(&format!("{}/publish", 글_주소(post)))
+        .session(owner)
+        .json(json!({ "version": post["version"] }))
+        .await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+    reply.json()
+}
+
+async fn 비공개로_바꾼다(h: &Harness, owner: &Session, post: &Value) -> Value {
+    let reply = h
+        .post(&format!("{}/unpublish", 글_주소(post)))
+        .session(owner)
+        .await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+    reply.json()
+}
+
 #[sqlx::test]
 async fn 비공개_글을_지우면_그_글만_쓰던_그림도_지워진다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let png = 올린_그림(&h, &owner, "ownership.png").await;
-    let category = h
-        .post("/api/categories")
-        .session(&owner)
-        .json(json!({ "name": "사진" }))
-        .await
-        .json();
-    let mut post = 새_초안(&h, &owner).await;
-    post["category_id"] = category["id"].clone();
-    let post = 저장한다(
-        &h,
-        &owner,
-        &post,
-        그림이_든_본문("", &[그림_노드(&png, "")]),
-    )
-    .await;
-    let published = h
-        .post(&format!("{}/publish", 글_주소(&post)))
-        .session(&owner)
-        .json(json!({ "version": post["version"] }))
-        .await;
-    assert_eq!(published.status, StatusCode::OK, "{}", published.text());
-    let unpublished = h
-        .post(&format!("{}/unpublish", 글_주소(&post)))
-        .session(&owner)
-        .await;
-    assert_eq!(unpublished.status, StatusCode::OK, "{}", unpublished.text());
+    let post = 발행할_글(&h, &owner, &[&png]).await;
+    let post = 발행한다(&h, &owner, &post).await;
+    let post = 비공개로_바꾼다(&h, &owner, &post).await;
 
     글을_지운다(&h, &owner, &post).await;
 
     assert!(!그림이_있다(&h, &owner, &png).await);
+}
+
+#[sqlx::test]
+async fn 발행_뒤_본문에서_뺀_그림도_발행본이_쓰면_비공개로_바꿔_지울_때_지워진다(
+    pool: PgPool,
+) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let png = 올린_그림(&h, &owner, "ownership.png").await;
+    let post = 발행할_글(&h, &owner, &[&png]).await;
+    let post = 발행한다(&h, &owner, &post).await;
+    let post = 저장한다(&h, &owner, &post, 그림이_든_본문("그림을 뺐다", &[])).await;
+    let post = 비공개로_바꾼다(&h, &owner, &post).await;
+
+    글을_지운다(&h, &owner, &post).await;
+
+    assert!(!그림이_있다(&h, &owner, &png).await);
+}
+
+#[sqlx::test]
+async fn 발행본이_쓰는_그림은_본문에서_빼고_카드를_지워도_남는다(
+    pool: PgPool,
+) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let png = 올린_그림(&h, &owner, "ownership.png").await;
+    let post = 발행할_글(&h, &owner, &[&png]).await;
+    let post = 발행한다(&h, &owner, &post).await;
+    저장한다(&h, &owner, &post, 그림이_든_본문("그림을 뺐다", &[])).await;
+    let card = 그림이_든_카드(&h, &owner, &[&png]).await;
+
+    카드를_지운다(&h, &owner, &card).await;
+
+    assert!(
+        그림이_있다(&h, &owner, &png).await,
+        "공개 글의 발행본이 쓴다"
+    );
+    let reply = h.get(png["url"].as_str().unwrap()).await;
+    assert_eq!(reply.status, StatusCode::OK, "독자도 연다");
 }
 
 #[sqlx::test]
