@@ -66,6 +66,8 @@ pub struct Setup {
     pub blog_description: String,
     /// 서버 주소. https이면 쿠키에 Secure가 붙는다.
     pub public_url: String,
+    /// 링크 미리보기가 루프백이어도 가져와도 되는 로컬 가짜 페이지 서버. 기본은 없다(실제 실행과 같다).
+    pub fake_pages: Vec<SocketAddr>,
 }
 
 impl Default for Setup {
@@ -75,6 +77,17 @@ impl Default for Setup {
             blog_name: BLOG_NAME.into(),
             blog_description: BLOG_DESCRIPTION.into(),
             public_url: "http://localhost:3000".into(),
+            fake_pages: Vec::new(),
+        }
+    }
+}
+
+impl Setup {
+    /// 기본 설정에 더해, 링크 미리보기가 이 로컬 가짜 페이지 서버들에서는 가져오게 한다.
+    pub fn with_fake_pages(pages: &[&wiremock::MockServer]) -> Self {
+        Self {
+            fake_pages: pages.iter().map(|page| *page.address()).collect(),
+            ..Self::default()
         }
     }
 }
@@ -369,6 +382,9 @@ async fn start(
         public_url: setup.public_url.parse().expect("서버 주소"),
         media_dir: media.path().to_owned(),
         admin_dir: admin.path().to_owned(),
+        link_preview: ferry::config::LinkPreviewConfig {
+            allowed_private: setup.fake_pages.clone(),
+        },
     })
     .await
     .expect("서버를 띄운다")
