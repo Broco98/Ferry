@@ -1,4 +1,4 @@
-import type { Editor, JSONContent } from '@tiptap/core'
+import { getSchema, type Editor, type Extensions, type JSONContent } from '@tiptap/core'
 import { DragHandle } from '@tiptap/extension-drag-handle-react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import {
@@ -36,18 +36,39 @@ interface PostEditorProps {
   onChange: (doc: JSONContent) => void
 }
 
-/** 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. `/` 메뉴로 블록을 고르고, 손잡이로 블록을 끌어 옮긴다. */
+/**
+ * 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. `/` 메뉴로 블록을 고르고, 손잡이로 블록을 끌어 옮긴다.
+ *
+ * 처음 문서에 이 에디터가 모르는 노드나 마크가 있으면(더 새 Ferry를 쓰는 다른 기기가 저장한 글) 고치지 못하게 열고 알린다.
+ * Tiptap은 그런 문서를 빈 문서로 여는데, 그대로 고치면 자동 저장이 본문 전체를 덮어쓰기 때문이다. onChange도 부르지 않는다.
+ */
 export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('postEdit.bodyPlaceholder')
   const label = t('postEdit.body')
   const extensions = useMemo(() => postExtensions({ placeholder }), [placeholder])
+  // 처음 문서만 본다(에디터도 처음 문서만 읽는다).
+  const [known] = useState(() => fitsExtensions(extensions, initialContent))
   const editor = useEditor({
     extensions,
     content: initialContent,
-    onUpdate: ({ editor }) => onChange(editor.getJSON()),
+    editable: known,
+    onUpdate: ({ editor }) => {
+      if (known) onChange(editor.getJSON())
+    },
     editorProps: { attributes: { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox' } },
   })
+
+  if (!known) {
+    return (
+      <div className="ferry-editor flex flex-col gap-3">
+        <p role="alert" className="text-sm break-keep text-destructive">
+          {t('postEdit.unknownContent')}
+        </p>
+        <EditorContent editor={editor} className="relative" />
+      </div>
+    )
+  }
 
   return (
     <div className="ferry-editor flex flex-col gap-3">
@@ -61,6 +82,16 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
       <EditorContent editor={editor} className="relative" />
     </div>
   )
+}
+
+/** 문서가 이 확장 목록의 노드와 마크만으로 되어 있고 모양도 맞는가. */
+function fitsExtensions(extensions: Extensions, doc: JSONContent): boolean {
+  try {
+    getSchema(extensions).nodeFromJSON(doc).check()
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** 블록(문단, 제목)과 글자 서식 단추. 그 밖의 블록은 `/` 메뉴(slash-command.tsx)로 넣는다. 표 안에서는 표 단추가 더 보인다. */
