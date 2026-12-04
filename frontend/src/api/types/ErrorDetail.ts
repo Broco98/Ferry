@@ -5,4 +5,8 @@ export type ErrorDetail = { code: ErrorCode,
 /**
  * 사람(개발자)이 읽는 짧은 설명. 화면 문구는 관리 화면이 `code`로 고른다.
  */
-message: string, };
+message: string, 
+/**
+ * `version_conflict`일 때만: 서버의 지금 내용. 그 자원을 읽을 때의 응답과 같은 모양이다(카드면 `Card`, 글이면 `Post`).
+ */
+current?: unknown, };

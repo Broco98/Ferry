@@ -178,8 +178,8 @@ pub struct UpdateCardRequest {
     /// 메모(ProseMirror JSON). 문단, 글자, 줄바꿈만 받는다.
     #[ts(type = "Record<string, unknown>")]
     pub memo: Value,
-    /// 마지막으로 받은 `version`.
-    #[allow(dead_code)] // 버전 검사는 카드 충돌 알림 티켓(#19)이 더한다
+    /// 마지막으로 받은 `version`. 서버의 것과 다르면 고치지 않고 409 `version_conflict`와
+    /// 지금 카드(`error.current`, [`Card`])를 준다.
     pub version: i64,
 }
 
@@ -244,6 +244,7 @@ async fn read(
 }
 
 /// `PUT /api/cards/{id} {title, tags, memo, version}`: 카드를 저장하고, 저장한 카드를 준다.
+/// `version`이 서버의 것과 다르면 409 `version_conflict`와 지금 카드.
 async fn update(
     State(state): State<AppState>,
     owner: Owner,
@@ -255,9 +256,17 @@ async fn update(
         tags: req.tags,
         memo: req.memo,
     };
-    let card =
-        services::cards::update(&state.pool, state.clock.as_ref(), owner.blog, id, edit).await?;
-    Ok(Json(card.into()))
+    let card = services::cards::update(
+        &state.pool,
+        state.clock.as_ref(),
+        owner.blog,
+        id,
+        req.version,
+        edit,
+    )
+    .await?
+    .into_result::<Card>()?;
+    Ok(Json(card))
 }
 
 /// `DELETE /api/cards/{id}`: 카드를 지운다. 되돌릴 수 없다.

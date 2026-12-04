@@ -80,3 +80,13 @@ export async function api<T>(
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
 }
+
+/**
+ * 409 version_conflict면 서버의 지금 내용(`error.current`: 카드면 Card, 글이면 Post), 아니면 null.
+ * 다른 기기가 먼저 고쳐서 저장하지 않았다는 뜻이다. 자동 저장 훅(useAutosave)이 이것으로 충돌을 안다.
+ */
+export function versionConflict<T>(error: unknown): T | null {
+  if (!(error instanceof ApiError) || error.code !== 'version_conflict') return null
+  const current = (error.body as ErrorBody | null)?.error.current
+  return current === undefined ? null : (current as T)
+}

@@ -72,6 +72,7 @@ export const ko = {
       saving: '저장하는 중…',
       saved: '저장됨',
       error: '저장하지 못했습니다. 계속 쓰면 다시 저장합니다.',
+      conflict: '다른 기기에서 고쳐 저장을 멈췄습니다.',
     },
     tags: {
       label: '새 태그',
@@ -120,6 +121,7 @@ export const ko = {
       saving: '저장하는 중…',
       saved: '저장됨',
       error: '저장하지 못했습니다. 계속 쓰면 다시 저장합니다.',
+      conflict: '다른 기기에서 고쳐 저장을 멈췄습니다.',
     },
     toolbar: {
       label: '글자 서식',
@@ -235,6 +237,14 @@ export const ko = {
   },
   common: {
     networkError: '서버에 닿지 못했습니다. 연결을 확인해 주세요.',
+  },
+  // 버전 충돌 창(영감 카드와 글이 같이 쓴다)
+  conflict: {
+    title: '다른 기기에서 먼저 고쳤습니다',
+    description:
+      '이 기기에서 고친 내용은 아직 저장하지 않았습니다. 덮어쓰면 다른 기기에서 고친 내용이, 불러오면 이 기기에서 고친 내용이 사라집니다.',
+    overwrite: '이 기기 내용으로 덮어쓰기',
+    load: '다른 기기 내용 불러오기',
   },
   error,
 } as const

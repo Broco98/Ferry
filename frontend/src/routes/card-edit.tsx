@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { cardQuery, cardsKey, createCard, deleteCard, updateCard } from '@/api/cards'
 import { ApiError } from '@/api/client'
 import type { Card } from '@/api/types/Card'
+import { ConflictDialog } from '@/components/conflict-dialog'
 import { TagInput } from '@/components/tag-input'
 import {
   AlertDialog,
@@ -99,12 +100,38 @@ interface Draft {
 }
 
 /**
- * 카드 하나를 적는다. `card`가 없으면 새 카드다. `card`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다).
+ * 카드 하나를 적는다. `card`가 없으면 새 카드다.
+ *
+ * 버전 충돌에서 "다른 기기 내용 불러오기"를 고르면 받은 카드로 입력 칸을 새로 만든다(메모 에디터는 처음 내용만 읽는다).
+ */
+function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: string) => void }) {
+  const [loaded, setLoaded] = useState<{ card: Card; count: number } | null>(null)
+  return (
+    <CardFields
+      key={loaded?.count ?? 0}
+      card={loaded?.card ?? card}
+      onCreated={onCreated}
+      onLoad={(theirs) => setLoaded((prev) => ({ card: theirs, count: (prev?.count ?? 0) + 1 }))}
+    />
+  )
+}
+
+/**
+ * 카드의 입력 칸들. `card`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다).
  *
  * - 새 카드는 제목과 메모가 모두 비어 있으면 만들지 않는다. 제목 칸이 빈 채로 처음 저장하면 이 기기의 시각이 제목이 된다.
  * - 만든 뒤에 제목 칸을 비우면 서버의 제목을 그대로 두고(제목은 비면 안 된다), 칸을 떠날 때 그 제목을 다시 보인다.
  */
-function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: string) => void }) {
+function CardFields({
+  card,
+  onCreated,
+  onLoad,
+}: {
+  card: Card | null
+  onCreated?: (id: string) => void
+  /** 다른 기기 내용 불러오기: 이 카드로 화면을 다시 만든다. */
+  onLoad: (card: Card) => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -159,7 +186,7 @@ function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: str
       if (saved) received(saved)
     },
   })
-  const autosave = useAutosave<Draft>({
+  const autosave = useAutosave<Draft, Card>({
     save: async (value, { keepalive }) => {
       await save.mutateAsync({ value, keepalive })
     },
@@ -217,7 +244,11 @@ function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: str
         <div className="flex items-center gap-3">
           <span
             role="status"
-            className={autosave.status === 'error' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+            className={
+              autosave.status === 'error' || autosave.status === 'conflict'
+                ? 'text-sm text-destructive'
+                : 'text-sm text-muted-foreground'
+            }
           >
             {status}
           </span>
@@ -253,6 +284,21 @@ function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: str
         initialContent={draft.current.memo}
         onChange={(memo) => change({ memo })}
         autoFocus={card === null}
+      />
+      <ConflictDialog
+        open={autosave.conflict !== null}
+        onOverwrite={() => {
+          // 서버의 지금 version으로 이 기기 내용을 다시 보낸다.
+          if (autosave.conflict) received(autosave.conflict)
+          void autosave.overwrite()
+        }}
+        onLoad={() => {
+          const theirs = autosave.conflict
+          if (!theirs) return
+          autosave.takeTheirs()
+          received(theirs)
+          onLoad(theirs)
+        }}
       />
     </Page>
   )

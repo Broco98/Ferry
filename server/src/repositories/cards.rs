@@ -51,6 +51,25 @@ pub async fn insert(
     .await
 }
 
+/// 블로그의 카드 하나를 트랜잭션이 끝날 때까지 잠그고(`SELECT … FOR UPDATE`) 읽는다. 없으면 `None`.
+/// 고치기 전에 `version`을 견줄 때 쓴다(그 사이 다른 저장이 끼어들지 못한다).
+pub async fn lock(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    id: Uuid,
+) -> sqlx::Result<Option<CardRow>> {
+    sqlx::query_as!(
+        CardRow,
+        r#"SELECT id, title, tags, memo, version, created_at, updated_at
+           FROM cards WHERE blog_id = $1 AND id = $2
+           FOR UPDATE"#,
+        blog.as_uuid(),
+        id,
+    )
+    .fetch_optional(db)
+    .await
+}
+
 /// 카드의 제목, 태그, 메모를 바꾸고 `version`을 올린다. 카드가 없으면 `None`.
 pub async fn update(
     db: impl PgExecutor<'_>,
