@@ -22,6 +22,7 @@
 #![allow(dead_code)]
 
 pub mod clock;
+pub mod page;
 
 use std::{
     future::{Future, IntoFuture},
@@ -44,6 +45,7 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 
 pub use clock::FixedClock;
+pub use page::Page;
 
 /// 테스트 서버의 주인 비밀번호. 테스트 전용 값이다.
 pub const PASSWORD: &str = "test-owner-password";
@@ -316,6 +318,21 @@ impl Reply {
             .as_str()
             .unwrap_or_else(|| panic!("오류 응답이 아니다: {body}"))
             .to_owned()
+    }
+
+    /// HTML 응답(공개 페이지)을 읽는다. `Content-Type`이 HTML인지도 본다.
+    pub fn page(&self) -> Page {
+        let content_type = self
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default();
+        assert!(
+            content_type.starts_with("text/html"),
+            "HTML 응답이 아니다({content_type}): {}",
+            self.text()
+        );
+        Page::parse(self.text())
     }
 
     /// 이 이름의 `Set-Cookie`.

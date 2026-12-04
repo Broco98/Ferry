@@ -113,7 +113,7 @@ pub async fn rename(
 /// 카테고리를 지운다. 되돌릴 수 없고, 지운 카테고리 번호는 다시 쓰지 않는다.
 ///
 /// - 이 블로그에 없으면 `not_found`
-/// - 하위 카테고리가 있으면 `category_in_use`
+/// - 하위 카테고리가 있거나, 발행본의 카테고리가 이 카테고리인 공개 글이 있으면 `category_in_use`
 /// - 지우면 이 카테고리를 가리키던 글의 카테고리가 빈다
 ///
 /// 트랜잭션 하나에서 카테고리를 잠그고 판정한다. 판정하는 동안 다른 요청이 그 아래에 카테고리를 만들거나
@@ -126,7 +126,9 @@ pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiErro
     if repositories::categories::has_children(&mut *tx, blog, id).await? {
         return Err(in_use("하위 카테고리가 있다"));
     }
-    // 발행 티켓(#27): 발행본의 카테고리가 이 카테고리인 공개 글이 있으면 in_use("공개 글이 있다")로 거절한다.
+    if repositories::posts::has_public_in_category(&mut *tx, blog, id).await? {
+        return Err(in_use("발행본의 카테고리가 이것인 공개 글이 있다"));
+    }
     repositories::posts::clear_category(&mut *tx, blog, id).await?;
     // 비공개 티켓(#28): 비공개 글 발행본의 카테고리도 여기서 비운다.
     repositories::categories::delete(&mut *tx, blog, id).await?;

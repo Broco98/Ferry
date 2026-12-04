@@ -44,6 +44,8 @@ export const ko = {
     empty: '아직 글이 없습니다.',
     untitled: '제목 없음',
     updatedAt: '고친 때 {{at}}',
+    number: '{{number}}번 글',
+    changed: '고친 내용 있음',
     state: {
       draft: '초안',
       public: '공개',
@@ -118,6 +120,16 @@ export const ko = {
       toggleHeaderRow: '첫 행을 머리글로',
       toggleHeaderColumn: '첫 열을 머리글로',
       delete: '표 지우기',
+    },
+    publish: {
+      button: '발행',
+      republish: '다시 발행',
+      publishing: '발행하는 중…',
+      needCategory: '발행하려면 카테고리를 골라 주세요.',
+      saveFailed: '고친 내용을 저장하지 못해 발행하지 않았습니다. 잠시 뒤에 다시 해 주세요.',
+      address: '글 주소',
+      changed: '고친 내용 있음',
+      changedHelp: '독자는 다시 발행할 때까지 이전 발행본을 봅니다.',
     },
     delete: {
       button: '지우기',

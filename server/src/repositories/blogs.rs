@@ -46,6 +46,19 @@ pub async fn set_profile(
     Ok(())
 }
 
+/// 블로그의 다음 글 번호를 받고, 다음 번호를 하나 올린다(글을 처음 발행할 때).
+/// 블로그 행을 잠그므로, 같은 블로그에서 동시에 처음 발행해도 번호가 겹치지 않는다.
+pub async fn take_post_number(db: impl PgExecutor<'_>, blog: BlogId) -> sqlx::Result<i64> {
+    sqlx::query_scalar!(
+        r#"UPDATE blogs SET next_post_number = next_post_number + 1
+           WHERE id = $1
+           RETURNING next_post_number - 1 AS "number!""#,
+        blog.as_uuid(),
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// 블로그를 만든다.
 pub async fn insert(
     db: impl PgExecutor<'_>,

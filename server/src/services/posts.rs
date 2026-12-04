@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::{
     clock::Clock,
     content,
-    error::ApiError,
+    error::{ApiError, ErrorCode},
     models::PostState,
     repositories::{
         self, BlogId,
@@ -82,14 +82,71 @@ pub async fn update(
     .ok_or_else(ApiError::not_found)
 }
 
-/// 글을 지운다. 이 블로그에 없으면 `not_found`.
+/// 글을 발행한다: 그 순간의 제목, 본문, 카테고리가 발행본이 되고 글이 공개된다. 발행한 글을 돌려준다.
 ///
-/// 지금은 초안밖에 없다. 공개 글을 `post_is_public`으로 거절하는 규칙은 발행 티켓(#27)이,
+/// 트랜잭션 하나에서 글을 잠그고 한다.
+///
+/// 1. 이 블로그에 없으면 `not_found`
+/// 2. `version`이 지금 글의 것과 다르면(주인이 본 것과 내용이 다르면) `version_conflict`
+/// 3. 카테고리가 없으면 `category_required`
+/// 4. 글 번호가 없으면(처음 발행) 블로그의 다음 글 번호를 매긴다
+/// 5. 발행일이 없으면 오늘(블로그 시간대)로 적는다
+/// 6. 지금의 제목, 본문, 카테고리를 발행본으로 굳히고 상태를 공개로 바꾼다
+///
+/// 다시 발행해도 글 번호와 발행일은 그대로다. 발행은 글의 내용을 바꾸지 않으므로 `version`은 오르지 않는다.
+pub async fn publish(
+    pool: &PgPool,
+    clock: &dyn Clock,
+    blog: BlogId,
+    id: Uuid,
+    version: i64,
+) -> Result<PostRow, ApiError> {
+    let mut tx = pool.begin().await?;
+    let post = repositories::posts::lock(&mut *tx, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    if post.version != version {
+        return Err(ApiError::new(
+            ErrorCode::VersionConflict,
+            "다른 기기에서 글을 먼저 고쳤다",
+        ));
+    }
+    if post.category_id.is_none() {
+        return Err(ApiError::new(
+            ErrorCode::CategoryRequired,
+            "카테고리를 골라야 발행한다",
+        ));
+    }
+    let number = match post.number {
+        Some(number) => number,
+        None => repositories::blogs::take_post_number(&mut *tx, blog).await?,
+    };
+    let published_on = post.published_on.unwrap_or_else(|| clock.today());
+    let post =
+        repositories::posts::publish(&mut *tx, blog, id, number, published_on, clock.now()).await?;
+    tx.commit().await?;
+    Ok(post)
+}
+
+/// 글을 지운다. 초안과 비공개 글만 지운다. 지운 글의 번호는 다시 쓰지 않는다.
+///
+/// - 이 블로그에 없으면 `not_found`
+/// - 공개 글이면 `post_is_public`(먼저 비공개로 바꿔야 한다)
+///
+/// 트랜잭션 하나에서 글을 잠그고 판정한다. 판정하는 동안 다른 요청이 이 글을 발행하지 못한다.
 /// 그 글만 쓰던 그림을 함께 지우는 일은 그림 티켓(#25)이 여기에 더한다.
 pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiError> {
-    if repositories::posts::delete(pool, blog, id).await? {
-        Ok(())
-    } else {
-        Err(ApiError::not_found())
+    let mut tx = pool.begin().await?;
+    let post = repositories::posts::lock(&mut *tx, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    if post.state == PostState::Public {
+        return Err(ApiError::new(
+            ErrorCode::PostIsPublic,
+            "공개 글은 비공개로 바꾼 뒤에 지운다",
+        ));
     }
+    repositories::posts::delete(&mut *tx, blog, id).await?;
+    tx.commit().await?;
+    Ok(())
 }

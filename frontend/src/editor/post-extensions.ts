@@ -12,7 +12,7 @@ import { SlashCommand } from './slash-command'
 //
 // ⚠ 서버와 짝이다. 아래 "지금 켠 것"과 server/src/content/from_prosemirror.rs 머리의 표가 같아야 한다.
 //   노드나 마크를 하나 켜려면 함께 고친다:
-//   - 서버: content/ir.rs(IR), content/from_prosemirror.rs(match 팔과 표), 공개 페이지 렌더러(#27 content/html.rs)
+//   - 서버: content/ir.rs(IR), content/from_prosemirror.rs(match 팔과 표), 공개 페이지 렌더러(content/html.rs)와 그 모양(frontend/src/public.css)
 //   - fixture: server/tests/fixtures/all-blocks.json(모든 블록이 든 글. e2e/blocks.spec.ts가 이 문서를 에디터로 열어
 //     모양이 그대로인지 본다. 서버가 아는데 에디터가 모르는 노드·속성이 있으면 그 테스트가 깨진다)
 //   - 에디터: 여기, / 메뉴(slash-command.tsx의 BLOCK_CHOICES), 문구(ko.postEdit.blocks)

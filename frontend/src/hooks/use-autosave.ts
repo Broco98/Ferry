@@ -32,8 +32,11 @@ export interface Autosave<T> {
   status: AutosaveStatus
   /** 고친 값을 알린다. */
   change: (value: T) => void
-  /** 기다리지 않고 지금 저장한다. 저장할 것이 없으면 아무것도 하지 않는다. */
-  flush: (how?: { keepalive: boolean }) => Promise<void>
+  /**
+   * 기다리지 않고 지금 저장한다. 저장할 것이 없으면 아무것도 하지 않는다.
+   * 고친 것을 모두 저장했으면(저장할 것이 없었어도) true, 저장이 실패했으면 false다(발행 전에 본다).
+   */
+  flush: (how?: { keepalive: boolean }) => Promise<boolean>
   /** 아직 저장하지 않은 값을 버린다(지우기 전에). */
   discard: () => void
 }
@@ -49,16 +52,18 @@ export function useAutosave<T>({ save, delay = 1000 }: AutosaveOptions<T>): Auto
     saveRef.current = save
   })
 
-  const flush = useCallback(async ({ keepalive } = { keepalive: false }) => {
+  const flush = useCallback(async ({ keepalive } = { keepalive: false }): Promise<boolean> => {
     clearTimeout(timer.current)
     while (running.current) await running.current
     const next = pending.current
-    if (!next) return
+    if (!next) return true
     pending.current = null
     setStatus('saving')
+    let saved = false
     const run = (async () => {
       try {
         await saveRef.current(next.value, { keepalive })
+        saved = true
         setStatus(pending.current ? 'pending' : 'saved')
       } catch {
         // 저장하는 동안 더 고친 값이 있으면 그것이 더 새것이다.
@@ -70,6 +75,7 @@ export function useAutosave<T>({ save, delay = 1000 }: AutosaveOptions<T>): Auto
     })()
     running.current = run
     await run
+    return saved
   }, [])
 
   const change = useCallback(

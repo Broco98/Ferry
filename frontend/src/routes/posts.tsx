@@ -68,12 +68,20 @@ export function PostsPage() {
                     {post.title || t('posts.untitled')}
                   </span>
                   <span className="text-xs text-muted-foreground">
+                    {post.number !== null && <>{t('posts.number', { number: post.number })} · </>}
                     {t('posts.updatedAt', { at: formatDateTime(post.updated_at) })}
                   </span>
                 </div>
-                <span className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-                  {t(`posts.state.${post.state}`)}
-                </span>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                    {t(`posts.state.${post.state}`)}
+                  </span>
+                  {post.has_changes && (
+                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+                      {t('posts.changed')}
+                    </span>
+                  )}
+                </div>
               </Link>
             </li>
           ))}

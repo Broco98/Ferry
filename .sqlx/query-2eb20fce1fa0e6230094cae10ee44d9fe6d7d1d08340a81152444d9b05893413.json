@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE blogs SET next_post_number = next_post_number + 1\n           WHERE id = $1\n           RETURNING next_post_number - 1 AS \"number!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2eb20fce1fa0e6230094cae10ee44d9fe6d7d1d08340a81152444d9b05893413"
+}

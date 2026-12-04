@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE posts\n           SET title = $3, body = $4, category_id = $5, version = version + 1, updated_at = $6\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at",
+  "query": "UPDATE posts\n           SET state = 'public',\n               number = $3,\n               published_on = $4,\n               published_title = title,\n               published_body = body,\n               published_category_id = category_id,\n               published_at = $5\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at, number, published_on, false AS \"has_changes!\"",
   "describe": {
     "columns": [
       {
@@ -101,15 +101,42 @@
             "name": "updated_at"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "number",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "published_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_on"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "has_changes!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
         "Uuid",
-        "Text",
-        "Jsonb",
-        "Uuid",
+        "Int8",
+        "Date",
         "Timestamptz"
       ]
     },
@@ -121,8 +148,11 @@
       true,
       false,
       false,
-      false
+      false,
+      true,
+      true,
+      null
     ]
   },
-  "hash": "a8e2cb5d54868b8221e1c693fca9a1c3246c086bbfb82fac62e26237b3a130d0"
+  "hash": "3af5a59acc4546cfdb506020f32494b69619ad51a893b0b4d5b111ce05633ec3"
 }

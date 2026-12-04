@@ -1,0 +1,4 @@
+# 설치 스크립트를 돌릴 의존성.
+# @parcel/watcher(@tailwindcss/cli가 씀)는 플랫폼별 빌드 결과를 따로 받으므로 소스 빌드가 필요 없다.
+allowBuilds:
+  '@parcel/watcher': false
