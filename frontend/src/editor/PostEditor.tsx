@@ -1,0 +1,203 @@
+import type { Editor, JSONContent } from '@tiptap/core'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import {
+  Bold,
+  Code,
+  Heading1,
+  Heading2,
+  Heading3,
+  Italic,
+  Link,
+  Pilcrow,
+  Strikethrough,
+  Underline,
+  Unlink,
+} from 'lucide-react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import './editor.css'
+import { isAllowedLink, postExtensions } from './post-extensions'
+
+interface PostEditorProps {
+  /** 처음 보일 문서. 에디터를 만든 뒤에는 바꿔도 다시 읽지 않는다. */
+  initialContent: JSONContent
+  /** 문서가 바뀔 때마다 새 문서(ProseMirror JSON)를 준다. */
+  onChange: (doc: JSONContent) => void
+}
+
+/** 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. */
+export function PostEditor({ initialContent, onChange }: PostEditorProps) {
+  const { t } = useTranslation()
+  const placeholder = t('postEdit.bodyPlaceholder')
+  const label = t('postEdit.body')
+  const extensions = useMemo(() => postExtensions({ placeholder }), [placeholder])
+  const editor = useEditor({
+    extensions,
+    content: initialContent,
+    onUpdate: ({ editor }) => onChange(editor.getJSON()),
+    editorProps: { attributes: { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox' } },
+  })
+
+  return (
+    <div className="ferry-editor flex flex-col gap-3">
+      <Toolbar editor={editor} />
+      <EditorContent editor={editor} />
+    </div>
+  )
+}
+
+/** 블록(문단, 제목)과 글자 서식 단추. `/` 메뉴는 모든 블록 티켓(#23)이 더한다. */
+function Toolbar({ editor }: { editor: Editor }) {
+  const { t } = useTranslation()
+  const [linkOpen, setLinkOpen] = useState(false)
+  const active = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      paragraph: editor.isActive('paragraph'),
+      heading1: editor.isActive('heading', { level: 1 }),
+      heading2: editor.isActive('heading', { level: 2 }),
+      heading3: editor.isActive('heading', { level: 3 }),
+      bold: editor.isActive('bold'),
+      italic: editor.isActive('italic'),
+      underline: editor.isActive('underline'),
+      strike: editor.isActive('strike'),
+      code: editor.isActive('code'),
+      link: editor.isActive('link'),
+    }),
+  })
+
+  const chain = () => editor.chain().focus()
+
+  return (
+    <div className="sticky top-0 z-10 flex flex-col gap-2 border-b bg-background/95 py-2 backdrop-blur">
+      <div role="toolbar" aria-label={t('postEdit.toolbar.label')} className="flex flex-wrap gap-1">
+        <ToolButton label={t('postEdit.toolbar.paragraph')} pressed={active.paragraph} onClick={() => chain().setParagraph().run()}>
+          <Pilcrow />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.heading1')} pressed={active.heading1} onClick={() => chain().toggleHeading({ level: 1 }).run()}>
+          <Heading1 />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.heading2')} pressed={active.heading2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
+          <Heading2 />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.heading3')} pressed={active.heading3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
+          <Heading3 />
+        </ToolButton>
+        <span aria-hidden className="mx-1 w-px self-stretch bg-border" />
+        <ToolButton label={t('postEdit.toolbar.bold')} pressed={active.bold} onClick={() => chain().toggleBold().run()}>
+          <Bold />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.italic')} pressed={active.italic} onClick={() => chain().toggleItalic().run()}>
+          <Italic />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.underline')} pressed={active.underline} onClick={() => chain().toggleUnderline().run()}>
+          <Underline />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.strike')} pressed={active.strike} onClick={() => chain().toggleStrike().run()}>
+          <Strikethrough />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.code')} pressed={active.code} onClick={() => chain().toggleCode().run()}>
+          <Code />
+        </ToolButton>
+        <ToolButton label={t('postEdit.toolbar.link')} pressed={active.link || linkOpen} onClick={() => setLinkOpen((open) => !open)}>
+          <Link />
+        </ToolButton>
+      </div>
+      {linkOpen && <LinkForm editor={editor} onDone={() => setLinkOpen(false)} />}
+    </div>
+  )
+}
+
+function ToolButton({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string
+  pressed: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Button
+      type="button"
+      variant={pressed ? 'secondary' : 'ghost'}
+      size="icon-sm"
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  )
+}
+
+/** 고른 글자에 링크를 걸거나 뺀다. 고른 글자가 없으면 주소를 링크로 넣는다. */
+function LinkForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
+  const { t } = useTranslation()
+  const [href, setHref] = useState(() => (editor.getAttributes('link').href as string | undefined) ?? '')
+  const [invalid, setInvalid] = useState(false)
+
+  function apply(event: FormEvent) {
+    event.preventDefault()
+    const value = href.trim()
+    // 주소에 스킴이 없으면(example.com) https로 본다.
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`
+    if (!isAllowedLink(url)) {
+      setInvalid(true)
+      return
+    }
+    if (editor.state.selection.empty && !editor.isActive('link')) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: 'text', text: value, marks: [{ type: 'link', attrs: { href: url } }] })
+        .run()
+    } else {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+    }
+    onDone()
+  }
+
+  function remove() {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run()
+    onDone()
+  }
+
+  return (
+    <form className="flex flex-col gap-1" onSubmit={apply}>
+      <div className="flex gap-2">
+        <Input
+          type="text"
+          inputMode="url"
+          autoFocus
+          aria-label={t('postEdit.link.address')}
+          placeholder="https://"
+          value={href}
+          aria-invalid={invalid}
+          onChange={(e) => {
+            setHref(e.target.value)
+            setInvalid(false)
+          }}
+        />
+        <Button type="submit" size="sm" disabled={href.trim() === ''}>
+          {t('postEdit.link.apply')}
+        </Button>
+        {editor.isActive('link') && (
+          <Button type="button" size="sm" variant="ghost" onClick={remove} aria-label={t('postEdit.link.remove')}>
+            <Unlink />
+          </Button>
+        )}
+      </div>
+      {invalid && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('postEdit.link.invalid')}
+        </p>
+      )}
+    </form>
+  )
+}

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { logOut, meQuery } from '@/api/session'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,11 @@ export function HomePage() {
           {t('home.logout')}
         </Button>
       </header>
+      <nav className="flex flex-col gap-2">
+        <Button variant="outline" size="lg" className="justify-start" asChild>
+          <Link to="/posts">{t('home.posts')}</Link>
+        </Button>
+      </nav>
     </main>
   )
 }
