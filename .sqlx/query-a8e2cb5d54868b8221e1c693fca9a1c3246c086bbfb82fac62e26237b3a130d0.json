@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE posts SET title = $3, body = $4, version = version + 1, updated_at = $5\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at",
+  "query": "UPDATE posts\n           SET title = $3, body = $4, category_id = $5, version = version + 1, updated_at = $6\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at",
   "describe": {
     "columns": [
       {
@@ -109,6 +109,7 @@
         "Uuid",
         "Text",
         "Jsonb",
+        "Uuid",
         "Timestamptz"
       ]
     },
@@ -123,5 +124,5 @@
       false
     ]
   },
-  "hash": "23e76e7ebf948898c675fabf93c410a8da3fc200dcb3917c6de5bba9454fac15"
+  "hash": "a8e2cb5d54868b8221e1c693fca9a1c3246c086bbfb82fac62e26237b3a130d0"
 }

@@ -9,6 +9,10 @@ export type UpdatePostRequest = { title: string,
  */
 body: Record<string, unknown>, 
 /**
+ * 글의 카테고리. 비우려면 `null`. 이 블로그에 없는 카테고리면 `not_found`다.
+ */
+category_id: string | null, 
+/**
  * 마지막으로 받은 `version`.
  */
 version: number, };

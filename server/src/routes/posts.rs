@@ -98,6 +98,8 @@ pub struct UpdatePostRequest {
     /// 본문(ProseMirror JSON). 서버가 아는 노드와 마크만 받는다.
     #[ts(type = "Record<string, unknown>")]
     pub body: Value,
+    /// 글의 카테고리. 비우려면 `null`. 이 블로그에 없는 카테고리면 `not_found`다.
+    pub category_id: Option<Uuid>,
     /// 마지막으로 받은 `version`.
     #[allow(dead_code)] // 버전 검사는 글 충돌 알림 티켓(#24)이 더한다
     pub version: i64,
@@ -134,7 +136,7 @@ async fn read(
     Ok(Json(post.into()))
 }
 
-/// `PUT /api/posts/{id} {title, body, version}`: 제목과 본문을 저장하고, 저장한 글을 준다.
+/// `PUT /api/posts/{id} {title, body, category_id, version}`: 제목, 본문, 카테고리를 저장하고, 저장한 글을 준다.
 async fn update(
     State(state): State<AppState>,
     owner: Owner,
@@ -144,6 +146,7 @@ async fn update(
     let edit = PostEdit {
         title: req.title,
         body: req.body,
+        category_id: req.category_id,
     };
     let post =
         services::posts::update(&state.pool, state.clock.as_ref(), owner.blog, id, edit).await?;

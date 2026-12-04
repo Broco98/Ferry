@@ -42,6 +42,9 @@ export function HomePage() {
         <Button variant="outline" size="lg" className="justify-start" asChild>
           <Link to="/posts">{t('home.posts')}</Link>
         </Button>
+        <Button variant="outline" size="lg" className="justify-start" asChild>
+          <Link to="/categories">{t('home.categories')}</Link>
+        </Button>
       </nav>
     </main>
   )

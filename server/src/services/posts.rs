@@ -41,14 +41,16 @@ pub async fn get(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<PostRow, ApiEr
         .ok_or_else(ApiError::not_found)
 }
 
-/// 주인이 고친 제목과 본문. 자동 저장이 보낸다.
+/// 주인이 고친 제목, 본문, 카테고리. 자동 저장이 보낸다.
 pub struct PostEdit {
     pub title: String,
     /// ProseMirror JSON
     pub body: Value,
+    /// 쓰는 동안에는 비어 있어도 된다.
+    pub category_id: Option<Uuid>,
 }
 
-/// 글을 고친다(자동 저장). 이 블로그에 없으면 `not_found`.
+/// 글을 고친다(자동 저장). 글이나 카테고리가 이 블로그에 없으면 `not_found`.
 ///
 /// 본문은 IR로 바꿔 본다. 서버가 모르는 노드나 마크, 허락하지 않는 링크가 있으면 `validation`이다.
 pub async fn update(
@@ -60,9 +62,24 @@ pub async fn update(
 ) -> Result<PostRow, ApiError> {
     content::from_prosemirror(&edit.body)
         .map_err(|e| ApiError::validation(format!("본문: {e}")))?;
-    repositories::posts::update(pool, blog, id, &edit.title, &edit.body, clock.now())
-        .await?
-        .ok_or_else(ApiError::not_found)
+    repositories::posts::update(
+        pool,
+        blog,
+        id,
+        &edit.title,
+        &edit.body,
+        edit.category_id,
+        clock.now(),
+    )
+    .await
+    .map_err(|e| {
+        if repositories::posts::is_unknown_category(&e) {
+            ApiError::not_found()
+        } else {
+            e.into()
+        }
+    })?
+    .ok_or_else(ApiError::not_found)
 }
 
 /// 글을 지운다. 이 블로그에 없으면 `not_found`.
