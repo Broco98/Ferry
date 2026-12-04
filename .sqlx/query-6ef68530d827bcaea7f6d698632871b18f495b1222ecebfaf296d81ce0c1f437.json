@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM image_uses\n           WHERE blog_id = $1 AND kind = $2 AND (card_id = $3 OR post_id = $4)\n           RETURNING image_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "image_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image_uses",
+            "name": "image_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "image_use_kind",
+            "kind": {
+              "Enum": [
+                "card",
+                "post_body",
+                "post_published"
+              ]
+            }
+          }
+        },
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6ef68530d827bcaea7f6d698632871b18f495b1222ecebfaf296d81ce0c1f437"
+}

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO image_uses (blog_id, image_id, kind, card_id, post_id)\n           SELECT blog_id, id, $2, $3, $4 FROM images WHERE blog_id = $1 AND file_name = ANY($5)\n           ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "image_use_kind",
+            "kind": {
+              "Enum": [
+                "card",
+                "post_body",
+                "post_published"
+              ]
+            }
+          }
+        },
+        "Uuid",
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "820408cb71d59ab943147a0743fccaeba9ccbaa7d5bd65edf2c19d24f434de89"
+}

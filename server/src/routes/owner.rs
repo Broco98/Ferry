@@ -9,7 +9,7 @@
 //!   브라우저의 쿠키도 30일로 늘린다. 추출기는 응답을 만질 수 없어서 미들웨어가 한다.
 
 use axum::{
-    extract::{FromRequestParts, Request, State},
+    extract::{FromRequestParts, OptionalFromRequestParts, Request, State},
     http::{header::SET_COOKIE, request::Parts},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -17,7 +17,7 @@ use axum::{
 use axum_extra::extract::cookie::{Cookie, CookieJar};
 
 use crate::{
-    error::ApiError,
+    error::{ApiError, ErrorCode},
     models::Owner,
     routes::{
         AppState,
@@ -50,6 +50,23 @@ impl FromRequestParts<AppState> for Owner {
         }
         parts.extensions.insert(found.owner.clone());
         Ok(found.owner)
+    }
+}
+
+/// 로그인하지 않아도 부르는 라우트(그림 주소 `/media`)는 `Option<Owner>`로 받는다.
+/// 로그인하지 않았거나 세션이 끝났으면 `None`이다. 판정은 위의 추출기와 같다.
+impl OptionalFromRequestParts<AppState> for Owner {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Option<Self>, ApiError> {
+        match <Owner as FromRequestParts<AppState>>::from_request_parts(parts, state).await {
+            Ok(owner) => Ok(Some(owner)),
+            Err(e) if e.code == ErrorCode::Unauthorized => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 }
 

@@ -11,10 +11,13 @@ use crate::{
     clock::Clock,
     content::memo,
     error::{ApiError, Edited},
+    models::{ImageFile, ImageUser},
     repositories::{
         self, BlogId,
         cards::{CardContent, CardFilter, CardOrder, CardRow, CardSummaryRow},
     },
+    services,
+    storage::Storage,
 };
 
 /// 주인이 적은 카드 내용. 새 카드 화면과 자동 저장이 보낸다.
@@ -31,6 +34,8 @@ struct Checked {
     tags: Vec<String>,
     memo: Value,
     search_text: String,
+    /// 메모가 쓰는 그림
+    images: Vec<ImageFile>,
 }
 
 impl Checked {
@@ -55,6 +60,7 @@ fn check(edit: CardEdit) -> Result<Checked, ApiError> {
         tags: tidy_tags(edit.tags),
         memo: edit.memo,
         search_text: memo.text,
+        images: memo.images,
     })
 }
 
@@ -81,7 +87,7 @@ pub async fn create(
     let checked = check(edit)?;
     let mut tx = pool.begin().await?;
     let card = repositories::cards::insert(&mut *tx, blog, checked.content(), clock.now()).await?;
-    // 그림(#20): 이 트랜잭션에서 이 카드의 그림 사용 기록을 적는다(메모에서 뽑은 그림 주소).
+    services::images::record_uses(&mut tx, blog, ImageUser::Card(card.id), &checked.images).await?;
     tx.commit().await?;
     Ok(card)
 }
@@ -110,8 +116,8 @@ pub async fn update(
     let card = repositories::cards::update(&mut *tx, blog, id, checked.content(), clock.now())
         .await?
         .ok_or_else(ApiError::not_found)?;
-    // 그림(#20): 이 트랜잭션에서 이 카드의 그림 사용 기록을 메모에서 뽑은 그림 주소로 다시 적는다.
     // 메모에서 빠진 그림은 다른 카드나 글이 쓰지 않아도 지우지 않는다(스펙: 지울 때만 정리한다).
+    services::images::record_uses(&mut tx, blog, ImageUser::Card(id), &checked.images).await?;
     tx.commit().await?;
     Ok(Edited::Saved(card))
 }
@@ -208,14 +214,22 @@ pub async fn tags(pool: &PgPool, blog: BlogId) -> Result<Vec<String>, ApiError> 
 }
 
 /// 카드를 지운다. 되돌릴 수 없다. 이 블로그에 없으면 `not_found`.
-pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiError> {
+///
+/// 이 카드가 쓰던 그림 가운데 다른 카드나 글이 쓰지 않는 그림도 함께 지운다.
+pub async fn delete(
+    pool: &PgPool,
+    storage: &Storage,
+    blog: BlogId,
+    id: Uuid,
+) -> Result<(), ApiError> {
     let mut tx = pool.begin().await?;
+    // 카드 행을 지우면 사용 기록도 함께 지워지므로, 그림을 먼저 정리한다.
+    let released = services::images::release(&mut tx, blog, &[ImageUser::Card(id)]).await?;
     if !repositories::cards::delete(&mut *tx, blog, id).await? {
         return Err(ApiError::not_found());
     }
-    // 그림(#20): 이 카드의 그림 사용 기록을 지우고, 사용 기록이 하나도 남지 않은 그림(다른 카드나 글이 쓰지 않는 그림)의
-    // 행을 이 트랜잭션에서 지운다. 파일은 커밋한 뒤에 지운다(커밋이 실패해도 파일이 남게).
     tx.commit().await?;
+    released.remove_files(storage).await;
     Ok(())
 }
 

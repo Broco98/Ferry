@@ -66,6 +66,12 @@ export const ko = {
     titlePlaceholder: '제목 (비워 두면 지금 시각)',
     memo: '메모',
     memoPlaceholder: '떠오른 생각을 적어 보세요',
+    image: {
+      add: '사진 넣기',
+      uploading: '사진을 올리는 중…',
+      unreadable: '이 파일은 그림으로 읽을 수 없습니다. JPEG, PNG, WebP, GIF 사진을 골라 주세요.',
+      failed: '사진을 넣지 못했습니다: {{reason}}',
+    },
     notFound: '카드를 찾을 수 없습니다.',
     linkPreview: { label: '링크 미리보기', remove: '링크 미리보기 지우기' },
     save: {
@@ -86,7 +92,7 @@ export const ko = {
     delete: {
       button: '지우기',
       title: '이 카드를 지울까요?',
-      description: '지운 카드는 되돌릴 수 없습니다.',
+      description: '지운 카드는 되돌릴 수 없습니다. 이 카드에만 넣은 사진도 함께 사라집니다.',
       cancel: '취소',
       confirm: '지우기',
     },

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM images AS i\n           WHERE i.blog_id = $1 AND i.id = ANY($2)\n             AND NOT EXISTS (SELECT 1 FROM image_uses AS u WHERE u.image_id = i.id)\n           RETURNING i.file_name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "file_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "images",
+            "name": "file_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9c671277967c16b39609152ad89d927e5066af002bf3994f187ce18a6a20fdbe"
+}

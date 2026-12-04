@@ -84,3 +84,42 @@
   width: 1rem;
   height: 1rem;
 }
+
+/* 그림(블록, 메모 맨 위 자리의 img): 화면 너비에 맞춘다. width/height 속성은 그림을 받기 전에 자리를 잡는 데만 쓴다.
+ * 링크 미리보기 안의 대표 그림은 건드리지 않는다. */
+.ferry-memo .tiptap > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.5rem 0;
+  border-radius: var(--radius);
+}
+
+.ferry-memo .tiptap > img.ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 그림을 올리는 동안의 자리 표시(editor/image-upload.ts) */
+.ferry-memo .ferry-image-uploading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  margin: 0.5rem 0;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  animation: ferry-image-uploading 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes ferry-image-uploading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}

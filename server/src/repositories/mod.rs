@@ -14,6 +14,7 @@
 pub mod blogs;
 pub mod cards;
 pub mod categories;
+pub mod images;
 pub mod owners;
 pub mod posts;
 pub mod sessions;

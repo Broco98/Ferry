@@ -10,6 +10,7 @@ mod models;
 mod repositories;
 mod routes;
 mod services;
+mod storage;
 mod templates;
 #[doc(hidden)]
 pub mod test_support;
@@ -43,6 +44,7 @@ pub async fn app(config: Config) -> anyhow::Result<Router> {
         blog,
         secure_cookies: config.public_url.scheme() == "https",
         login_attempts: Default::default(),
+        storage: storage::Storage::on_disk(config.media_dir),
         link_previews: Arc::new(services::link_previews::LinkPreviewer::new(
             &config.link_preview,
         )?),

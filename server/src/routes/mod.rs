@@ -5,6 +5,7 @@ pub mod cards;
 pub mod categories;
 pub mod csrf;
 pub mod error;
+pub mod images;
 pub mod json;
 pub mod link_previews;
 pub mod owner;
@@ -28,6 +29,7 @@ use tower_http::{
 
 use crate::{
     clock::Clock, error::ApiError, repositories::BlogId, services::login_attempts::LoginAttempts,
+    storage::Storage,
 };
 
 /// 핸들러가 `State<AppState>`로 받는 서버 상태.
@@ -41,6 +43,8 @@ pub struct AppState {
     pub secure_cookies: bool,
     /// IP마다 로그인 실패 기록(서버 메모리).
     pub login_attempts: Arc<LoginAttempts>,
+    /// 그림 보관(`storage` 경계)
+    pub storage: Storage,
     /// 링크 미리보기를 가져오는 HTTP 클라이언트
     pub link_previews: Arc<crate::services::link_previews::LinkPreviewer>,
 }
@@ -58,6 +62,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
         .route("/session", delete(session::log_out))
         .route("/sessions", delete(session::log_out_everywhere))
         .merge(posts::router())
+        .merge(images::router())
         .merge(categories::router())
         .merge(cards::router())
         .merge(link_previews::router())
@@ -77,6 +82,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
     Router::new()
         .nest("/api", api)
         .nest_service("/admin", admin(admin_dir))
+        .merge(images::media_router())
         .merge(pages::router())
         .fallback(pages::not_found)
         .layer(TraceLayer::new_for_http())

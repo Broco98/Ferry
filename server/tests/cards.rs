@@ -104,7 +104,8 @@ fn 문단_안에(node: Value) -> Value {
     json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [node] }] })
 }
 
-/// 메모가 가질 수 없는 것들: 문단, 글자, 줄바꿈, 링크 미리보기 밖의 노드와 링크 밖의 마크. (이름, 메모)
+/// 메모가 가질 수 없는 것들: 문단, 글자, 줄바꿈, 링크 미리보기, 그림 밖의 노드와 링크 밖의 마크. (이름, 메모)
+/// 그림 노드의 검사(그림 주소, 블록 자리)는 `tests/images.rs`에 있다.
 fn 메모에_둘_수_없는_것들() -> Vec<(&'static str, Value)> {
     let text_with =
         |mark: Value| 문단_안에(json!({ "type": "text", "text": "글자", "marks": [mark] }));
@@ -124,11 +125,6 @@ fn 메모에_둘_수_없는_것들() -> Vec<(&'static str, Value)> {
         ("굵게", text_with(json!({ "type": "bold" }))),
         ("기울임", text_with(json!({ "type": "italic" }))),
         ("인라인 코드", text_with(json!({ "type": "code" }))),
-        // 그림은 뒤 티켓에서 허락한다.
-        (
-            "그림",
-            문단_안에(json!({ "type": "image", "attrs": { "src": "/media/a.png" } })),
-        ),
         (
             "모르는 노드",
             문단_안에(json!({ "type": "mention", "attrs": { "id": "broco" } })),
