@@ -6,12 +6,15 @@
 //! - [`html::render`]가 IR을 공개 페이지 HTML로 바꾼다. 공개 페이지는 요청마다 발행본 JSON에서 렌더한다.
 //! - IR은 나중에 나르기도 같이 쓴다. 그래서 ProseMirror나 HTML을 IR 안으로 끌어들이지 않는다.
 //!
+//! - [`memo`]는 영감 카드의 메모를 검사하고 검색용 글자를 뽑는다. 메모는 IR로 바꾸지 않는다.
+//!
 //! 지원 블록을 더하는 차례(ADR 0015): IR([`ir`])과 변환([`from_prosemirror`])과 렌더러([`html`])에 먼저 더하고,
 //! 그다음 글쓰기 화면의 확장 목록(`frontend/src/editor/post-extensions.ts`)에 켠다.
 
 mod from_prosemirror;
 pub mod html;
 pub mod ir;
+pub mod memo;
 
 pub use from_prosemirror::{ContentError, from_prosemirror};
 

@@ -3,6 +3,7 @@
 //! 함수는 `Result<T, ApiError>`를 돌려준다. 저장소의 `sqlx::Error`는 `?`로 `internal`이 된다.
 
 pub mod blogs;
+pub mod cards;
 pub mod categories;
 pub mod login_attempts;
 pub mod password;

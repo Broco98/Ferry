@@ -1,0 +1,204 @@
+//! 영감 카드: 만들기, 읽기, 고치기(자동 저장), 지우기, 카드 목록.
+
+use std::{fmt, str::FromStr};
+
+use chrono::{DateTime, Utc};
+use serde_json::Value;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::{
+    clock::Clock,
+    content::memo,
+    error::ApiError,
+    repositories::{
+        self, BlogId,
+        cards::{CardContent, CardRow, CardSummaryRow},
+    },
+};
+
+/// 주인이 적은 카드 내용. 새 카드 화면과 자동 저장이 보낸다.
+pub struct CardEdit {
+    pub title: String,
+    pub tags: Vec<String>,
+    /// ProseMirror JSON
+    pub memo: Value,
+}
+
+/// 검사하고 다듬은 카드 내용.
+struct Checked {
+    title: String,
+    tags: Vec<String>,
+    memo: Value,
+    search_text: String,
+}
+
+impl Checked {
+    fn content(&self) -> CardContent<'_> {
+        CardContent {
+            title: &self.title,
+            tags: &self.tags,
+            memo: &self.memo,
+            search_text: &self.search_text,
+        }
+    }
+}
+
+/// 카드 내용을 검사하고 다듬는다. 만들기와 고치기가 같이 쓴다.
+fn check(edit: CardEdit) -> Result<Checked, ApiError> {
+    if edit.title.trim().is_empty() {
+        return Err(ApiError::validation("제목이 비었다"));
+    }
+    let memo = memo::read(&edit.memo).map_err(|e| ApiError::validation(format!("메모: {e}")))?;
+    Ok(Checked {
+        title: edit.title,
+        tags: tidy_tags(edit.tags),
+        memo: edit.memo,
+        search_text: memo.text,
+    })
+}
+
+/// 태그의 앞뒤 공백을 지우고, 빈 태그를 버리고, 겹치는 태그는 처음 것만 남긴다(붙인 차례는 그대로).
+/// 대소문자가 다르면 다른 태그다.
+fn tidy_tags(tags: Vec<String>) -> Vec<String> {
+    let mut tidy: Vec<String> = Vec::with_capacity(tags.len());
+    for tag in tags {
+        let tag = tag.trim();
+        if !tag.is_empty() && !tidy.iter().any(|t| t == tag) {
+            tidy.push(tag.to_owned());
+        }
+    }
+    tidy
+}
+
+/// 카드를 만든다. 제목이 비었거나 메모에 허락하지 않는 것이 있으면 `validation`.
+pub async fn create(
+    pool: &PgPool,
+    clock: &dyn Clock,
+    blog: BlogId,
+    edit: CardEdit,
+) -> Result<CardRow, ApiError> {
+    let checked = check(edit)?;
+    let mut tx = pool.begin().await?;
+    let card = repositories::cards::insert(&mut *tx, blog, checked.content(), clock.now()).await?;
+    // 그림(#20): 이 트랜잭션에서 이 카드의 그림 사용 기록을 적는다(메모에서 뽑은 그림 주소).
+    tx.commit().await?;
+    Ok(card)
+}
+
+/// 카드를 고친다(자동 저장). 카드가 이 블로그에 없으면 `not_found`.
+/// 제목이 비었거나 메모에 허락하지 않는 것이 있으면 `validation`이고 카드는 그대로다.
+///
+/// `version`은 고칠 때마다 오른다. 마지막으로 받은 `version`과 지금 카드의 것을 견주는 일은
+/// 카드 충돌 알림 티켓(#19)이 더한다(아래 자리).
+pub async fn update(
+    pool: &PgPool,
+    clock: &dyn Clock,
+    blog: BlogId,
+    id: Uuid,
+    edit: CardEdit,
+) -> Result<CardRow, ApiError> {
+    let checked = check(edit)?;
+    let mut tx = pool.begin().await?;
+    // 카드 충돌 알림(#19): 여기서 카드를 잠그고(SELECT … FOR UPDATE) 없으면 not_found,
+    // 보낸 version이 지금 카드의 것과 다르면 고치지 않고 version_conflict와 지금 카드를 돌려준다.
+    let card = repositories::cards::update(&mut *tx, blog, id, checked.content(), clock.now())
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    // 그림(#20): 이 트랜잭션에서 이 카드의 그림 사용 기록을 메모에서 뽑은 그림 주소로 다시 적는다.
+    // 메모에서 빠진 그림은 다른 카드나 글이 쓰지 않아도 지우지 않는다(스펙: 지울 때만 정리한다).
+    tx.commit().await?;
+    Ok(card)
+}
+
+/// 카드 목록 한 쪽의 카드 수.
+pub const PAGE_SIZE: usize = 50;
+
+/// 카드 목록의 커서: 앞 쪽의 마지막 카드. 그 카드 다음부터 받는다.
+///
+/// 글자로는 `<정렬 열의 시각(유닉스 마이크로초)>_<카드 id>`다(주소에 그대로 넣을 수 있다).
+/// 관리 화면은 이 글자를 읽지 않고 받은 그대로 돌려보낸다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cursor {
+    /// 정렬 열의 값. 지금은 만든 때다(#18이 정렬을 더하면 그 정렬의 열).
+    pub at: DateTime<Utc>,
+    pub id: Uuid,
+}
+
+impl fmt::Display for Cursor {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}_{}", self.at.timestamp_micros(), self.id)
+    }
+}
+
+impl FromStr for Cursor {
+    type Err = ApiError;
+
+    /// 읽지 못하면 `validation`.
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let invalid = || ApiError::validation(format!("읽지 못하는 커서: {s}"));
+        let (micros, id) = s.split_once('_').ok_or_else(invalid)?;
+        let at = micros
+            .parse()
+            .ok()
+            .and_then(DateTime::from_timestamp_micros)
+            .ok_or_else(invalid)?;
+        let id = id.parse().map_err(|_| invalid())?;
+        Ok(Self { at, id })
+    }
+}
+
+/// 카드 목록을 어떻게 받을지.
+///
+/// 검색(`q`), 태그 거르기(`tags`), 정렬(`sort`)은 카드 목록 티켓(#18)이 여기에 필드를 더하고,
+/// [`list`]가 저장소 쿼리(`repositories::cards::list`)에 넘긴다.
+#[derive(Debug, Default)]
+pub struct ListQuery {
+    /// 이 커서 다음부터. 없으면 처음부터.
+    pub after: Option<Cursor>,
+}
+
+/// 카드 목록 한 쪽.
+pub struct CardPage {
+    /// 최근 만든 순으로 [`PAGE_SIZE`]개까지
+    pub cards: Vec<CardSummaryRow>,
+    /// 다음 쪽을 받을 커서. 마지막 쪽이면 `None`.
+    pub next: Option<Cursor>,
+}
+
+/// 카드 목록: 최근 만든 순으로 [`PAGE_SIZE`]개씩.
+pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardPage, ApiError> {
+    // 하나 더 받아 보고 다음 쪽이 있는지 안다.
+    let limit = i64::try_from(PAGE_SIZE + 1).expect("작은 수");
+    let after = query.after.map(|c| (c.at, c.id));
+    let mut cards = repositories::cards::list(pool, blog, after, limit).await?;
+    let next = if cards.len() > PAGE_SIZE {
+        cards.truncate(PAGE_SIZE);
+        cards.last().map(|last| Cursor {
+            at: last.created_at,
+            id: last.id,
+        })
+    } else {
+        None
+    };
+    Ok(CardPage { cards, next })
+}
+
+/// 카드를 지운다. 되돌릴 수 없다. 이 블로그에 없으면 `not_found`.
+pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiError> {
+    let mut tx = pool.begin().await?;
+    if !repositories::cards::delete(&mut *tx, blog, id).await? {
+        return Err(ApiError::not_found());
+    }
+    // 그림(#20): 이 카드의 그림 사용 기록을 지우고, 사용 기록이 하나도 남지 않은 그림(다른 카드나 글이 쓰지 않는 그림)의
+    // 행을 이 트랜잭션에서 지운다. 파일은 커밋한 뒤에 지운다(커밋이 실패해도 파일이 남게).
+    tx.commit().await?;
+    Ok(())
+}
+
+/// 카드 하나. 이 블로그에 없으면 `not_found`.
+pub async fn get(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<CardRow, ApiError> {
+    repositories::cards::of_blog(pool, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)
+}
