@@ -13,6 +13,6 @@ body: Record<string, unknown>,
  */
 category_id: string | null, 
 /**
- * 마지막으로 받은 `version`.
+ * 마지막으로 받은 `version`. 서버의 것과 다르면 고치지 않고 409 `version_conflict`(`error.current`에 지금 글)다.
  */
 version: number, };

@@ -123,8 +123,7 @@ pub struct UpdatePostRequest {
     pub body: Value,
     /// 글의 카테고리. 비우려면 `null`. 이 블로그에 없는 카테고리면 `not_found`다.
     pub category_id: Option<Uuid>,
-    /// 마지막으로 받은 `version`.
-    #[allow(dead_code)] // 버전 검사는 글 충돌 알림 티켓(#24)이 더한다
+    /// 마지막으로 받은 `version`. 서버의 것과 다르면 고치지 않고 409 `version_conflict`(`error.current`에 지금 글)다.
     pub version: i64,
 }
 
@@ -168,6 +167,7 @@ async fn read(
 }
 
 /// `PUT /api/posts/{id} {title, body, category_id, version}`: 제목, 본문, 카테고리를 저장하고, 저장한 글을 준다.
+/// `version`이 서버의 것과 다르면 고치지 않고 409 `version_conflict`와 지금 글을 준다.
 async fn update(
     State(state): State<AppState>,
     owner: Owner,
@@ -179,9 +179,17 @@ async fn update(
         body: req.body,
         category_id: req.category_id,
     };
-    let post =
-        services::posts::update(&state.pool, state.clock.as_ref(), owner.blog, id, edit).await?;
-    Ok(Json(post.into()))
+    let post = services::posts::update(
+        &state.pool,
+        state.clock.as_ref(),
+        owner.blog,
+        id,
+        req.version,
+        edit,
+    )
+    .await?
+    .into_result::<Post>()?;
+    Ok(Json(post))
 }
 
 /// `DELETE /api/posts/{id}`: 글을 지운다. 되돌릴 수 없다.
@@ -195,6 +203,7 @@ async fn remove(
 }
 
 /// `POST /api/posts/{id}/publish {version}`: 글을 발행하고, 발행한 글을 준다.
+/// `version`이 서버의 것과 다르면 발행하지 않고 409 `version_conflict`와 지금 글을 준다.
 async fn publish(
     State(state): State<AppState>,
     owner: Owner,
@@ -208,8 +217,9 @@ async fn publish(
         id,
         req.version,
     )
-    .await?;
-    Ok(Json(post.into()))
+    .await?
+    .into_result::<Post>()?;
+    Ok(Json(post))
 }
 
 /// `POST /api/posts/{id}/unpublish`: 공개 글을 비공개로 바꾸고, 바꾼 글을 준다.

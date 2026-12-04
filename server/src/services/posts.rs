@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::{
     clock::Clock,
     content,
-    error::{ApiError, ErrorCode},
+    error::{ApiError, Edited, ErrorCode},
     models::PostState,
     repositories::{
         self, BlogId,
@@ -53,17 +53,28 @@ pub struct PostEdit {
 /// 글을 고친다(자동 저장). 글이나 카테고리가 이 블로그에 없으면 `not_found`.
 ///
 /// 본문은 IR로 바꿔 본다. 서버가 모르는 노드나 마크, 허락하지 않는 링크가 있으면 `validation`이다.
+///
+/// `version`은 이 기기가 마지막으로 받은 것이다. 지금 글의 것과 다르면(그 사이 다른 기기가 고쳤으면)
+/// 고치지 않고 [`Edited::Conflict`]로 지금 글을 준다. 같으면 고치고 `version`을 올린다.
 pub async fn update(
     pool: &PgPool,
     clock: &dyn Clock,
     blog: BlogId,
     id: Uuid,
+    version: i64,
     edit: PostEdit,
-) -> Result<PostRow, ApiError> {
+) -> Result<Edited<PostRow>, ApiError> {
     content::from_prosemirror(&edit.body)
         .map_err(|e| ApiError::validation(format!("본문: {e}")))?;
-    repositories::posts::update(
-        pool,
+    let mut tx = pool.begin().await?;
+    let current = repositories::posts::lock(&mut *tx, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    if current.version != version {
+        return Ok(Edited::Conflict(current));
+    }
+    let post = repositories::posts::update(
+        &mut *tx,
         blog,
         id,
         &edit.title,
@@ -79,7 +90,9 @@ pub async fn update(
             e.into()
         }
     })?
-    .ok_or_else(ApiError::not_found)
+    .ok_or_else(ApiError::not_found)?;
+    tx.commit().await?;
+    Ok(Edited::Saved(post))
 }
 
 /// 글을 발행한다: 그 순간의 제목, 본문, 카테고리가 발행본이 되고 글이 공개된다. 발행한 글을 돌려준다.
@@ -87,7 +100,7 @@ pub async fn update(
 /// 트랜잭션 하나에서 글을 잠그고 한다.
 ///
 /// 1. 이 블로그에 없으면 `not_found`
-/// 2. `version`이 지금 글의 것과 다르면(주인이 본 것과 내용이 다르면) `version_conflict`
+/// 2. `version`이 지금 글의 것과 다르면(주인이 본 것과 내용이 다르면) 발행하지 않고 [`Edited::Conflict`]로 지금 글을 준다
 /// 3. 카테고리가 없으면 `category_required`
 /// 4. 글 번호가 없으면(처음 발행) 블로그의 다음 글 번호를 매긴다
 /// 5. 발행일이 없으면 오늘(블로그 시간대)로 적는다
@@ -100,16 +113,13 @@ pub async fn publish(
     blog: BlogId,
     id: Uuid,
     version: i64,
-) -> Result<PostRow, ApiError> {
+) -> Result<Edited<PostRow>, ApiError> {
     let mut tx = pool.begin().await?;
     let post = repositories::posts::lock(&mut *tx, blog, id)
         .await?
         .ok_or_else(ApiError::not_found)?;
     if post.version != version {
-        return Err(ApiError::new(
-            ErrorCode::VersionConflict,
-            "다른 기기에서 글을 먼저 고쳤다",
-        ));
+        return Ok(Edited::Conflict(post));
     }
     if post.category_id.is_none() {
         return Err(ApiError::new(
@@ -125,7 +135,7 @@ pub async fn publish(
     let post =
         repositories::posts::publish(&mut *tx, blog, id, number, published_on, clock.now()).await?;
     tx.commit().await?;
-    Ok(post)
+    Ok(Edited::Saved(post))
 }
 
 /// 공개 글을 비공개로 바꾼다: 독자에게서 사라진다. 비공개로 바꾼 글을 돌려준다.
