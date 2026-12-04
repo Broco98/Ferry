@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tag AS \"tag!\"\n           FROM cards, unnest(tags) AS tag\n           WHERE blog_id = $1\n           GROUP BY tag\n           ORDER BY count(*) DESC, tag COLLATE \"C\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tag!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a4fc474536383a05fb8e0258c4b64f934250aafc86ff3bd71044e256528d1128"
+}
