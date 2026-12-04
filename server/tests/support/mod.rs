@@ -368,3 +368,16 @@ fn fake_admin_build() -> TempDir {
     std::fs::write(dir.path().join("assets/app.js"), "console.log('ferry')").unwrap();
     dir
 }
+
+/// `server/tests/fixtures/<name>`의 JSON을 읽는다.
+///
+/// - `all-blocks.json`: 글쓰기 화면이 지원하는 모든 블록과 글자 서식이 든 글 본문(Tiptap이 내놓는 모양 그대로).
+///   발행(#27)의 HTML 렌더 테스트와 그림(#25)이 다시 쓴다. 블록을 더하면 이 문서에도 더한다.
+pub fn fixture(name: &str) -> Value {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name);
+    let text = std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("fixture {}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("fixture {}: {e}", path.display()))
+}
