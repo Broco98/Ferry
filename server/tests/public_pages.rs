@@ -117,6 +117,114 @@ async fn 홈의_공개_글_목록은_한_페이지에_20개씩_나뉜다(pool: P
 }
 
 #[sqlx::test]
+async fn 초안과_없는_번호는_로그인한_주인이_열어도_같은_404_페이지다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let category = 카테고리(&h, &owner, "개발").await;
+    공개_글(&h, &owner, "공개 글", 본문("하나"), &category).await;
+    // 초안에는 글 번호가 없다. 다음 번호(2)로 열어 본다.
+    초안(&h, &owner, "숨은 초안", 본문("둘"), &category).await;
+    let missing = h.get("/posts/999").await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+    let page = missing.page();
+    assert!(page.text().contains("없는 페이지"), "{}", page.source);
+
+    for path in ["/posts/2", "/posts/0", "/posts/01", "/posts/abc", "/posts/", "/없는/주소"] {
+        for session in [None, Some(&owner)] {
+            let call = h.get(path);
+            let reply = match session {
+                Some(s) => call.session(s).await,
+                None => call.await,
+            };
+            assert_eq!(reply.status, StatusCode::NOT_FOUND, "{path}");
+            assert_eq!(reply.page().source, page.source, "{path}");
+        }
+    }
+}
+
+/// `all-blocks.json`을 발행했을 때 공개 페이지에 나와야 할 본문 HTML. 손으로 적었다.
+///
+/// - 제목 1~3단계는 `<h2>`~`<h4>`(글 제목이 `<h1>`이다)
+/// - 서식은 바깥부터 굵게 > 기울임 > 밑줄 > 취소선 > 인라인 코드, 줄바꿈은 `<br>`
+/// - 주소가 같은 링크 토막은 `<a>` 하나로 묶는다
+/// - 글자와 주소는 모두 이스케이프한다
+const ALL_BLOCKS_HTML: &str = concat!(
+    "<h2>제목 1단계</h2>\n",
+    "<p>보통 글자, <strong>굵게</strong>, <em>기울임</em>, <u>밑줄</u>, <s>취소선</s>, ",
+    "<code>인라인 코드</code>, <strong><em>굵은 기울임</em></strong><br>줄바꿈 뒤 ",
+    "<a href=\"https://example.com/글?a=1&amp;b=2\">링크<strong> 안의 굵은 글자</strong></a>, ",
+    "<a href=\"mailto:broco@example.com\">메일</a></p>\n",
+    "<h3>제목 2단계</h3>\n",
+    "<h4>제목 3단계</h4>\n",
+    "<ul><li>글머리 하나<ul><li>안의 글머리</li></ul><ol><li>안의 번호</li></ol></li>",
+    "<li><strong>글머리 둘</strong></li></ul>\n",
+    "<ol start=\"3\"><li>셋째부터 세는 번호</li><li></li></ol>\n",
+    "<blockquote><p>인용 첫 문단</p><p>인용 둘째 문단, <em>기울임</em></p></blockquote>\n",
+    "<aside data-callout><p><strong>콜아웃</strong>: 눈에 띄게 둘 말</p><p>콜아웃 둘째 문단</p></aside>\n",
+    "<div data-code-block><div data-code-language>rust</div><pre><code>fn main() {\n",
+    "    println!(&quot;&lt;안녕&gt; &amp; &#39;ferry&#39;&quot;);\n",
+    "}</code></pre></div>\n",
+    "<div data-code-block><pre><code>언어를 고르지 않은 코드</code></pre></div>\n",
+    "<div data-code-block><div data-code-language>plaintext</div><pre><code></code></pre></div>\n",
+    "<hr>\n",
+    "<div data-table><table>",
+    "<thead><tr><th><p>머리글 칸</p></th><th><p>둘째 머리글</p></th></tr></thead>",
+    "<tbody>",
+    "<tr><th><p>행 머리글</p></th><td><p>칸 첫 문단, <code>코드</code></p><p>칸 둘째 문단<br>줄바꿈</p></td></tr>",
+    "<tr><td><p>보통 칸</p></td><td><p></p></td></tr>",
+    "</tbody></table></div>\n",
+    "<p></p>",
+);
+
+#[sqlx::test]
+async fn 모든_블록과_글자_서식이_든_글을_발행하면_공개_페이지에_모두_나온다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let category = 카테고리(&h, &owner, "개발").await;
+
+    공개_글(&h, &owner, "모든 블록", fixture("all-blocks.json"), &category).await;
+
+    let reply = h.get("/posts/1").await;
+    assert_eq!(reply.status, StatusCode::OK);
+    let page = reply.page();
+    assert!(
+        page.source.contains(ALL_BLOCKS_HTML),
+        "본문 HTML이 다르다.\n기대:\n{ALL_BLOCKS_HTML}\n\n받은 페이지:\n{}",
+        page.source
+    );
+}
+
+#[sqlx::test]
+async fn 공개_페이지의_글자는_모두_이스케이프한다(pool: PgPool) {
+    let setup = Setup {
+        blog_name: "<b>블로그</b> & \"이름\"".into(),
+        blog_description: "<script>alert('소개')</script>".into(),
+        ..Setup::default()
+    };
+    let h = Harness::with(pool, setup).await;
+    let owner = h.log_in().await;
+    let category = 카테고리(&h, &owner, "<i>카테고리</i>").await;
+    let title = "<script>alert('제목')</script> & \"따옴표\"";
+
+    공개_글(&h, &owner, title, 본문("<img src=x onerror=alert(1)>"), &category).await;
+
+    for path in ["/", "/posts/1"] {
+        let page = h.get(path).await.page();
+        assert!(!page.source.contains("<script>"), "{path}: {}", page.source);
+        assert!(!page.source.contains("<b>"), "{path}: {}", page.source);
+        assert!(!page.source.contains("<i>"), "{path}: {}", page.source);
+        assert!(!page.source.contains("<img"), "{path}: {}", page.source);
+    }
+    let page = h.get("/posts/1").await.page();
+    assert_eq!(page.texts("h1"), [title]);
+    assert!(page.text().contains("<i>카테고리</i>"), "{}", page.source);
+    assert!(page.text().contains("<img src=x onerror=alert(1)>"), "{}", page.source);
+    let home = h.get("/").await.page();
+    assert_eq!(home.texts("h1"), ["<b>블로그</b> & \"이름\""]);
+    assert!(home.text().contains("<script>alert('소개')</script>"), "{}", home.source);
+}
+
+#[sqlx::test]
 async fn 공개_글이_없으면_홈에_빈_목록이_보인다(pool: PgPool) {
     let h = Harness::new(pool).await;
 
