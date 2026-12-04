@@ -8,6 +8,28 @@
 use askama::Template;
 use chrono::{Datelike, NaiveDate};
 
+/// 공개 페이지의 CSS. `frontend/src/public.css`를 Tailwind로 빌드한 것이다(`scripts/public-css.sh`).
+/// 서버에 넣어 두어 관리 화면 빌드 없이도 공개 페이지가 모양을 갖춘다.
+pub const PUBLIC_CSS: &str = include_str!("../static/public.css");
+
+/// CSS 내용의 해시(FNV-1a). CSS가 바뀌면 주소가 바뀌므로 브라우저가 오래 들고 있어도 된다.
+const PUBLIC_CSS_HASH: u64 = {
+    let bytes = PUBLIC_CSS.as_bytes();
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut i = 0;
+    while i < bytes.len() {
+        hash ^= bytes[i] as u64;
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+        i += 1;
+    }
+    hash
+};
+
+/// 템플릿이 거는 CSS 주소: `/assets/public.css?v=<해시>`.
+pub fn stylesheet_href() -> String {
+    format!("/assets/public.css?v={PUBLIC_CSS_HASH:016x}")
+}
+
 /// 홈: `GET /`. 블로그 이름과 블로그 소개, 공개 글 목록.
 #[derive(Template)]
 #[template(path = "home.html")]

@@ -23,6 +23,19 @@
   content: none;
 }
 
+/* 인용: 따옴표와 기울임 없이 옅은 글자(글쓰기 화면과 같다) */
+.post-body blockquote {
+  border-left-color: var(--border);
+  color: var(--muted-foreground);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.post-body blockquote p::before,
+.post-body blockquote p::after {
+  content: none;
+}
+
 /* 콜아웃(Ferry 노드) */
 .post-body aside[data-callout] {
   margin: 1.5em 0;
@@ -54,6 +67,8 @@
 
 .post-body [data-code-block] pre {
   margin: 0;
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 /* 표: 휴대폰에서 옆으로 밀어 본다. */
