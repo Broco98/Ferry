@@ -45,6 +45,20 @@ export const ko = {
     createdAt: '만든 때 {{at}}',
     more: '더 보기',
     loadingMore: '불러오는 중…',
+    updatedAt: '고친 때 {{at}}',
+    noMatch: '맞는 카드가 없습니다.',
+    search: {
+      label: '카드 찾기',
+      placeholder: '제목이나 메모에서 찾기',
+    },
+    tagFilter: '태그로 거르기',
+    // 키는 CardSort 값이다.
+    sort: {
+      label: '정렬',
+      created_desc: '최근 만든 순',
+      updated_desc: '최근 고친 순',
+      created_asc: '오래된 순',
+    },
   },
   cardEdit: {
     back: '카드 목록',
@@ -65,6 +79,7 @@ export const ko = {
       add: '태그 붙이기',
       list: '태그',
       remove: '‘{{tag}}’ 태그 떼기',
+      used: '전에 쓴 태그',
     },
     delete: {
       button: '지우기',
