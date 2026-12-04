@@ -1,0 +1,6 @@
+# cargo는 이 파일을 현재 폴더와 그 위에서 찾는다. 저장소 루트에 두어야 어디서 불러도 읽힌다.
+[env]
+# ts-rs가 TypeScript 타입을 내보내는 곳. relative: 이 .cargo 폴더의 부모(저장소 루트) 기준
+TS_RS_EXPORT_DIR = { value = "frontend/src/api/types", relative = true }
+# i64를 bigint 대신 number로 낸다(글 번호 등)
+TS_RS_LARGE_INT = "number"
