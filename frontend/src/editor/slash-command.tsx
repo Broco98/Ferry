@@ -6,6 +6,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  ImagePlus,
   Lightbulb,
   List,
   ListOrdered,
@@ -52,6 +53,13 @@ const BLOCK_CHOICES: BlockChoice[] = [
     icon: Table,
     aliases: ['table', '테이블'],
     insert: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  },
+  // 파일 고르기를 열고, 고른 사진을 올려 넣는다(post-images.ts).
+  {
+    id: 'figure',
+    icon: ImagePlus,
+    aliases: ['image', 'img', 'photo', 'picture', 'figure', '사진', '이미지'],
+    insert: (c) => c.pickImages(),
   },
 ]
 

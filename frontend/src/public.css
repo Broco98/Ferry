@@ -89,3 +89,15 @@
 .post-body th > p + p {
   margin-top: 0.5em;
 }
+
+/* 캡션 있는 그림: <figure><img width height loading="lazy"><figcaption>. 화면 너비에 맞추고 비율은 width/height로 지킨다. */
+.post-body figure img {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius);
+}
+
+.post-body figcaption {
+  text-align: center;
+}

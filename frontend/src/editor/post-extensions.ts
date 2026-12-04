@@ -6,6 +6,8 @@ import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
 import { Callout } from './callout'
 import { CodeBlockWithLanguage } from './code-block'
+import { Figure } from './figure'
+import { PostImages, type PostImagesOptions } from './post-images'
 import { SlashCommand } from './slash-command'
 
 // 글쓰기 화면의 Tiptap 확장 목록. 여기서 켠 노드와 마크가 곧 Ferry가 지원하는 블록 목록이다(ADR 0015).
@@ -24,16 +26,19 @@ import { SlashCommand } from './slash-command'
 //       listItem: 'paragraph (bulletList | orderedList)*'
 //       blockquote, callout, tableHeader, tableCell: 'paragraph+'
 //     StarterKit의 같은 확장은 false로 끈다.
+//   - 그래서 그림(figure)도 맨 위 블록 사이에만 놓인다(#25).
 //   - IR에 없는 속성은 에디터에서도 뺀다. 붙여 넣은 HTML이 공개 페이지에 없는 모양을 만들지 않게 한다.
 //       orderedList의 type(a, i …), 표 칸의 align, 합친 칸(colspan·rowspan은 붙여 넣어도 1로 읽는다)
 //   - 켜지 않은 노드는 붙여 넣을 때도 생기지 않는다. ProseMirror가 스키마에 맞춰 문단과 글자로 바꾼다.
 //
 // 지금 켠 것(서버 from_prosemirror.rs의 표와 같다)
 //   블록: paragraph, heading(1~3), bulletList, orderedList(start), listItem, blockquote, callout(Ferry 노드),
-//         codeBlock(language), horizontalRule, table, tableRow, tableHeader, tableCell
+//         codeBlock(language), horizontalRule, table, tableRow, tableHeader, tableCell,
+//         figure(Ferry 노드: 캡션 있는 그림. src, width, height, caption. figure.tsx)
 //   문단 안: text, hardBreak
 //   마크: bold, italic, underline, strike, code, link(http, https, mailto)
-//   기능(노드·마크가 아님): undoRedo, dropcursor, gapcursor, trailingNode, listKeymap, placeholder, / 메뉴
+//   기능(노드·마크가 아님): undoRedo, dropcursor, gapcursor, trailingNode, listKeymap, placeholder, / 메뉴,
+//         그림 넣기(끌어다 놓기·붙여 넣기·올리는 동안 자리 표시·/ 메뉴의 그림 고르기, post-images.ts)
 //   블록 끌기는 확장이 아니라 PostEditor.tsx의 <DragHandle>이다.
 
 /** 본문에 걸 수 있는 링크인가. 서버의 content::is_allowed_link와 같다: http, https, mailto만. */
@@ -81,7 +86,14 @@ const FerryTableCell = TableCell.extend({
   },
 })
 
-export function postExtensions({ placeholder }: { placeholder: string }): Extensions {
+export interface PostExtensionsOptions {
+  /** 빈 본문의 자리 글 */
+  placeholder: string
+  /** 그림 넣기(post-images.ts): 자리 표시 글, 시작·실패 알림 */
+  images: PostImagesOptions
+}
+
+export function postExtensions({ placeholder, images }: PostExtensionsOptions): Extensions {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
@@ -107,6 +119,8 @@ export function postExtensions({ placeholder }: { placeholder: string }): Extens
     TableRow,
     FerryTableHeader,
     FerryTableCell,
+    Figure,
+    PostImages.configure(images),
     Placeholder.configure({ placeholder }),
     SlashCommand,
   ]

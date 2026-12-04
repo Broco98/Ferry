@@ -24,8 +24,10 @@ import {
 } from 'lucide-react'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { UnreadableImageError } from '@/lib/shrink-image'
 import './editor.css'
 import { isAllowedLink, postExtensions } from './post-extensions'
 
@@ -38,6 +40,7 @@ interface PostEditorProps {
 
 /**
  * 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. `/` 메뉴로 블록을 고르고, 손잡이로 블록을 끌어 옮긴다.
+ * 사진은 끌어다 놓거나, 붙여 넣거나, `/` 메뉴의 그림으로 골라 넣는다(post-images.ts). 넣지 못한 사진은 알린다.
  *
  * 처음 문서에 이 에디터가 모르는 노드나 마크가 있으면(더 새 Ferry를 쓰는 다른 기기가 저장한 글) 고치지 못하게 열고 알린다.
  * Tiptap은 그런 문서를 빈 문서로 여는데, 그대로 고치면 자동 저장이 본문 전체를 덮어쓰기 때문이다. onChange도 부르지 않는다.
@@ -45,8 +48,18 @@ interface PostEditorProps {
 export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('postEdit.bodyPlaceholder')
+  const uploading = t('postEdit.image.uploading')
   const label = t('postEdit.body')
-  const extensions = useMemo(() => postExtensions({ placeholder }), [placeholder])
+  // 넣지 못한 사진(마지막 것). 새 사진을 넣기 시작하면 지운다. setImageError는 바뀌지 않으므로 확장 목록을 다시 만들지 않는다.
+  const [imageError, setImageError] = useState<unknown>(null)
+  const extensions = useMemo(
+    () =>
+      postExtensions({
+        placeholder,
+        images: { uploading, onStart: () => setImageError(null), onError: setImageError },
+      }),
+    [placeholder, uploading],
+  )
   // 처음 문서만 본다(에디터도 처음 문서만 읽는다).
   const [known] = useState(() => fitsExtensions(extensions, initialContent))
   const editor = useEditor({
@@ -79,9 +92,20 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
           <GripVertical aria-hidden />
         </div>
       </DragHandle>
+      {imageError !== null && (
+        <p role="alert" className="text-sm text-destructive">
+          {imageErrorMessage(imageError)}
+        </p>
+      )}
       <EditorContent editor={editor} className="relative" />
     </div>
   )
+
+  function imageErrorMessage(e: unknown): string {
+    if (e instanceof UnreadableImageError) return t('postEdit.image.unreadable')
+    const reason = e instanceof ApiError ? t(`error.${e.code}`) : t('common.networkError')
+    return t('postEdit.image.failed', { reason })
+  }
 }
 
 /** 문서가 이 확장 목록의 노드와 마크만으로 되어 있고 모양도 맞는가. */
