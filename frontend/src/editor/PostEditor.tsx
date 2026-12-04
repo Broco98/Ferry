@@ -1,14 +1,23 @@
 import type { Editor, JSONContent } from '@tiptap/core'
+import { DragHandle } from '@tiptap/extension-drag-handle-react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import {
+  BetweenHorizontalEnd,
+  BetweenVerticalEnd,
   Bold,
   Code,
+  Columns3,
+  Grid2x2X,
+  GripVertical,
   Heading1,
   Heading2,
   Heading3,
   Italic,
   Link,
+  PanelLeft,
+  PanelTop,
   Pilcrow,
+  Rows3,
   Strikethrough,
   Underline,
   Unlink,
@@ -27,7 +36,7 @@ interface PostEditorProps {
   onChange: (doc: JSONContent) => void
 }
 
-/** 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. */
+/** 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. `/` 메뉴로 블록을 고르고, 손잡이로 블록을 끌어 옮긴다. */
 export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('postEdit.bodyPlaceholder')
@@ -43,12 +52,18 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   return (
     <div className="ferry-editor flex flex-col gap-3">
       <Toolbar editor={editor} />
-      <EditorContent editor={editor} />
+      {/* 블록 끌기: 마우스를 올린 블록 왼쪽에 손잡이가 보인다. 손잡이는 EditorContent 안에 붙는다. */}
+      <DragHandle editor={editor}>
+        <div role="button" aria-label={t('postEdit.dragHandle')} title={t('postEdit.dragHandle')} className="drag-handle-grip">
+          <GripVertical aria-hidden />
+        </div>
+      </DragHandle>
+      <EditorContent editor={editor} className="relative" />
     </div>
   )
 }
 
-/** 블록(문단, 제목)과 글자 서식 단추. `/` 메뉴는 모든 블록 티켓(#23)이 더한다. */
+/** 블록(문단, 제목)과 글자 서식 단추. 그 밖의 블록은 `/` 메뉴(slash-command.tsx)로 넣는다. 표 안에서는 표 단추가 더 보인다. */
 function Toolbar({ editor }: { editor: Editor }) {
   const { t } = useTranslation()
   const [linkOpen, setLinkOpen] = useState(false)
@@ -65,6 +80,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       strike: editor.isActive('strike'),
       code: editor.isActive('code'),
       link: editor.isActive('link'),
+      table: editor.isActive('table'),
     }),
   })
 
@@ -105,11 +121,44 @@ function Toolbar({ editor }: { editor: Editor }) {
           <Link />
         </ToolButton>
       </div>
+      {active.table && <TableTools editor={editor} />}
       {linkOpen && <LinkForm editor={editor} onDone={() => setLinkOpen(false)} />}
     </div>
   )
 }
 
+/** 표 안에 있을 때: 행·열 더하기와 지우기, 머리글, 표 지우기. 칸 합치기는 없다(서버 IR에 없다). */
+function TableTools({ editor }: { editor: Editor }) {
+  const { t } = useTranslation()
+  const chain = () => editor.chain().focus()
+  return (
+    <div role="toolbar" aria-label={t('postEdit.table.label')} className="flex flex-wrap gap-1">
+      <ToolButton label={t('postEdit.table.addRowAfter')} onClick={() => chain().addRowAfter().run()}>
+        <BetweenHorizontalEnd />
+      </ToolButton>
+      <ToolButton label={t('postEdit.table.addColumnAfter')} onClick={() => chain().addColumnAfter().run()}>
+        <BetweenVerticalEnd />
+      </ToolButton>
+      <ToolButton label={t('postEdit.table.deleteRow')} onClick={() => chain().deleteRow().run()}>
+        <Rows3 />
+      </ToolButton>
+      <ToolButton label={t('postEdit.table.deleteColumn')} onClick={() => chain().deleteColumn().run()}>
+        <Columns3 />
+      </ToolButton>
+      <ToolButton label={t('postEdit.table.toggleHeaderRow')} onClick={() => chain().toggleHeaderRow().run()}>
+        <PanelTop />
+      </ToolButton>
+      <ToolButton label={t('postEdit.table.toggleHeaderColumn')} onClick={() => chain().toggleHeaderColumn().run()}>
+        <PanelLeft />
+      </ToolButton>
+      <ToolButton label={t('postEdit.table.delete')} onClick={() => chain().deleteTable().run()}>
+        <Grid2x2X />
+      </ToolButton>
+    </div>
+  )
+}
+
+/** 서식 단추. `pressed`를 주면 켜고 끄는 단추(aria-pressed)이고, 안 주면 한 번 하는 단추다. */
 function ToolButton({
   label,
   pressed,
@@ -117,7 +166,7 @@ function ToolButton({
   children,
 }: {
   label: string
-  pressed: boolean
+  pressed?: boolean
   onClick: () => void
   children: ReactNode
 }) {
