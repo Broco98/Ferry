@@ -162,6 +162,23 @@ pub async fn publish(
     .await
 }
 
+/// 글을 비공개로 바꾼다. 글 번호, 발행일, 발행본은 그대로 둔다(다시 발행하면 같은 글 주소로 돌아온다).
+///
+/// 고친 때와 `version`은 그대로다(글의 내용을 바꾸지 않는다).
+pub async fn unpublish(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx::Result<PostRow> {
+    sqlx::query_as!(
+        PostRow,
+        r#"UPDATE posts SET state = 'private'
+           WHERE blog_id = $1 AND id = $2
+           RETURNING id, state AS "state: PostState", title, body, category_id, version,
+                     created_at, updated_at, number, published_on, false AS "has_changes!""#,
+        blog.as_uuid(),
+        id,
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// 독자가 보는 공개 글 하나: 발행본과 그 카테고리 이름.
 pub struct PublishedPostRow {
     pub title: String,
@@ -278,6 +295,26 @@ pub async fn clear_category(
     sqlx::query!(
         "UPDATE posts SET category_id = NULL, version = version + 1
          WHERE blog_id = $1 AND category_id = $2",
+        blog.as_uuid(),
+        category_id,
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// 발행본의 카테고리가 이 카테고리인 비공개 글의 발행본 카테고리를 비운다(카테고리를 지울 때).
+///
+/// 발행본은 주인이 고치는 내용이 아니므로 `version`과 고친 때는 그대로다.
+/// 다시 발행하면 그때의 카테고리가 발행본의 카테고리가 된다.
+pub async fn clear_private_published_category(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    category_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE posts SET published_category_id = NULL
+         WHERE blog_id = $1 AND published_category_id = $2 AND state = 'private'",
         blog.as_uuid(),
         category_id,
     )

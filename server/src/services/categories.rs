@@ -114,7 +114,7 @@ pub async fn rename(
 ///
 /// - 이 블로그에 없으면 `not_found`
 /// - 하위 카테고리가 있거나, 발행본의 카테고리가 이 카테고리인 공개 글이 있으면 `category_in_use`
-/// - 지우면 이 카테고리를 가리키던 글의 카테고리가 빈다
+/// - 지우면 이 카테고리를 가리키던 글의 카테고리와 비공개 글 발행본의 카테고리가 빈다
 ///
 /// 트랜잭션 하나에서 카테고리를 잠그고 판정한다. 판정하는 동안 다른 요청이 그 아래에 카테고리를 만들거나
 /// 글의 카테고리로 고르지 못한다.
@@ -130,7 +130,8 @@ pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiErro
         return Err(in_use("발행본의 카테고리가 이것인 공개 글이 있다"));
     }
     repositories::posts::clear_category(&mut *tx, blog, id).await?;
-    // 비공개 티켓(#28): 비공개 글 발행본의 카테고리도 여기서 비운다.
+    // 공개 글은 위에서 거절했으니, 발행본이 이 카테고리를 가리키는 글은 이제 비공개 글뿐이다.
+    repositories::posts::clear_private_published_category(&mut *tx, blog, id).await?;
     repositories::categories::delete(&mut *tx, blog, id).await?;
     tx.commit().await?;
     Ok(())

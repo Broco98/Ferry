@@ -25,6 +25,7 @@ pub fn router() -> Router<AppState> {
         .route("/posts", get(list).post(create))
         .route("/posts/{id}", get(read).put(update).delete(remove))
         .route("/posts/{id}/publish", post(publish))
+        .route("/posts/{id}/unpublish", post(unpublish))
 }
 
 /// `GET /api/posts?state=`의 쿼리.
@@ -208,5 +209,15 @@ async fn publish(
         req.version,
     )
     .await?;
+    Ok(Json(post.into()))
+}
+
+/// `POST /api/posts/{id}/unpublish`: 공개 글을 비공개로 바꾸고, 바꾼 글을 준다.
+async fn unpublish(
+    State(state): State<AppState>,
+    owner: Owner,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Post>, ApiError> {
+    let post = services::posts::unpublish(&state.pool, owner.blog, id).await?;
     Ok(Json(post.into()))
 }
