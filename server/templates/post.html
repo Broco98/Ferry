@@ -8,7 +8,7 @@
 <p class="mt-3 text-sm text-muted-foreground">
 <time datetime="{{ published_on }}">{{ published_on_text }}</time>
 <span aria-hidden="true">·</span>
-<span>{{ category_name }}</span>
+<a href="/categories/{{ category_number }}" class="hover:text-foreground hover:underline">{{ category_name }}</a>
 </p>
 </header>
 <div class="post-body prose prose-neutral max-w-none break-keep">
@@ -16,3 +16,4 @@
 </div>
 </article>
 {% endblock %}
+{% block aside %}{% include "category_nav.html" %}{% endblock %}

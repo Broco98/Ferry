@@ -1,0 +1,23 @@
+{#- 독자의 카테고리 목록(사이드바). 홈, 글 페이지, 카테고리 글 목록이 layout.html의 aside 블록에 넣는다.
+    카테고리 이름과 글 수(하위 카테고리 포함)만 보인다. 글은 카테고리 글 목록에서 고른다.
+    넣는 템플릿의 필드:
+    - categories: Vec<templates::CategoryNavItem> (공개 글이 있는 카테고리만, 만든 순. 카테고리는 2단계까지) -#}
+{% if !categories.is_empty() %}
+<nav aria-label="카테고리" class="text-sm lg:w-48 lg:shrink-0">
+<h2 class="mb-3 font-semibold">카테고리</h2>
+<ul class="flex flex-col gap-1">
+{% for category in categories %}
+<li>
+<a href="/categories/{{ category.number }}" class="flex items-baseline justify-between gap-3 py-1 hover:underline"><span class="break-keep">{{ category.name }}</span> <span class="text-muted-foreground tabular-nums">{{ category.post_count }}</span></a>
+{% if !category.children.is_empty() %}
+<ul class="ml-1 flex flex-col gap-1 border-l border-border pl-3">
+{% for child in category.children %}
+<li><a href="/categories/{{ child.number }}" class="flex items-baseline justify-between gap-3 py-1 hover:underline"><span class="break-keep">{{ child.name }}</span> <span class="text-muted-foreground tabular-nums">{{ child.post_count }}</span></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+</nav>
+{% endif %}

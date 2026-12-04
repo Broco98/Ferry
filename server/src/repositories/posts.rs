@@ -169,6 +169,7 @@ pub struct PublishedPostRow {
     pub body: Value,
     pub published_on: NaiveDate,
     pub category_name: String,
+    pub category_number: i64,
 }
 
 /// 이 글 번호의 공개 글. 공개가 아니거나 없는 번호면 `None`.
@@ -180,7 +181,7 @@ pub async fn published_by_number(
     sqlx::query_as!(
         PublishedPostRow,
         r#"SELECT p.published_title AS "title!", p.published_body AS "body!",
-                  p.published_on AS "published_on!", c.name AS category_name
+                  p.published_on AS "published_on!", c.name AS category_name, c.number AS category_number
            FROM posts p
            JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id
            WHERE p.blog_id = $1 AND p.number = $2 AND p.state = 'public'"#,
@@ -197,6 +198,7 @@ pub struct PublishedSummaryRow {
     pub title: String,
     pub published_on: NaiveDate,
     pub category_name: String,
+    pub category_number: i64,
 }
 
 /// 블로그의 공개 글을 발행일 최신순으로(같은 날이면 나중에 처음 발행한 글이 먼저). `offset`부터 `limit`개.
@@ -209,7 +211,7 @@ pub async fn published_list(
     sqlx::query_as!(
         PublishedSummaryRow,
         r#"SELECT p.number AS "number!", p.published_title AS "title!",
-                  p.published_on AS "published_on!", c.name AS category_name
+                  p.published_on AS "published_on!", c.name AS category_name, c.number AS category_number
            FROM posts p
            JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id
            WHERE p.blog_id = $1 AND p.state = 'public'
@@ -221,6 +223,50 @@ pub async fn published_list(
     )
     .fetch_all(db)
     .await
+}
+
+/// [`published_list`]에서 발행본의 카테고리가 이 카테고리이거나 그 바로 아래 하위 카테고리인 글만.
+/// 카테고리는 2단계까지라 하위 카테고리의 하위는 없다.
+pub async fn published_list_in_category(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    category_id: Uuid,
+    limit: i64,
+    offset: i64,
+) -> sqlx::Result<Vec<PublishedSummaryRow>> {
+    sqlx::query_as!(
+        PublishedSummaryRow,
+        r#"SELECT p.number AS "number!", p.published_title AS "title!",
+                  p.published_on AS "published_on!", c.name AS category_name, c.number AS category_number
+           FROM posts p
+           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id
+           WHERE p.blog_id = $1 AND p.state = 'public' AND (c.id = $2 OR c.parent_id = $2)
+           ORDER BY p.published_on DESC, p.number DESC
+           LIMIT $3 OFFSET $4"#,
+        blog.as_uuid(),
+        category_id,
+        limit,
+        offset,
+    )
+    .fetch_all(db)
+    .await
+}
+
+/// 카테고리마다 공개 글 수(발행본의 카테고리 기준, 하위 카테고리는 따로). 공개 글이 없는 카테고리는 빠진다.
+pub async fn public_count_by_category(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+) -> sqlx::Result<Vec<(Uuid, i64)>> {
+    let rows = sqlx::query!(
+        r#"SELECT published_category_id AS "category_id!", count(*) AS "count!"
+           FROM posts
+           WHERE blog_id = $1 AND state = 'public'
+           GROUP BY published_category_id"#,
+        blog.as_uuid(),
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(|r| (r.category_id, r.count)).collect())
 }
 
 /// 글을 지운다. 지웠으면 `true`, 없었으면 `false`.
