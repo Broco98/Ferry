@@ -1,11 +1,13 @@
 //! IR: Ferry가 지원하는 블록과 글자 서식만 표현하는 중간 표현.
 //!
 //! 글쓰기 쪽(ProseMirror JSON)도, 내보내는 쪽(공개 페이지 HTML, 나르기)도 모른다.
-//! `main` 이력의 옛 IR(`src/ir.rs`)을 옮겨 왔다. 그림은 #25가 더한다.
+//! `main` 이력의 옛 IR(`src/ir.rs`)을 옮겨 왔다.
 //!
 //! 평평한 블록 목록이다(#22 결정). 블록 안에 아무 블록이나 둘 수 없다.
 //! 목록 항목 안의 하위 목록, 인용·콜아웃·표 칸 안의 문단처럼 아래 타입이 허락하는 것만 둔다.
 //! 글쓰기 화면도 이 모양에 맞춰 스키마를 좁혔다(`frontend/src/editor/post-extensions.ts`).
+
+use crate::models::ImageFile;
 
 /// 본문 블록 하나.
 #[derive(Debug, Clone, PartialEq)]
@@ -21,6 +23,33 @@ pub enum Block {
     /// 구분선
     Divider,
     Table(Table),
+    /// 캡션 있는 그림. Ferry가 만든 노드(`figure`)다. 맨 위에만 둔다(목록·인용·표 칸 안에는 없다).
+    Image(Image),
+}
+
+/// 캡션 있는 그림. 그림 주소(`/media/…`)가 가리키는 보관한 그림이다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Image {
+    /// 보관한 그림. 그림 주소는 [`ImageFile::url`]이다.
+    pub file: ImageFile,
+    /// 올릴 때 받은 가로·세로(픽셀). 공개 페이지가 `width`/`height`로 단다(그림을 받기 전에 자리를 잡게).
+    pub width: u32,
+    pub height: u32,
+    /// 캡션. 서식 없는 글자다(#25 결정). 빈 글자면 캡션이 없다.
+    pub caption: String,
+}
+
+/// 본문이 쓰는 그림들(나온 차례, 겹치지 않게). 글을 저장할 때 그림 사용 기록을 이것으로 다시 적는다.
+pub fn images(blocks: &[Block]) -> Vec<ImageFile> {
+    let mut files: Vec<ImageFile> = Vec::new();
+    for block in blocks {
+        if let Block::Image(image) = block
+            && !files.contains(&image.file)
+        {
+            files.push(image.file.clone());
+        }
+    }
+    files
 }
 
 /// 표. 칸을 합칠 수 없다(행마다 칸 수가 같다).

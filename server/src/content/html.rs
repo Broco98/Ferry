@@ -7,12 +7,10 @@
 //! - 클래스 대신 `data-*` 속성으로 블록을 표시한다(콜아웃 `aside[data-callout]`은 글쓰기 화면과 같다).
 //!   모양은 `frontend/src/public.css`가 정한다.
 //!
-//! 블록마다 함수 하나다. 블록을 더하면(#25 그림) [`block`]의 match에 팔 하나와 함수 하나를 더한다.
-//! 그림은 `<figure><img src width height loading="lazy" alt><figcaption>…</figcaption></figure>`로 내고,
-//! 캡션이 비면 `<figcaption>`을 뺀다(캡션은 [`inlines`]로 렌더한다).
+//! 블록마다 함수 하나다. 블록을 더하면 [`block`]의 match에 팔 하나와 함수 하나를 더한다.
 
 use super::{
-    ir::{Block, Code, HeadingLevel, Inline, List, ListItem, ListKind, Table, TableCell},
+    ir::{Block, Code, HeadingLevel, Image, Inline, List, ListItem, ListKind, Table, TableCell},
     is_allowed_link,
 };
 
@@ -46,6 +44,7 @@ fn block(out: &mut String, block: &Block) {
         Block::Code(c) => code(out, c),
         Block::Divider => out.push_str("<hr>"),
         Block::Table(t) => table(out, t),
+        Block::Image(i) => image(out, i),
     }
 }
 
@@ -139,6 +138,27 @@ fn table_row(out: &mut String, cells: &[TableCell]) {
         out.push_str(&format!("</{tag}>"));
     }
     out.push_str("</tr>");
+}
+
+/// 그림: `<figure><img src width height loading="lazy" alt=""><figcaption>캡션</figcaption></figure>`.
+///
+/// - 올릴 때 받은 가로·세로를 단다. 그림을 받기 전에 자리를 잡아 글이 밀리지 않는다.
+/// - `loading="lazy"`: 화면에 보일 때 받는다.
+/// - 캡션은 서식 없는 글자다. 비면 `<figcaption>`을 뺀다.
+/// - `alt`는 비운다. 캡션이 그림을 설명하므로 화면 낭독기가 같은 말을 두 번 읽지 않게 한다.
+fn image(out: &mut String, image: &Image) {
+    out.push_str("<figure><img src=\"");
+    escape_into(out, &image.file.url());
+    out.push_str(&format!(
+        "\" width=\"{}\" height=\"{}\" loading=\"lazy\" alt=\"\">",
+        image.width, image.height
+    ));
+    if !image.caption.is_empty() {
+        out.push_str("<figcaption>");
+        escape_into(out, &image.caption);
+        out.push_str("</figcaption>");
+    }
+    out.push_str("</figure>");
 }
 
 /// 글자 토막들. 링크 주소가 같은 토막이 이어지면 `<a>` 하나로 묶는다

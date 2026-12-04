@@ -9,11 +9,9 @@ use uuid::Uuid;
 pub enum ImageUser {
     /// 영감 카드의 메모
     Card(Uuid),
-    /// 글의 지금 본문. 글에 그림 넣기 티켓(#25)이 저장할 때 적는다.
-    #[allow(dead_code)]
+    /// 글의 지금 본문. 글을 저장할 때 적는다.
     PostBody(Uuid),
-    /// 글의 발행본. 글에 그림 넣기(#25)·독자 그림 접근(#30) 티켓이 발행할 때 적는다.
-    #[allow(dead_code)]
+    /// 글의 발행본. 독자 그림 접근 티켓(#30)이 발행할 때 적는다. 글을 지울 때는 지금 본문과 함께 정리한다.
     PostPublished(Uuid),
 }
 

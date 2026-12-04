@@ -164,12 +164,24 @@ export const ko = {
       codeBlock: '코드',
       horizontalRule: '구분선',
       table: '표',
+      figure: '그림',
     },
     slash: {
       label: '블록 고르기',
       empty: '맞는 블록이 없습니다.',
     },
     dragHandle: '블록 옮기기',
+    // 본문에 사진 넣기(끌어다 놓기, 붙여 넣기, / 메뉴의 그림)
+    image: {
+      uploading: '사진을 올리는 중…',
+      unreadable: '이 파일은 그림으로 읽을 수 없습니다. JPEG, PNG, WebP, GIF 사진을 골라 주세요.',
+      failed: '사진을 넣지 못했습니다: {{reason}}',
+    },
+    // 캡션 있는 그림
+    figure: {
+      caption: '그림 캡션',
+      captionPlaceholder: '캡션 (없어도 됩니다)',
+    },
     code: {
       language: '코드 언어',
       plain: '언어 없음',

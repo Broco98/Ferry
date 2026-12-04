@@ -185,6 +185,57 @@
   pointer-events: none;
 }
 
+/* 캡션 있는 그림(Ferry 노드, figure.tsx): 화면 너비에 맞춘다. width/height 속성은 그림을 받기 전에 자리를 잡는 데만 쓴다. */
+.ferry-editor .tiptap .ferry-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius);
+}
+
+/* 캡션 칸: 공개 페이지의 figcaption처럼 그림 아래 가운데의 작은 글자 */
+.ferry-editor .tiptap .ferry-figure-caption {
+  display: block;
+  width: 100%;
+  margin-top: 0.5em;
+  border: none;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0.125em 0.25em;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  outline: none;
+}
+
+.ferry-editor .tiptap .ferry-figure-caption:focus {
+  background: var(--muted);
+}
+
+/* 그림을 올리는 동안의 자리 표시(editor/image-upload.ts) */
+.ferry-editor .ferry-image-uploading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  animation: ferry-image-uploading 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes ferry-image-uploading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
 /* 블록 끌기 손잡이(@tiptap/extension-drag-handle-react). 블록 왼쪽 여백에 놓인다. */
 .ferry-editor .tiptap {
   margin-left: -1.25rem;

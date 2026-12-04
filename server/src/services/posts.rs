@@ -1,4 +1,7 @@
 //! 글: 초안 만들기, 읽기, 고치기(자동 저장), 지우기.
+//!
+//! 본문의 그림(#25): 저장할 때마다 지금 본문이 쓰는 그림의 사용 기록을 다시 적고([`update`]),
+//! 글을 지울 때 그 글(지금 본문과 발행본)만 쓰던 그림을 함께 지운다([`delete`]).
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -8,11 +11,13 @@ use crate::{
     clock::Clock,
     content,
     error::{ApiError, Edited, ErrorCode},
-    models::PostState,
+    models::{ImageUser, PostState},
     repositories::{
         self, BlogId,
         posts::{PostRow, PostSummaryRow},
     },
+    services,
+    storage::Storage,
 };
 
 /// 빈 문서. Tiptap이 빈 에디터에서 내놓는 것과 같다(문서는 블록이 하나 이상 있어야 한다).
@@ -53,6 +58,7 @@ pub struct PostEdit {
 /// 글을 고친다(자동 저장). 글이나 카테고리가 이 블로그에 없으면 `not_found`.
 ///
 /// 본문은 IR로 바꿔 본다. 서버가 모르는 노드나 마크, 허락하지 않는 링크가 있으면 `validation`이다.
+/// 저장하면 같은 트랜잭션에서 지금 본문이 쓰는 그림의 사용 기록을 다시 적는다(본문에서 뺀 그림은 지우지 않는다).
 ///
 /// `version`은 이 기기가 마지막으로 받은 것이다. 지금 글의 것과 다르면(그 사이 다른 기기가 고쳤으면)
 /// 고치지 않고 [`Edited::Conflict`]로 지금 글을 준다. 같으면 고치고 `version`을 올린다.
@@ -64,7 +70,7 @@ pub async fn update(
     version: i64,
     edit: PostEdit,
 ) -> Result<Edited<PostRow>, ApiError> {
-    content::from_prosemirror(&edit.body)
+    let blocks = content::from_prosemirror(&edit.body)
         .map_err(|e| ApiError::validation(format!("본문: {e}")))?;
     let mut tx = pool.begin().await?;
     let current = repositories::posts::lock(&mut *tx, blog, id)
@@ -91,6 +97,13 @@ pub async fn update(
         }
     })?
     .ok_or_else(ApiError::not_found)?;
+    services::images::record_uses(
+        &mut tx,
+        blog,
+        ImageUser::PostBody(id),
+        &content::ir::images(&blocks),
+    )
+    .await?;
     tx.commit().await?;
     Ok(Edited::Saved(post))
 }
@@ -163,8 +176,15 @@ pub async fn unpublish(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<PostRow,
 /// - 공개 글이면 `post_is_public`(먼저 비공개로 바꿔야 한다)
 ///
 /// 트랜잭션 하나에서 글을 잠그고 판정한다. 판정하는 동안 다른 요청이 이 글을 발행하지 못한다.
-/// 그 글(지금 본문과 발행본)만 쓰던 그림을 함께 지우는 일은 그림 티켓(#25)이 더한다(아래 자리).
-pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiError> {
+///
+/// 이 글(지금 본문과 발행본)이 쓰던 그림 가운데 다른 카드나 글이 쓰지 않는 그림도 함께 지운다.
+/// 그림의 행은 이 트랜잭션에서, 파일은 커밋한 뒤에 지운다(커밋이 실패해도 파일이 남게).
+pub async fn delete(
+    pool: &PgPool,
+    storage: &Storage,
+    blog: BlogId,
+    id: Uuid,
+) -> Result<(), ApiError> {
     let mut tx = pool.begin().await?;
     let post = repositories::posts::lock(&mut *tx, blog, id)
         .await?
@@ -175,9 +195,15 @@ pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiErro
             "공개 글은 비공개로 바꾼 뒤에 지운다",
         ));
     }
+    // 글 행을 지우면 사용 기록도 함께 지워지므로(어느 그림을 썼는지 모르게 되므로), 그림을 먼저 정리한다.
+    let released = services::images::release(
+        &mut tx,
+        blog,
+        &[ImageUser::PostBody(id), ImageUser::PostPublished(id)],
+    )
+    .await?;
     repositories::posts::delete(&mut *tx, blog, id).await?;
-    // 그림 티켓(#25): 이 글의 지금 본문과 발행본이 쓰던 그림 기록을 지우고, 사용 기록이 하나도 남지 않은
-    // 그림의 행을 이 트랜잭션에서 지운다. 파일은 커밋한 뒤에 지운다(커밋이 실패해도 파일이 남게).
     tx.commit().await?;
+    released.remove_files(storage).await;
     Ok(())
 }

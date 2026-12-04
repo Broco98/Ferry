@@ -16,6 +16,7 @@
 //! | 블록 | `codeBlock`(`language`) | [`Block::Code`] |
 //! | 블록 | `horizontalRule` | [`Block::Divider`] |
 //! | 블록 | `table` → `tableRow` → `tableHeader`·`tableCell`(`colspan`·`rowspan` 1) | [`Block::Table`] |
+//! | 블록 | `figure`(Ferry 노드: `src`, `width`, `height`, `caption`) | [`Block::Image`] |
 //! | 문단 안 | `text`, `hardBreak` | [`Inline`] (줄바꿈은 `\n`) |
 //! | 마크 | `bold`, `italic`, `underline`, `strike`, `code`, `link`(`href`) | [`Marks`], [`Inline::link`] |
 //!
@@ -26,6 +27,15 @@
 //! | `listItem` | `paragraph (bulletList \| orderedList)*` |
 //! | `blockquote`, `callout`, `tableHeader`, `tableCell` | `paragraph+` |
 //! | `codeBlock` | 서식 없는 `text*` |
+//! | `figure` | 없음(속성만 있다). 맨 위에만 둔다 |
+//!
+//! 그림(`figure`, #25)의 속성:
+//!
+//! | 속성 | 값 |
+//! |---|---|
+//! | `src` | 그림 주소 `/media/<내용 해시>.<확장자>`. 다른 사이트의 주소나 `data:`는 받지 않는다 |
+//! | `width`, `height` | 올릴 때 받은 가로·세로. 1 이상의 정수 |
+//! | `caption` | 캡션. 서식 없는 글자(없거나 null이면 빈 글자) |
 //!
 //! - 모르는 노드나 마크를 버리지 않고 오류로 돌려준다. 오류 메시지에 그 이름을 넣는다.
 //! - attrs에서 모르는 키는 보지 않는다(Tiptap 링크는 `target`, `rel`, `class`도, 표 칸은 `colwidth`도 담아 온다).
@@ -34,9 +44,12 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::{
-    ir::{Block, Code, HeadingLevel, Inline, List, ListItem, ListKind, Marks, Table, TableCell},
+    ir::{
+        Block, Code, HeadingLevel, Image, Inline, List, ListItem, ListKind, Marks, Table, TableCell,
+    },
     is_allowed_link,
 };
+use crate::models::ImageFile;
 
 /// 본문을 IR로 바꾸지 못한 까닭.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -117,11 +130,53 @@ fn block(node: &PmNode) -> Result<Block, ContentError> {
             }),
         },
         "table" => Ok(Block::Table(table(node)?)),
+        "figure" => Ok(Block::Image(figure(node)?)),
         other => Err(ContentError::UnsupportedNode {
             name: other.to_owned(),
             place: "본문",
         }),
     }
+}
+
+/// 캡션 있는 그림: 속성만 있는 노드다.
+fn figure(node: &PmNode) -> Result<Image, ContentError> {
+    const NODE: &str = "figure";
+    let invalid = |attr: &'static str| ContentError::InvalidAttr {
+        node: NODE,
+        attr,
+        value: node.attrs.get(attr).cloned().unwrap_or(Value::Null),
+    };
+    if let Some(child) = node.content.first() {
+        return Err(ContentError::UnsupportedNode {
+            name: child.kind.clone(),
+            place: "그림 안",
+        });
+    }
+    let file = node
+        .attrs
+        .get("src")
+        .and_then(Value::as_str)
+        .and_then(ImageFile::from_url)
+        .ok_or_else(|| invalid("src"))?;
+    let size = |attr: &'static str| {
+        node.attrs
+            .get(attr)
+            .and_then(Value::as_u64)
+            .and_then(|n| u32::try_from(n).ok())
+            .filter(|&n| n > 0)
+            .ok_or_else(|| invalid(attr))
+    };
+    let caption = match node.attrs.get("caption") {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(caption)) => caption.clone(),
+        Some(_) => return Err(invalid("caption")),
+    };
+    Ok(Image {
+        file,
+        width: size("width")?,
+        height: size("height")?,
+        caption,
+    })
 }
 
 /// 표: `table` → `tableRow` → `tableHeader`/`tableCell` → 문단.
