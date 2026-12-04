@@ -225,6 +225,24 @@ async fn 공개_페이지의_글자는_모두_이스케이프한다(pool: PgPool
 }
 
 #[sqlx::test]
+async fn 공개_페이지의_모양은_서버가_함께_낸다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let page = h.get("/").await.page();
+    let sheets = page.attrs("link[rel='stylesheet']", "href");
+    assert_eq!(sheets.len(), 1, "{}", page.source);
+
+    let reply = h.get(&sheets[0]).await;
+
+    assert_eq!(reply.status, StatusCode::OK);
+    let content_type = reply.headers["content-type"].to_str().unwrap();
+    assert!(content_type.starts_with("text/css"), "{content_type}");
+    // 본문 글자 모양(typography의 prose)과 블록 모양이 들어 있다.
+    let css = reply.text();
+    assert!(css.contains(".prose"));
+    assert!(css.contains("data-callout"));
+}
+
+#[sqlx::test]
 async fn 공개_글이_없으면_홈에_빈_목록이_보인다(pool: PgPool) {
     let h = Harness::new(pool).await;
 

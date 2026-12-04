@@ -10,7 +10,7 @@ use axum::{
         Path, Query, State,
         rejection::{PathRejection, QueryRejection},
     },
-    http::StatusCode,
+    http::{StatusCode, header},
     response::{Html, IntoResponse, Response},
     routing::get,
 };
@@ -28,6 +28,23 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(home))
         .route("/posts/{number}", get(post))
+        .route("/assets/public.css", get(stylesheet))
+}
+
+/// 공개 페이지의 CSS. `frontend/src/public.css`를 Tailwind로 빌드한 것이다(`scripts/public-css.sh`).
+/// 서버에 넣어 두어 관리 화면 빌드 없이도 공개 페이지가 모양을 갖춘다.
+const PUBLIC_CSS: &str = include_str!("../../static/public.css");
+
+/// `GET /assets/public.css`. 파일 이름에 해시가 없으므로 오래 두지 않는다(배포 뒤 5분 안에 바뀐다).
+async fn stylesheet() -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+            (header::CACHE_CONTROL, "public, max-age=300"),
+        ],
+        PUBLIC_CSS,
+    )
+        .into_response()
 }
 
 /// 공개 페이지를 만들지 못한 까닭.

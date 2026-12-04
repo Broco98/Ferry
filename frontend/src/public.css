@@ -1,0 +1,76 @@
+/* 공개 페이지(서버가 askama 템플릿으로 만드는 HTML)의 모양. 관리 화면과 같은 Tailwind 설정(theme.css)을 쓴다.
+ *
+ * 빌드: `pnpm public-css` → ../server/static/public.css. 서버가 그 파일을 넣어 /assets/public.css로 낸다.
+ * 템플릿(server/templates)의 클래스를 고치면 다시 빌드해 함께 커밋한다(`pnpm build`도 다시 만든다).
+ * 본문 블록은 클래스 대신 data-* 속성으로 표시된다(server/src/content/html.rs). 그 모양은 아래에서 정한다.
+ * 디자인 시안이 정해지기 전의 글 읽기에 집중한 단순한 모양이다. */
+
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@source "../../server/templates";
+@plugin "@tailwindcss/typography";
+
+/* 인라인 코드: 따옴표 없이 옅은 바탕(글쓰기 화면과 같다) */
+.post-body :not(pre) > code {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1em 0.3em;
+  font-weight: 400;
+}
+
+.post-body :not(pre) > code::before,
+.post-body :not(pre) > code::after {
+  content: none;
+}
+
+/* 콜아웃(Ferry 노드) */
+.post-body aside[data-callout] {
+  margin: 1.5em 0;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--muted);
+  padding: 0.75em 1em;
+}
+
+.post-body aside[data-callout] > p {
+  margin: 0;
+}
+
+.post-body aside[data-callout] > p + p {
+  margin-top: 0.5em;
+}
+
+/* 코드 블록: 색칠하지 않고 고정폭 글꼴과 언어 이름만 보인다. */
+.post-body [data-code-block] {
+  margin: 1.5em 0;
+}
+
+.post-body [data-code-language] {
+  margin-bottom: 0.25rem;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.post-body [data-code-block] pre {
+  margin: 0;
+}
+
+/* 표: 휴대폰에서 옆으로 밀어 본다. */
+.post-body [data-table] {
+  overflow-x: auto;
+}
+
+.post-body [data-table] table {
+  margin: 0;
+}
+
+.post-body td > p,
+.post-body th > p {
+  margin: 0;
+}
+
+.post-body td > p + p,
+.post-body th > p + p {
+  margin-top: 0.5em;
+}
