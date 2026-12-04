@@ -6,6 +6,7 @@ pub mod categories;
 pub mod csrf;
 pub mod error;
 pub mod json;
+pub mod link_previews;
 pub mod owner;
 pub mod pages;
 pub mod path;
@@ -40,6 +41,8 @@ pub struct AppState {
     pub secure_cookies: bool,
     /// IP마다 로그인 실패 기록(서버 메모리).
     pub login_attempts: Arc<LoginAttempts>,
+    /// 링크 미리보기를 가져오는 HTTP 클라이언트
+    pub link_previews: Arc<crate::services::link_previews::LinkPreviewer>,
 }
 
 /// 서버의 모든 라우트.
@@ -57,6 +60,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
         .merge(posts::router())
         .merge(categories::router())
         .merge(cards::router())
+        .merge(link_previews::router())
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             owner::require_owner,
