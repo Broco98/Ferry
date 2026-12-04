@@ -5,6 +5,9 @@ pub mod csrf;
 pub mod error;
 pub mod json;
 pub mod owner;
+pub mod path;
+pub mod posts;
+pub mod query;
 pub mod session;
 
 use std::{path::Path, sync::Arc};
@@ -43,6 +46,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
     let owner_api = Router::new()
         .route("/me", get(session::me))
         .route("/session", delete(session::log_out))
+        .merge(posts::router())
         .route_layer(from_extractor_with_state::<Owner, _>(state.clone()));
 
     // 로그인하지 않아도 부르는 API는 로그인 하나뿐이다.

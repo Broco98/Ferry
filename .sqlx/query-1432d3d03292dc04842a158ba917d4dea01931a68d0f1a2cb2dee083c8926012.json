@@ -1,0 +1,87 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, state AS \"state: PostState\", title, updated_at\n           FROM posts\n           WHERE blog_id = $1 AND ($2::post_state IS NULL OR state = $2)\n           ORDER BY updated_at DESC, id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "state: PostState",
+        "type_info": {
+          "Custom": {
+            "name": "post_state",
+            "kind": {
+              "Enum": [
+                "draft",
+                "public",
+                "private"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "post_state",
+            "kind": {
+              "Enum": [
+                "draft",
+                "public",
+                "private"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "1432d3d03292dc04842a158ba917d4dea01931a68d0f1a2cb2dee083c8926012"
+}

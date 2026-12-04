@@ -4,4 +4,5 @@
 
 pub mod blogs;
 pub mod password;
+pub mod posts;
 pub mod sessions;

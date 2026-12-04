@@ -13,6 +13,7 @@
 
 pub mod blogs;
 pub mod owners;
+pub mod posts;
 pub mod sessions;
 
 use uuid::Uuid;
