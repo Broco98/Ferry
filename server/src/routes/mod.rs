@@ -5,6 +5,9 @@ pub mod csrf;
 pub mod error;
 pub mod json;
 pub mod owner;
+pub mod path;
+pub mod posts;
+pub mod query;
 pub mod session;
 
 use std::{path::Path, sync::Arc};
@@ -47,6 +50,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
         .route("/me", get(session::me))
         .route("/session", delete(session::log_out))
         .route("/sessions", delete(session::log_out_everywhere))
+        .merge(posts::router())
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             owner::require_owner,

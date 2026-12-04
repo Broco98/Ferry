@@ -24,7 +24,23 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
-export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+export interface ApiOptions {
+  /**
+   * 탭이 닫혀도 요청을 끝까지 보낸다(fetch keepalive). 자동 저장이 탭이 숨겨질 때 쓴다.
+   * 브라우저가 keepalive 본문을 64KiB로 막으므로, 그보다 큰 본문은 보통 요청으로 보낸다.
+   */
+  keepalive?: boolean
+}
+
+/** keepalive로 보낼 본문의 한도. 브라우저 한도(64KiB)보다 조금 작게 둔다. */
+const KEEPALIVE_LIMIT = 60 * 1024
+
+export async function api<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: ApiOptions = {},
+): Promise<T> {
   const headers: Record<string, string> = {}
   if (method !== 'GET') headers['X-Ferry'] = '1'
   let payload: BodyInit | undefined
@@ -35,7 +51,18 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
     payload = JSON.stringify(body)
   }
 
-  const res = await fetch(path, { method, headers, body: payload, credentials: 'same-origin' })
+  const keepalive =
+    options.keepalive === true &&
+    (payload === undefined ||
+      (typeof payload === 'string' && new TextEncoder().encode(payload).length <= KEEPALIVE_LIMIT))
+
+  const res = await fetch(path, {
+    method,
+    headers,
+    body: payload,
+    credentials: 'same-origin',
+    keepalive,
+  })
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as ErrorBody | null
     throw new ApiError(

@@ -4,6 +4,7 @@
 
 pub mod clock;
 pub mod config;
+pub mod content;
 pub mod error;
 mod models;
 mod repositories;

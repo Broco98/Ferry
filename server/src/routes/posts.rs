@@ -1,0 +1,161 @@
+//! 글 API(`/api/posts`). 로그인한 주인만 부른다.
+
+use axum::{Router, extract::State, http::StatusCode, routing::get};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ts_rs::TS;
+use uuid::Uuid;
+
+use crate::{
+    error::ApiError,
+    models::{Owner, PostState},
+    repositories::posts::{PostRow, PostSummaryRow},
+    routes::{AppState, json::Json, path::Path, query::Query},
+    services::{self, posts::PostEdit},
+};
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/posts", get(list).post(create))
+        .route("/posts/{id}", get(read).put(update).delete(remove))
+}
+
+/// `GET /api/posts?state=`의 쿼리.
+#[derive(Debug, Deserialize)]
+struct ListQuery {
+    /// 이 상태의 글만. 없으면 모든 글.
+    state: Option<PostState>,
+}
+
+/// 글 목록.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct PostList {
+    /// 최근 고친 순
+    pub posts: Vec<PostSummary>,
+}
+
+/// 글 목록의 한 줄.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct PostSummary {
+    pub id: Uuid,
+    pub state: PostState,
+    pub title: String,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl From<PostSummaryRow> for PostSummary {
+    fn from(row: PostSummaryRow) -> Self {
+        Self {
+            id: row.id,
+            state: row.state,
+            title: row.title,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+/// 글 하나.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct Post {
+    pub id: Uuid,
+    pub state: PostState,
+    pub title: String,
+    /// 본문(ProseMirror JSON). 글쓰기 화면의 Tiptap 문서 그대로다.
+    #[ts(type = "Record<string, unknown>")]
+    pub body: Value,
+    /// 카테고리. 쓰는 동안에는 비어 있어도 된다.
+    pub category_id: Option<Uuid>,
+    /// 고칠 때마다 오른다. 고칠 때 마지막으로 받은 값을 함께 보낸다.
+    pub version: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl From<PostRow> for Post {
+    fn from(row: PostRow) -> Self {
+        Self {
+            id: row.id,
+            state: row.state,
+            title: row.title,
+            body: row.body,
+            category_id: row.category_id,
+            version: row.version,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+/// `PUT /api/posts/{id}`의 본문. 자동 저장이 보낸다.
+#[derive(Debug, Deserialize, TS)]
+#[ts(export)]
+pub struct UpdatePostRequest {
+    pub title: String,
+    /// 본문(ProseMirror JSON). 서버가 아는 노드와 마크만 받는다.
+    #[ts(type = "Record<string, unknown>")]
+    pub body: Value,
+    /// 마지막으로 받은 `version`.
+    #[allow(dead_code)] // 버전 검사는 글 충돌 알림 티켓(#24)이 더한다
+    pub version: i64,
+}
+
+/// `GET /api/posts?state=`: 최근 고친 순.
+async fn list(
+    State(state): State<AppState>,
+    owner: Owner,
+    Query(query): Query<ListQuery>,
+) -> Result<Json<PostList>, ApiError> {
+    let posts = services::posts::list(&state.pool, owner.blog, query.state).await?;
+    Ok(Json(PostList {
+        posts: posts.into_iter().map(PostSummary::from).collect(),
+    }))
+}
+
+/// `POST /api/posts`: 빈 초안을 만든다.
+async fn create(
+    State(state): State<AppState>,
+    owner: Owner,
+) -> Result<(StatusCode, Json<Post>), ApiError> {
+    let post = services::posts::create(&state.pool, state.clock.as_ref(), owner.blog).await?;
+    Ok((StatusCode::CREATED, Json(post.into())))
+}
+
+/// `GET /api/posts/{id}`
+async fn read(
+    State(state): State<AppState>,
+    owner: Owner,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Post>, ApiError> {
+    let post = services::posts::get(&state.pool, owner.blog, id).await?;
+    Ok(Json(post.into()))
+}
+
+/// `PUT /api/posts/{id} {title, body, version}`: 제목과 본문을 저장하고, 저장한 글을 준다.
+async fn update(
+    State(state): State<AppState>,
+    owner: Owner,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdatePostRequest>,
+) -> Result<Json<Post>, ApiError> {
+    let edit = PostEdit {
+        title: req.title,
+        body: req.body,
+    };
+    let post =
+        services::posts::update(&state.pool, state.clock.as_ref(), owner.blog, id, edit).await?;
+    Ok(Json(post.into()))
+}
+
+/// `DELETE /api/posts/{id}`: 글을 지운다. 되돌릴 수 없다.
+async fn remove(
+    State(state): State<AppState>,
+    owner: Owner,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    services::posts::delete(&state.pool, owner.blog, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

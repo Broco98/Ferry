@@ -5,4 +5,5 @@
 pub mod blogs;
 pub mod login_attempts;
 pub mod password;
+pub mod posts;
 pub mod sessions;
