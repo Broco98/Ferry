@@ -38,7 +38,13 @@ async fn 초안(h: &Harness, owner: &Session, title: &str, body: Value, category
 }
 
 /// 글을 만들어 발행하고, 발행한 글을 돌려준다.
-async fn 공개_글(h: &Harness, owner: &Session, title: &str, body: Value, category: &str) -> Value {
+async fn 공개_글(
+    h: &Harness,
+    owner: &Session,
+    title: &str,
+    body: Value,
+    category: &str,
+) -> Value {
     let post = 초안(h, owner, title, body, category).await;
     let id = post["id"].as_str().unwrap();
     let reply = h
@@ -63,7 +69,9 @@ fn 글_목록(page: &Page) -> Vec<(String, String)> {
 }
 
 #[sqlx::test]
-async fn 홈에는_블로그_이름과_블로그_소개와_공개_글이_최근_발행일_순으로_있다(pool: PgPool) {
+async fn 홈에는_블로그_이름과_블로그_소개와_공개_글이_최근_발행일_순으로_있다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
@@ -102,7 +110,8 @@ async fn 홈의_공개_글_목록은_한_페이지에_20개씩_나뉜다(pool: P
     let first = h.get("/").await.page();
     let second = h.get("/?page=2").await.page();
 
-    let titles = |page: &Page| -> Vec<String> { 글_목록(page).into_iter().map(|(t, _)| t).collect() };
+    let titles =
+        |page: &Page| -> Vec<String> { 글_목록(page).into_iter().map(|(t, _)| t).collect() };
     let expected: Vec<String> = (2..=21).rev().map(|n| format!("글 {n}")).collect();
     assert_eq!(titles(&first), expected);
     assert_eq!(first.attrs("a[rel='next']", "href"), ["/?page=2"]);
@@ -112,12 +121,18 @@ async fn 홈의_공개_글_목록은_한_페이지에_20개씩_나뉜다(pool: P
     assert!(second.attrs("a[rel='next']", "href").is_empty());
     assert_eq!(h.get("/?page=1").await.text(), h.get("/").await.text());
     for missing in ["/?page=3", "/?page=0", "/?page=abc"] {
-        assert_eq!(h.get(missing).await.status, StatusCode::NOT_FOUND, "{missing}");
+        assert_eq!(
+            h.get(missing).await.status,
+            StatusCode::NOT_FOUND,
+            "{missing}"
+        );
     }
 }
 
 #[sqlx::test]
-async fn 초안과_없는_번호는_로그인한_주인이_열어도_같은_404_페이지다(pool: PgPool) {
+async fn 초안과_없는_번호는_로그인한_주인이_열어도_같은_404_페이지다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
@@ -129,7 +144,14 @@ async fn 초안과_없는_번호는_로그인한_주인이_열어도_같은_404_
     let page = missing.page();
     assert!(page.text().contains("없는 페이지"), "{}", page.source);
 
-    for path in ["/posts/2", "/posts/0", "/posts/01", "/posts/abc", "/posts/", "/없는/주소"] {
+    for path in [
+        "/posts/2",
+        "/posts/0",
+        "/posts/01",
+        "/posts/abc",
+        "/posts/",
+        "/없는/주소",
+    ] {
         for session in [None, Some(&owner)] {
             let call = h.get(path);
             let reply = match session {
@@ -177,12 +199,21 @@ const ALL_BLOCKS_HTML: &str = concat!(
 );
 
 #[sqlx::test]
-async fn 모든_블록과_글자_서식이_든_글을_발행하면_공개_페이지에_모두_나온다(pool: PgPool) {
+async fn 모든_블록과_글자_서식이_든_글을_발행하면_공개_페이지에_모두_나온다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
 
-    공개_글(&h, &owner, "모든 블록", fixture("all-blocks.json"), &category).await;
+    공개_글(
+        &h,
+        &owner,
+        "모든 블록",
+        fixture("all-blocks.json"),
+        &category,
+    )
+    .await;
 
     let reply = h.get("/posts/1").await;
     assert_eq!(reply.status, StatusCode::OK);
@@ -206,7 +237,14 @@ async fn 공개_페이지의_글자는_모두_이스케이프한다(pool: PgPool
     let category = 카테고리(&h, &owner, "<i>카테고리</i>").await;
     let title = "<script>alert('제목')</script> & \"따옴표\"";
 
-    공개_글(&h, &owner, title, 본문("<img src=x onerror=alert(1)>"), &category).await;
+    공개_글(
+        &h,
+        &owner,
+        title,
+        본문("<img src=x onerror=alert(1)>"),
+        &category,
+    )
+    .await;
 
     for path in ["/", "/posts/1"] {
         let page = h.get(path).await.page();
@@ -218,10 +256,18 @@ async fn 공개_페이지의_글자는_모두_이스케이프한다(pool: PgPool
     let page = h.get("/posts/1").await.page();
     assert_eq!(page.texts("h1"), [title]);
     assert!(page.text().contains("<i>카테고리</i>"), "{}", page.source);
-    assert!(page.text().contains("<img src=x onerror=alert(1)>"), "{}", page.source);
+    assert!(
+        page.text().contains("<img src=x onerror=alert(1)>"),
+        "{}",
+        page.source
+    );
     let home = h.get("/").await.page();
     assert_eq!(home.texts("h1"), ["<b>블로그</b> & \"이름\""]);
-    assert!(home.text().contains("<script>alert('소개')</script>"), "{}", home.source);
+    assert!(
+        home.text().contains("<script>alert('소개')</script>"),
+        "{}",
+        home.source
+    );
 }
 
 #[sqlx::test]
@@ -251,5 +297,9 @@ async fn 공개_글이_없으면_홈에_빈_목록이_보인다(pool: PgPool) {
     assert_eq!(reply.status, StatusCode::OK);
     let page = reply.page();
     assert!(글_목록(&page).is_empty());
-    assert!(page.text().contains("아직 공개한 글이 없습니다"), "{}", page.source);
+    assert!(
+        page.text().contains("아직 공개한 글이 없습니다"),
+        "{}",
+        page.source
+    );
 }

@@ -145,7 +145,11 @@ fn table_row(out: &mut String, cells: &[TableCell]) {
 /// (Tiptap은 링크 안에서 서식이 바뀌면 글자 노드를 나눈다).
 fn inlines(out: &mut String, text: &[Inline]) {
     for chunk in text.chunk_by(|a, b| a.link == b.link) {
-        match chunk[0].link.as_deref().filter(|href| is_allowed_link(href)) {
+        match chunk[0]
+            .link
+            .as_deref()
+            .filter(|href| is_allowed_link(href))
+        {
             Some(href) => {
                 out.push_str("<a href=\"");
                 escape_into(out, href);

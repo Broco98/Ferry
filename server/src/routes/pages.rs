@@ -69,11 +69,7 @@ impl From<askama::Error> for PageError {
 }
 
 /// 페이지를 만들고, 만들지 못하면 404나 500 페이지로 답한다.
-async fn respond(
-    state: &AppState,
-    blog: BlogId,
-    page: Result<String, PageError>,
-) -> Response {
+async fn respond(state: &AppState, blog: BlogId, page: Result<String, PageError>) -> Response {
     match page {
         Ok(html) => Html(html).into_response(),
         Err(PageError::NotFound) => not_found_page(state, blog).await,
@@ -173,9 +169,8 @@ async fn post(
 /// 주소 안의 번호(글 번호, 페이지 번호): 0으로 시작하지 않는 숫자만 받는다.
 /// 그래서 `/posts/01`, `/posts/+1`, `?page=0`은 없는 주소다.
 fn positive_number(raw: &str) -> Option<i64> {
-    let canonical = !raw.is_empty()
-        && !raw.starts_with('0')
-        && raw.bytes().all(|b| b.is_ascii_digit());
+    let canonical =
+        !raw.is_empty() && !raw.starts_with('0') && raw.bytes().all(|b| b.is_ascii_digit());
     canonical.then(|| raw.parse().ok()).flatten()
 }
 

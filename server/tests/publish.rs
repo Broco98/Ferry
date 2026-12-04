@@ -67,7 +67,15 @@ async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Reply {
 /// 제목과 카테고리를 넣고 저장한 초안.
 async fn 발행할_글(h: &Harness, owner: &Session, title: &str, category: &str) -> Value {
     let post = 새_초안(h, owner).await;
-    저장한다(h, owner, &post, title, 본문(&format!("{title}의 본문")), Some(category)).await
+    저장한다(
+        h,
+        owner,
+        &post,
+        title,
+        본문(&format!("{title}의 본문")),
+        Some(category),
+    )
+    .await
 }
 
 /// 발행하고, 발행한 글을 돌려준다.
@@ -94,12 +102,22 @@ async fn 카테고리를_고르지_않은_글은_발행하지_못한다(pool: Pg
 }
 
 #[sqlx::test]
-async fn 처음_발행하면_글_번호와_발행일이_생기고_독자는_글_주소에서_발행본을_읽는다(pool: PgPool) {
+async fn 처음_발행하면_글_번호와_발행일이_생기고_독자는_글_주소에서_발행본을_읽는다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
     let post = 새_초안(&h, &owner).await;
-    let post = 저장한다(&h, &owner, &post, "첫 글", 본문("첫 글의 본문"), Some(&category)).await;
+    let post = 저장한다(
+        &h,
+        &owner,
+        &post,
+        "첫 글",
+        본문("첫 글의 본문"),
+        Some(&category),
+    )
+    .await;
 
     let reply = 발행한다(&h, &owner, &post).await;
 
@@ -117,7 +135,11 @@ async fn 처음_발행하면_글_번호와_발행일이_생기고_독자는_글_
     assert_eq!(page.texts("h1"), ["첫 글"]);
     assert_eq!(page.attrs("time", "datetime"), ["2026-12-04"]);
     assert_eq!(page.texts("time"), ["2026년 12월 4일"]);
-    assert!(page.text().contains("개발"), "카테고리 이름: {}", page.source);
+    assert!(
+        page.text().contains("개발"),
+        "카테고리 이름: {}",
+        page.source
+    );
     assert!(
         page.source.contains("<p>첫 글의 본문</p>"),
         "본문: {}",
@@ -126,7 +148,9 @@ async fn 처음_발행하면_글_번호와_발행일이_생기고_독자는_글_
 }
 
 #[sqlx::test]
-async fn 글_번호는_만든_차례가_아니라_처음_발행한_차례로_매긴다(pool: PgPool) {
+async fn 글_번호는_만든_차례가_아니라_처음_발행한_차례로_매긴다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
@@ -146,14 +170,24 @@ async fn 글_번호는_만든_차례가_아니라_처음_발행한_차례로_매
 }
 
 #[sqlx::test]
-async fn 공개_중인_글을_고치면_고친_내용이_있고_독자는_이전_발행본을_본다(pool: PgPool) {
+async fn 공개_중인_글을_고치면_고친_내용이_있고_독자는_이전_발행본을_본다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
     let post = 발행할_글(&h, &owner, "첫 제목", &category).await;
     let post = 발행했다(&h, &owner, &post).await;
 
-    let edited = 저장한다(&h, &owner, &post, "고친 제목", 본문("고친 본문"), Some(&category)).await;
+    let edited = 저장한다(
+        &h,
+        &owner,
+        &post,
+        "고친 제목",
+        본문("고친 본문"),
+        Some(&category),
+    )
+    .await;
 
     assert_eq!(edited["has_changes"], true);
     assert_eq!(edited["state"], "public");
@@ -162,7 +196,11 @@ async fn 공개_중인_글을_고치면_고친_내용이_있고_독자는_이전
     assert_eq!(reply.json()["has_changes"], true);
     let page = h.get("/posts/1").await.page();
     assert_eq!(page.texts("h1"), ["첫 제목"]);
-    assert!(page.source.contains("<p>첫 제목의 본문</p>"), "{}", page.source);
+    assert!(
+        page.source.contains("<p>첫 제목의 본문</p>"),
+        "{}",
+        page.source
+    );
     assert!(!page.text().contains("고친"), "{}", page.source);
 }
 
@@ -193,20 +231,38 @@ async fn 고친_글을_발행본과_같게_되돌리면_고친_내용이_없다(
     let edited = 저장한다(&h, &owner, &post, "글", 본문("다른 본문"), Some(&category)).await;
     assert_eq!(edited["has_changes"], true);
 
-    let restored = 저장한다(&h, &owner, &edited, "글", 본문("글의 본문"), Some(&category)).await;
+    let restored = 저장한다(
+        &h,
+        &owner,
+        &edited,
+        "글",
+        본문("글의 본문"),
+        Some(&category),
+    )
+    .await;
 
     assert_eq!(restored["has_changes"], false);
 }
 
 #[sqlx::test]
-async fn 다시_발행하면_발행본만_바뀌고_글_번호와_발행일은_그대로다(pool: PgPool) {
+async fn 다시_발행하면_발행본만_바뀌고_글_번호와_발행일은_그대로다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
     let post = 발행할_글(&h, &owner, "첫 제목", &category).await;
     let post = 발행했다(&h, &owner, &post).await;
     h.clock.advance(chrono::TimeDelta::days(3));
-    let edited = 저장한다(&h, &owner, &post, "고친 제목", 본문("고친 본문"), Some(&category)).await;
+    let edited = 저장한다(
+        &h,
+        &owner,
+        &post,
+        "고친 제목",
+        본문("고친 본문"),
+        Some(&category),
+    )
+    .await;
 
     let republished = 발행했다(&h, &owner, &edited).await;
 
@@ -240,7 +296,15 @@ async fn 주인이_본_것과_다른_내용은_발행하지_않는다(pool: PgPo
     let category = 카테고리(&h, &owner, "개발").await;
     let seen = 발행할_글(&h, &owner, "이 기기에서 본 글", &category).await;
     // 다른 기기가 그사이에 고쳤다.
-    저장한다(&h, &owner, &seen, "다른 기기가 고친 글", 본문("다른 본문"), Some(&category)).await;
+    저장한다(
+        &h,
+        &owner,
+        &seen,
+        "다른 기기가 고친 글",
+        본문("다른 본문"),
+        Some(&category),
+    )
+    .await;
 
     let reply = 발행한다(&h, &owner, &seen).await;
 
@@ -304,7 +368,9 @@ async fn 공개_글은_지울_수_없다(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_지울_수_없다(pool: PgPool) {
+async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_지울_수_없다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let dev = 카테고리(&h, &owner, "개발").await;
@@ -314,7 +380,10 @@ async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_�
     // 지금 카테고리는 바꿨지만 발행본의 카테고리는 아직 "개발"이다.
     저장한다(&h, &owner, &post, "글", 본문("글의 본문"), Some(&life)).await;
 
-    let reply = h.delete(&format!("/api/categories/{dev}")).session(&owner).await;
+    let reply = h
+        .delete(&format!("/api/categories/{dev}"))
+        .session(&owner)
+        .await;
 
     assert_eq!(reply.status, StatusCode::CONFLICT);
     assert_eq!(reply.error_code(), "category_in_use");
@@ -323,7 +392,9 @@ async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_�
 }
 
 #[sqlx::test]
-async fn 공개_글의_지금_카테고리일_뿐인_카테고리는_지울_수_있고_독자는_그대로_읽는다(pool: PgPool) {
+async fn 공개_글의_지금_카테고리일_뿐인_카테고리는_지울_수_있고_독자는_그대로_읽는다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let dev = 카테고리(&h, &owner, "개발").await;
@@ -332,11 +403,18 @@ async fn 공개_글의_지금_카테고리일_뿐인_카테고리는_지울_수_
     let post = 발행했다(&h, &owner, &post).await;
     저장한다(&h, &owner, &post, "글", 본문("글의 본문"), Some(&life)).await;
 
-    let reply = h.delete(&format!("/api/categories/{life}")).session(&owner).await;
+    let reply = h
+        .delete(&format!("/api/categories/{life}"))
+        .session(&owner)
+        .await;
 
     assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
     let id = post["id"].as_str().unwrap();
-    let post = h.get(&format!("/api/posts/{id}")).session(&owner).await.json();
+    let post = h
+        .get(&format!("/api/posts/{id}"))
+        .session(&owner)
+        .await
+        .json();
     assert_eq!(post["category_id"], Value::Null);
     assert_eq!(post["has_changes"], true);
     let page = h.get("/posts/1").await.page();
@@ -350,7 +428,15 @@ async fn 글_목록에는_글_번호와_고친_내용이_있는지가_보인다(
     let category = 카테고리(&h, &owner, "개발").await;
     let edited = 발행할_글(&h, &owner, "고친 공개 글", &category).await;
     let edited = 발행했다(&h, &owner, &edited).await;
-    저장한다(&h, &owner, &edited, "고친 공개 글", 본문("고쳤다"), Some(&category)).await;
+    저장한다(
+        &h,
+        &owner,
+        &edited,
+        "고친 공개 글",
+        본문("고쳤다"),
+        Some(&category),
+    )
+    .await;
     let untouched = 발행할_글(&h, &owner, "그대로인 공개 글", &category).await;
     발행했다(&h, &owner, &untouched).await;
     발행할_글(&h, &owner, "초안", &category).await;
@@ -361,7 +447,13 @@ async fn 글_목록에는_글_번호와_고친_내용이_있는지가_보인다(
         .as_array()
         .unwrap()
         .iter()
-        .map(|p| (p["title"].as_str().unwrap(), &p["number"], &p["has_changes"]))
+        .map(|p| {
+            (
+                p["title"].as_str().unwrap(),
+                &p["number"],
+                &p["has_changes"],
+            )
+        })
         .collect();
     assert_eq!(
         rows,
