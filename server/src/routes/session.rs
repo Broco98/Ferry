@@ -16,6 +16,18 @@ use crate::{
 /// 세션 쿠키 이름.
 pub const SESSION_COOKIE: &str = "ferry_session";
 
+/// 세션 쿠키. 세션과 같이 [`services::sessions::LIFETIME`] 동안 남는다(Max-Age).
+pub fn session_cookie(token: String, secure: bool) -> Cookie<'static> {
+    let lifetime = time::Duration::seconds(services::sessions::LIFETIME.num_seconds());
+    Cookie::build((SESSION_COOKIE, token))
+        .http_only(true)
+        .same_site(SameSite::Lax)
+        .path("/")
+        .secure(secure)
+        .max_age(lifetime)
+        .build()
+}
+
 #[derive(Debug, Deserialize, TS)]
 #[ts(export)]
 pub struct LoginRequest {
@@ -62,14 +74,8 @@ pub async fn log_in(
     let token =
         services::sessions::log_in(&state.pool, state.clock.as_ref(), blog, &req.password).await?;
     let profile = repositories::blogs::profile(&state.pool, blog).await?;
-    let cookie = Cookie::build((SESSION_COOKIE, token))
-        .http_only(true)
-        .same_site(SameSite::Lax)
-        .path("/")
-        .secure(state.secure_cookies)
-        .build();
     Ok((
-        jar.add(cookie),
+        jar.add(session_cookie(token, state.secure_cookies)),
         Json(Me {
             blog_name: profile.name,
             blog_description: profile.description,

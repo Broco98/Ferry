@@ -11,7 +11,7 @@ use std::{path::Path, sync::Arc};
 
 use axum::{
     Router,
-    middleware::{self, from_extractor_with_state},
+    middleware,
     routing::{delete, get, post},
 };
 use sqlx::PgPool;
@@ -20,7 +20,7 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::{clock::Clock, error::ApiError, models::Owner, repositories::BlogId};
+use crate::{clock::Clock, error::ApiError, repositories::BlogId};
 
 /// 핸들러가 `State<AppState>`로 받는 서버 상태.
 #[derive(Clone)]
@@ -43,7 +43,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
     let owner_api = Router::new()
         .route("/me", get(session::me))
         .route("/session", delete(session::log_out))
-        .route_layer(from_extractor_with_state::<Owner, _>(state.clone()));
+        .route_layer(middleware::from_fn_with_state(state.clone(), owner::require_owner));
 
     // 로그인하지 않아도 부르는 API는 로그인 하나뿐이다.
     let open_api = Router::new().route("/session", post(session::log_in));
