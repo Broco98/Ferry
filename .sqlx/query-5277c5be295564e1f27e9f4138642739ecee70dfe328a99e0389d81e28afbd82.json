@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE owners SET password_hash = $2 WHERE blog_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5277c5be295564e1f27e9f4138642739ecee70dfe328a99e0389d81e28afbd82"
+}
