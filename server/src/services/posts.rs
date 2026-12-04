@@ -128,13 +128,32 @@ pub async fn publish(
     Ok(post)
 }
 
+/// 공개 글을 비공개로 바꾼다: 독자에게서 사라진다. 비공개로 바꾼 글을 돌려준다.
+///
+/// - 이 블로그에 없으면 `not_found`
+/// - 공개 글이 아니면(초안, 이미 비공개) `validation`
+///
+/// 글 번호, 발행일, 발행본은 남는다. 다시 발행하면 같은 글 주소로 돌아온다([`publish`]).
+pub async fn unpublish(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<PostRow, ApiError> {
+    let mut tx = pool.begin().await?;
+    let post = repositories::posts::lock(&mut *tx, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    if post.state != PostState::Public {
+        return Err(ApiError::validation("공개 글만 비공개로 바꾼다"));
+    }
+    let post = repositories::posts::unpublish(&mut *tx, blog, id).await?;
+    tx.commit().await?;
+    Ok(post)
+}
+
 /// 글을 지운다. 초안과 비공개 글만 지운다. 지운 글의 번호는 다시 쓰지 않는다.
 ///
 /// - 이 블로그에 없으면 `not_found`
 /// - 공개 글이면 `post_is_public`(먼저 비공개로 바꿔야 한다)
 ///
 /// 트랜잭션 하나에서 글을 잠그고 판정한다. 판정하는 동안 다른 요청이 이 글을 발행하지 못한다.
-/// 그 글만 쓰던 그림을 함께 지우는 일은 그림 티켓(#25)이 여기에 더한다.
+/// 그 글(지금 본문과 발행본)만 쓰던 그림을 함께 지우는 일은 그림 티켓(#25)이 더한다(아래 자리).
 pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiError> {
     let mut tx = pool.begin().await?;
     let post = repositories::posts::lock(&mut *tx, blog, id)
@@ -147,6 +166,8 @@ pub async fn delete(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<(), ApiErro
         ));
     }
     repositories::posts::delete(&mut *tx, blog, id).await?;
+    // 그림 티켓(#25): 이 글의 지금 본문과 발행본이 쓰던 그림 기록을 지우고, 사용 기록이 하나도 남지 않은
+    // 그림의 행을 이 트랜잭션에서 지운다. 파일은 커밋한 뒤에 지운다(커밋이 실패해도 파일이 남게).
     tx.commit().await?;
     Ok(())
 }
