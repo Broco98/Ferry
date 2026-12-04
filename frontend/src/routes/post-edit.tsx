@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { JSONContent } from '@tiptap/core'
-import { ArrowLeft, Send, Trash2 } from 'lucide-react'
+import { ArrowLeft, EyeOff, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
-import { deletePost, postAddress, postQuery, postsKey, publishPost, updatePost } from '@/api/posts'
+import { deletePost, postAddress, postQuery, postsKey, publishPost, unpublishPost, updatePost } from '@/api/posts'
 import type { Post } from '@/api/types/Post'
+import type { PostState } from '@/api/types/PostState'
 import { CategorySelect } from '@/components/category-select'
 import {
   AlertDialog,
@@ -111,12 +112,29 @@ function PostForm({ post }: { post: Post }) {
   })
 
   function startPublish() {
+    unpublish.reset()
     if (draft.current.categoryId === null) {
       setNeedCategory(true)
       return
     }
     setNeedCategory(false)
     publish.mutate()
+  }
+
+  // 비공개로 바꾸기: 저장 중인 응답이 나중에 와서 화면의 상태를 공개로 되돌리지 않게, 고친 내용을 먼저 저장한다.
+  // 비공개로 바꾸는 데 내용은 필요 없으므로 저장에 실패해도 바꾼다(고친 내용은 자동 저장이 다시 보낸다).
+  const unpublish = useMutation({
+    mutationFn: async () => {
+      await autosave.flush()
+      return unpublishPost(post.id)
+    },
+    onSuccess: received,
+  })
+
+  function startUnpublish() {
+    publish.reset()
+    setNeedCategory(false)
+    unpublish.mutate()
   }
 
   const remove = useMutation({
@@ -156,6 +174,11 @@ function PostForm({ post }: { post: Post }) {
         : publish.error instanceof ApiError
           ? t(`error.${publish.error.code}`)
           : t('common.networkError')
+  const unpublishProblem = !unpublish.isError
+    ? null
+    : unpublish.error instanceof ApiError
+      ? t(`error.${unpublish.error.code}`)
+      : t('common.networkError')
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
@@ -171,35 +194,15 @@ function PostForm({ post }: { post: Post }) {
           <span className="rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
             {t(`posts.state.${current.state}`)}
           </span>
-          {current.state !== 'public' && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="sm" disabled={remove.isPending}>
-                  <Trash2 data-icon="inline-start" />
-                  {t('postEdit.delete.button')}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t('postEdit.delete.title')}</AlertDialogTitle>
-                  <AlertDialogDescription>{t('postEdit.delete.description')}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t('postEdit.delete.cancel')}</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => {
-                      // 지울 글을 저장하지 않는다.
-                      autosave.discard()
-                      remove.mutate()
-                    }}
-                  >
-                    {t('postEdit.delete.confirm')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          <DeletePost
+            state={current.state}
+            pending={remove.isPending}
+            onConfirm={() => {
+              // 지울 글을 저장하지 않는다.
+              autosave.discard()
+              remove.mutate()
+            }}
+          />
         </div>
       </header>
 
@@ -217,7 +220,14 @@ function PostForm({ post }: { post: Post }) {
         onChange={(e) => changeTitle(e.target.value)}
       />
       <CategorySelect value={categoryId} onChange={changeCategory} />
-      <PublishBar post={current} pending={publish.isPending} error={publishProblem} onPublish={startPublish} />
+      <PublishBar
+        post={current}
+        pending={publish.isPending || unpublish.isPending}
+        unpublishing={unpublish.isPending}
+        error={publishProblem ?? unpublishProblem}
+        onPublish={startPublish}
+        onUnpublish={startUnpublish}
+      />
       <PostEditor initialContent={draft.current.body} onChange={changeBody} />
     </main>
   )
@@ -226,25 +236,32 @@ function PostForm({ post }: { post: Post }) {
 /** 발행하기 전에 고친 내용을 저장하지 못했다. */
 class SaveFailed extends Error {}
 
-/** 발행 단추, 고친 내용 표시, 글 주소. */
+/** 발행 단추, 비공개로 바꾸기, 고친 내용 표시, 글 주소. */
 function PublishBar({
   post,
   pending,
+  unpublishing,
   error,
   onPublish,
+  onUnpublish,
 }: {
   post: Post
+  /** 발행이나 비공개로 바꾸기를 하는 중이다. */
   pending: boolean
+  unpublishing: boolean
   error: string | null
   onPublish: () => void
+  onUnpublish: () => void
 }) {
   const { t } = useTranslation()
   const isPublic = post.state === 'public'
-  const label = pending
-    ? t('postEdit.publish.publishing')
-    : isPublic
-      ? t('postEdit.publish.republish')
-      : t('postEdit.publish.button')
+  // 한 번이라도 발행한 글(공개, 비공개)은 다시 발행한다. 비공개 글은 같은 글 주소로 돌아온다.
+  const label =
+    pending && !unpublishing
+      ? t('postEdit.publish.publishing')
+      : post.number !== null
+        ? t('postEdit.publish.republish')
+        : t('postEdit.publish.button')
 
   return (
     <section className="flex flex-col gap-2">
@@ -253,6 +270,12 @@ function PublishBar({
           <Send data-icon="inline-start" />
           {label}
         </Button>
+        {isPublic && (
+          <Button size="sm" variant="outline" onClick={onUnpublish} disabled={pending}>
+            <EyeOff data-icon="inline-start" />
+            {unpublishing ? t('postEdit.publish.unpublishing') : t('postEdit.publish.unpublish')}
+          </Button>
+        )}
         {post.has_changes && (
           <span
             className="rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-900"
@@ -264,6 +287,9 @@ function PublishBar({
         {isPublic && post.number !== null && <PostAddress number={post.number} />}
       </div>
       {post.has_changes && <p className="text-xs text-muted-foreground">{t('postEdit.publish.changedHelp')}</p>}
+      {post.state === 'private' && (
+        <p className="text-xs break-keep text-muted-foreground">{t('postEdit.publish.privateHelp')}</p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -290,5 +316,54 @@ function PostAddress({ number }: { number: number }) {
         {address}
       </a>
     </p>
+  )
+}
+
+/**
+ * 지우기 단추. 초안과 비공개 글은 확인을 거쳐 지운다(되돌릴 수 없다).
+ * 공개 글은 지우지 않고, 먼저 비공개로 바꾸라고 알려 준다(서버도 post_is_public으로 거절한다).
+ */
+function DeletePost({ state, pending, onConfirm }: { state: PostState; pending: boolean; onConfirm: () => void }) {
+  const { t } = useTranslation()
+  const isPublic = state === 'public'
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="sm" disabled={pending}>
+          <Trash2 data-icon="inline-start" />
+          {t('postEdit.delete.button')}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        {isPublic ? (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('postEdit.delete.publicTitle')}</AlertDialogTitle>
+              <AlertDialogDescription className="break-keep">
+                {t('postEdit.delete.publicDescription')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('postEdit.delete.close')}</AlertDialogCancel>
+            </AlertDialogFooter>
+          </>
+        ) : (
+          <>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {state === 'private' ? t('postEdit.delete.privateTitle') : t('postEdit.delete.title')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>{t('postEdit.delete.description')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('postEdit.delete.cancel')}</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={onConfirm}>
+                {t('postEdit.delete.confirm')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </>
+        )}
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

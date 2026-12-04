@@ -130,13 +130,21 @@ export const ko = {
       address: '글 주소',
       changed: '고친 내용 있음',
       changedHelp: '독자는 다시 발행할 때까지 이전 발행본을 봅니다.',
+      unpublish: '비공개로 바꾸기',
+      unpublishing: '바꾸는 중…',
+      privateHelp: '비공개 글은 독자에게 보이지 않습니다. 다시 발행하면 같은 글 주소로 돌아옵니다.',
     },
     delete: {
       button: '지우기',
       title: '이 초안을 지울까요?',
+      privateTitle: '이 비공개 글을 지울까요?',
       description: '지운 글은 되돌릴 수 없습니다.',
       cancel: '취소',
       confirm: '지우기',
+      // 공개 글에서 지우기를 누르면
+      publicTitle: '공개 글은 바로 지울 수 없습니다',
+      publicDescription: '독자가 읽는 글을 실수로 지우지 않도록, 먼저 비공개로 바꾼 뒤에 지워 주세요.',
+      close: '닫기',
     },
   },
   settings: {
