@@ -1,3 +1,19 @@
 target/
 # 주인 비밀번호 같은 서버 설정. 저장소가 공개라 절대 올리지 않는다.
 .env
+
+# 관리 화면
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# 로컬 그림 보관 폴더(.env.example의 기본값)
+media/
+
+.DS_Store

@@ -1,0 +1,43 @@
+[package]
+name = "ferry"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94" # sqlx 0.9 MSRV
+license = "MIT"       # ADR 0016
+publish = false
+
+# 뒤 티켓이 쓸 크레이트(askama, reqwest, imagesize, scraper, wiremock)도 미리 넣어 둔다.
+# 병렬 브랜치가 저마다 Cargo.lock을 고쳐 충돌하지 않게 하려는 것이다.
+[dependencies]
+axum = { version = "0.8.9", features = ["multipart", "macros"] }
+axum-extra = { version = "0.12.6", features = ["cookie"] }
+tower-http = { version = "0.7.1", features = ["fs", "trace"] }
+tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "net", "fs", "signal", "sync", "time"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "json", "uuid", "chrono"] }
+uuid = { version = "1.29", features = ["v7", "serde"] }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
+time = "0.3" # 쿠키 Max-Age에만 쓴다(cookie 0.18이 time::Duration을 받는다)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+argon2 = "0.6.0"
+rand = "0.10.4"
+sha2 = "0.11"
+hex = "0.4"
+ts-rs = { version = "12.0.1", features = ["uuid-impl", "chrono-impl", "serde-json-impl"] }
+askama = "0.16.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "charset", "http2"] }
+url = "2.5"
+imagesize = { version = "0.15", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+scraper = "0.29" # 라이선스 ISC
+dotenvy = "0.15.7"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] } # ServiceExt::oneshot
+http-body-util = "0.1.5"                           # BodyExt::collect
+cookie = "0.18"                                    # Set-Cookie 읽기
+wiremock = "0.6.5"
+tempfile = "3.27"

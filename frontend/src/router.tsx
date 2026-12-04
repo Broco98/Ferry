@@ -1,0 +1,79 @@
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import {
+  Outlet,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  redirect,
+} from '@tanstack/react-router'
+import { isUnauthorized } from '@/api/client'
+import { meQuery } from '@/api/session'
+import { HomePage } from '@/routes/home'
+import { LoginPage } from '@/routes/login'
+
+// 관리 화면의 라우트(코드 기반). 화면 하나는 src/routes/<이름>.tsx에 컴포넌트로 두고,
+// 여기서 createRoute로 만들어 routeTree에 한 줄 더한다.
+// 로그인해야 보는 화면은 getParentRoute: () => ownerRoute 아래에 둔다.
+
+export interface RouterContext {
+  queryClient: QueryClient
+}
+
+// API가 401을 주면(세션이 끝남) 로그인 확인을 지우고 지금 화면을 다시 확인한다.
+// ownerRoute의 beforeLoad가 로그인 화면으로 보낸다. 로그인 확인 자체(meQuery)는 beforeLoad가 맡는다.
+function onUnauthorized(error: unknown, queryKey?: readonly unknown[]) {
+  if (!isUnauthorized(error) || queryKey?.[0] === meQuery.queryKey[0]) return
+  queryClient.removeQueries({ queryKey: meQuery.queryKey })
+  void router.invalidate()
+}
+
+export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: (error, query) => onUnauthorized(error, query.queryKey) }),
+  mutationCache: new MutationCache({ onError: (error) => onUnauthorized(error) }),
+})
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: Outlet,
+})
+
+export const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'login',
+  component: LoginPage,
+})
+
+/** 로그인해야 보는 화면들의 부모(경로 없음). 로그인하지 않았으면 로그인 화면으로 보낸다. */
+export const ownerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'owner',
+  beforeLoad: async ({ context }) => {
+    try {
+      await context.queryClient.ensureQueryData(meQuery)
+    } catch (error) {
+      if (isUnauthorized(error)) throw redirect({ to: '/login' })
+      throw error
+    }
+  },
+  component: Outlet,
+})
+
+export const homeRoute = createRoute({
+  getParentRoute: () => ownerRoute,
+  path: '/',
+  component: HomePage,
+})
+
+const routeTree = rootRoute.addChildren([loginRoute, ownerRoute.addChildren([homeRoute])])
+
+export const router = createRouter({
+  routeTree,
+  basepath: '/admin',
+  context: { queryClient },
+  defaultPreload: false,
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
