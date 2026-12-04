@@ -66,6 +66,14 @@ pub async fn delete(db: impl PgExecutor<'_>, blog: BlogId, session_id: Uuid) -> 
     Ok(())
 }
 
+/// 블로그의 세션을 모두 지운다.
+pub async fn delete_all(db: impl PgExecutor<'_>, blog: BlogId) -> sqlx::Result<()> {
+    sqlx::query!("DELETE FROM sessions WHERE blog_id = $1", blog.as_uuid())
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
 pub async fn insert(
     db: impl PgExecutor<'_>,
     blog: BlogId,

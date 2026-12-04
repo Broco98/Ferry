@@ -100,6 +100,12 @@ pub async fn log_out(pool: &PgPool, owner: &Owner) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// 주인의 블로그에 로그인한 모든 기기를 로그아웃한다.
+pub async fn log_out_everywhere(pool: &PgPool, owner: &Owner) -> Result<(), ApiError> {
+    repositories::sessions::delete_all(pool, owner.blog).await?;
+    Ok(())
+}
+
 /// 쿠키 값(토큰)의 해시. DB에서 세션을 찾는 열쇠다.
 pub fn token_hash(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()

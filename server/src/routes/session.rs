@@ -64,6 +64,19 @@ pub async fn log_out(
     ))
 }
 
+/// `DELETE /api/sessions`: 이 블로그에 로그인한 모든 기기를 로그아웃하고, 이 기기의 쿠키를 지운다.
+pub async fn log_out_everywhere(
+    State(state): State<AppState>,
+    owner: Owner,
+    jar: CookieJar,
+) -> Result<(CookieJar, StatusCode), ApiError> {
+    services::sessions::log_out_everywhere(&state.pool, &owner).await?;
+    Ok((
+        jar.remove(Cookie::build(SESSION_COOKIE).path("/")),
+        StatusCode::NO_CONTENT,
+    ))
+}
+
 /// `POST /api/session {password}`: 맞으면 세션 쿠키와 [`Me`]를 준다.
 pub async fn log_in(
     State(state): State<AppState>,

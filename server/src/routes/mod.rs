@@ -43,6 +43,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
     let owner_api = Router::new()
         .route("/me", get(session::me))
         .route("/session", delete(session::log_out))
+        .route("/sessions", delete(session::log_out_everywhere))
         .route_layer(middleware::from_fn_with_state(state.clone(), owner::require_owner));
 
     // 로그인하지 않아도 부르는 API는 로그인 하나뿐이다.

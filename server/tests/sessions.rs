@@ -88,6 +88,79 @@ async fn 세션은_하루에_한_번까지만_늘리고_그때만_쿠키를_다�
 }
 
 #[sqlx::test]
+async fn 모든_기기를_로그아웃하면_그_블로그의_세션이_모두_끝난다(pool: PgPool) {
+    let h = Harness::new(pool).await;
+    let phone = h.log_in().await;
+    let laptop = h.log_in().await;
+    let other = h.another_blog().await;
+
+    let reply = h.delete("/api/sessions").session(&phone).await;
+
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
+    assert_eq!(reply.cookie(SESSION_COOKIE).unwrap().value(), "");
+    for device in [&phone, &laptop] {
+        assert_eq!(
+            h.get("/api/me").session(device).await.status,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    assert_eq!(
+        h.get("/api/me").session(&other.owner).await.status,
+        StatusCode::OK,
+        "다른 블로그의 세션은 그대로다"
+    );
+}
+
+#[sqlx::test]
+async fn 비밀번호를_바꾸고_다시_띄우면_모든_기기가_로그아웃되고_새_비밀번호로_로그인한다(
+    pool: PgPool,
+) {
+    let mut h = Harness::with(
+        pool,
+        Setup {
+            password: "password-a".into(),
+            ..Setup::default()
+        },
+    )
+    .await;
+    let old = h.log_in().await;
+    let other = h.another_blog().await;
+
+    h.restart(Setup {
+        password: "password-b".into(),
+        ..Setup::default()
+    })
+    .await;
+
+    assert_eq!(
+        h.get("/api/me").session(&old).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    let with_a = h
+        .post("/api/session")
+        .json(json!({ "password": "password-a" }))
+        .await;
+    assert_eq!(with_a.status, StatusCode::UNAUTHORIZED);
+    let new = h.log_in().await;
+    assert_eq!(h.get("/api/me").session(&new).await.status, StatusCode::OK);
+    assert_eq!(
+        h.get("/api/me").session(&other.owner).await.status,
+        StatusCode::OK,
+        "다른 블로그의 세션은 그대로다"
+    );
+}
+
+#[sqlx::test]
+async fn 같은_비밀번호로_다시_띄우면_로그인한_기기가_그대로다(pool: PgPool) {
+    let mut h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+
+    h.restart(Setup::default()).await;
+
+    assert_eq!(h.get("/api/me").session(&owner).await.status, StatusCode::OK);
+}
+
+#[sqlx::test]
 async fn 세션을_늘릴_때_로그아웃하면_쿠키를_지우기만_한다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
