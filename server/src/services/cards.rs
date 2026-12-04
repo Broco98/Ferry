@@ -13,7 +13,7 @@ use crate::{
     error::{ApiError, Edited},
     repositories::{
         self, BlogId,
-        cards::{CardContent, CardRow, CardSummaryRow},
+        cards::{CardContent, CardFilter, CardOrder, CardRow, CardSummaryRow},
     },
 };
 
@@ -125,7 +125,7 @@ pub const PAGE_SIZE: usize = 50;
 /// 관리 화면은 이 글자를 읽지 않고 받은 그대로 돌려보낸다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cursor {
-    /// 정렬 열의 값. 지금은 만든 때다(#18이 정렬을 더하면 그 정렬의 열).
+    /// 정렬 열의 값: 최근 고친 순이면 고친 때, 아니면 만든 때.
     pub at: DateTime<Utc>,
     pub id: Uuid,
 }
@@ -154,39 +154,57 @@ impl FromStr for Cursor {
 }
 
 /// 카드 목록을 어떻게 받을지.
-///
-/// 검색(`q`), 태그 거르기(`tags`), 정렬(`sort`)은 카드 목록 티켓(#18)이 여기에 필드를 더하고,
-/// [`list`]가 저장소 쿼리(`repositories::cards::list`)에 넘긴다.
 #[derive(Debug, Default)]
 pub struct ListQuery {
-    /// 이 커서 다음부터. 없으면 처음부터.
+    /// 검색어: 제목이나 메모에 이 글자가 든 카드만(대소문자 무시, 부분 일치). 앞뒤 공백은 지우고, 비면 거르지 않는다.
+    pub search: Option<String>,
+    /// 고른 태그: 이 태그를 모두 가진 카드만. 카드의 태그처럼 앞뒤 공백을 지우고 빈 것은 버린다.
+    pub tags: Vec<String>,
+    /// 차례. 기본은 최근 만든 순.
+    pub order: CardOrder,
+    /// 이 커서 다음부터. 없으면 처음부터. 앞 쪽과 같은 차례와 거르기로 받은 커서여야 한다.
     pub after: Option<Cursor>,
 }
 
 /// 카드 목록 한 쪽.
 pub struct CardPage {
-    /// 최근 만든 순으로 [`PAGE_SIZE`]개까지
+    /// 고른 차례로 [`PAGE_SIZE`]개까지
     pub cards: Vec<CardSummaryRow>,
     /// 다음 쪽을 받을 커서. 마지막 쪽이면 `None`.
     pub next: Option<Cursor>,
 }
 
-/// 카드 목록: 최근 만든 순으로 [`PAGE_SIZE`]개씩.
+/// 카드 목록: 검색과 태그로 거른 카드를 고른 차례로 [`PAGE_SIZE`]개씩.
 pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardPage, ApiError> {
     // 하나 더 받아 보고 다음 쪽이 있는지 안다.
     let limit = i64::try_from(PAGE_SIZE + 1).expect("작은 수");
     let after = query.after.map(|c| (c.at, c.id));
-    let mut cards = repositories::cards::list(pool, blog, after, limit).await?;
+    let tags = tidy_tags(query.tags);
+    let filter = CardFilter {
+        text: query
+            .search
+            .as_deref()
+            .map(str::trim)
+            .filter(|q| !q.is_empty()),
+        tags: &tags,
+    };
+    let mut cards =
+        repositories::cards::list(pool, blog, &filter, query.order, after, limit).await?;
     let next = if cards.len() > PAGE_SIZE {
         cards.truncate(PAGE_SIZE);
         cards.last().map(|last| Cursor {
-            at: last.created_at,
+            at: query.order.at(last),
             id: last.id,
         })
     } else {
         None
     };
     Ok(CardPage { cards, next })
+}
+
+/// 태그 목록: 지금 카드들이 가진 태그를 하나씩, 많이 쓴 것부터. 어느 카드에도 없는 태그는 없다.
+pub async fn tags(pool: &PgPool, blog: BlogId) -> Result<Vec<String>, ApiError> {
+    Ok(repositories::cards::tags(pool, blog).await?)
 }
 
 /// 카드를 지운다. 되돌릴 수 없다. 이 블로그에 없으면 `not_found`.
