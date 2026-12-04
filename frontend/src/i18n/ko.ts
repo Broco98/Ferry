@@ -16,7 +16,7 @@ const error: Record<ErrorCode, string> = {
   category_too_deep: '카테고리는 3단계까지 만들 수 있습니다.',
   image_too_large: '그림이 너무 큽니다.',
   image_type_not_allowed: 'JPEG, PNG, WebP, GIF 그림만 올릴 수 있습니다.',
-  too_many_attempts: '비밀번호를 여러 번 틀렸습니다. 잠시 뒤에 다시 해 주세요.',
+  too_many_attempts: '비밀번호를 여러 번 틀려 로그인을 잠시 막았습니다. 15분 안에 풀리니 그때 다시 해 주세요.',
   internal: '서버에서 오류가 났습니다. 잠시 뒤에 다시 해 주세요.',
 }
 
@@ -34,6 +34,7 @@ export const ko = {
   home: {
     logout: '로그아웃',
     posts: '글',
+    settings: '설정',
   },
   posts: {
     title: '글',
@@ -87,6 +88,19 @@ export const ko = {
       cancel: '취소',
       confirm: '지우기',
     },
+  },
+  settings: {
+    title: '설정',
+    back: '처음으로',
+    devices: '로그인한 기기',
+    devicesHelp: '휴대폰을 잃어버렸다면 모든 기기를 로그아웃하세요. 이 기기도 로그아웃됩니다.',
+    passwordHelp:
+      '비밀번호가 새었다면 서버의 .env에서 비밀번호를 바꾸고 서버를 다시 띄우세요. 모든 기기가 로그아웃됩니다.',
+    logOutEverywhere: '모든 기기 로그아웃',
+    confirmTitle: '모든 기기를 로그아웃할까요?',
+    confirmBody: '이 기기를 포함해 로그인한 모든 기기가 로그아웃됩니다. 다시 쓰려면 비밀번호로 로그인해야 합니다.',
+    confirm: '모두 로그아웃',
+    cancel: '취소',
   },
   common: {
     networkError: '서버에 닿지 못했습니다. 연결을 확인해 주세요.',

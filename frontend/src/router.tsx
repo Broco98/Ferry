@@ -12,6 +12,7 @@ import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
 import { PostEditPage } from '@/routes/post-edit'
 import { PostsPage } from '@/routes/posts'
+import { SettingsPage } from '@/routes/settings'
 
 // 관리 화면의 라우트(코드 기반). 화면 하나는 src/routes/<이름>.tsx에 컴포넌트로 두고,
 // 여기서 createRoute로 만들어 routeTree에 한 줄 더한다.
@@ -65,6 +66,12 @@ export const homeRoute = createRoute({
   component: HomePage,
 })
 
+export const settingsRoute = createRoute({
+  getParentRoute: () => ownerRoute,
+  path: 'settings',
+  component: SettingsPage,
+})
+
 export const postsRoute = createRoute({
   getParentRoute: () => ownerRoute,
   path: 'posts',
@@ -79,7 +86,7 @@ export const postEditRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  ownerRoute.addChildren([homeRoute, postsRoute, postEditRoute]),
+  ownerRoute.addChildren([homeRoute, settingsRoute, postsRoute, postEditRoute]),
 ])
 
 export const router = createRouter({

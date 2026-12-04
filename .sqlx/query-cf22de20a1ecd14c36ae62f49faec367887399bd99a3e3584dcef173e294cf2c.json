@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, blog_id FROM sessions WHERE token_hash = $1",
+  "query": "SELECT id, blog_id, expires_at FROM sessions WHERE token_hash = $1 AND expires_at > $2",
   "describe": {
     "columns": [
       {
@@ -24,17 +24,30 @@
             "name": "blog_id"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "expires_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "expires_at"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Bytea"
+        "Bytea",
+        "Timestamptz"
       ]
     },
     "nullable": [
       false,
+      false,
       false
     ]
   },
-  "hash": "194368830e0f72b15db162f37694a35f3e8388d6f08fb6772f46cc3500830bce"
+  "hash": "cf22de20a1ecd14c36ae62f49faec367887399bd99a3e3584dcef173e294cf2c"
 }

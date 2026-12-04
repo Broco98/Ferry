@@ -29,9 +29,14 @@ export function HomePage() {
             <p className="text-sm text-muted-foreground">{me.blog_description}</p>
           )}
         </div>
-        <Button variant="outline" onClick={() => logout.mutate()} disabled={logout.isPending}>
-          {t('home.logout')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" asChild>
+            <Link to="/settings">{t('home.settings')}</Link>
+          </Button>
+          <Button variant="outline" onClick={() => logout.mutate()} disabled={logout.isPending}>
+            {t('home.logout')}
+          </Button>
+        </div>
       </header>
       <nav className="flex flex-col gap-2">
         <Button variant="outline" size="lg" className="justify-start" asChild>
