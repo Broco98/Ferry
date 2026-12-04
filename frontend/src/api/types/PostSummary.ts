@@ -4,4 +4,12 @@ import type { PostState } from "./PostState";
 /**
  * 글 목록의 한 줄.
  */
-export type PostSummary = { id: string, state: PostState, title: string, updated_at: string, };
+export type PostSummary = { id: string, state: PostState, title: string, updated_at: string, 
+/**
+ * 글 번호. 한 번이라도 발행한 글만 있다.
+ */
+number: number | null, 
+/**
+ * 고친 내용이 있다(공개 글만). [`Post::has_changes`]와 같다.
+ */
+has_changes: boolean, };

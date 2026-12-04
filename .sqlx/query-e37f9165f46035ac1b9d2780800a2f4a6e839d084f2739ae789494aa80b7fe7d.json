@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO posts (id, blog_id, state, title, body, version, created_at, updated_at)\n           VALUES ($1, $2, 'draft', $3, $4, 1, $5, $5)\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at",
+  "query": "UPDATE posts\n           SET title = $3, body = $4, category_id = $5, version = version + 1, updated_at = $6\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at, number, published_on,\n                     (state = 'public' AND (title, body, category_id)\n                         IS DISTINCT FROM (published_title, published_body, published_category_id))\n                         AS \"has_changes!\"",
   "describe": {
     "columns": [
       {
@@ -101,6 +101,34 @@
             "name": "updated_at"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "number",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "published_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_on"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "has_changes!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -109,6 +137,7 @@
         "Uuid",
         "Text",
         "Jsonb",
+        "Uuid",
         "Timestamptz"
       ]
     },
@@ -120,8 +149,11 @@
       true,
       false,
       false,
-      false
+      false,
+      true,
+      true,
+      null
     ]
   },
-  "hash": "6f114ea20b1033b8f42911413d569dc4b577860427de60614f0579c7d8c29108"
+  "hash": "e37f9165f46035ac1b9d2780800a2f4a6e839d084f2739ae789494aa80b7fe7d"
 }
