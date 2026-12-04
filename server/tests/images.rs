@@ -216,7 +216,9 @@ async fn 모르는_주소와_같은_404다(h: &Harness, reply: &Reply, what: &st
 }
 
 #[sqlx::test]
-async fn 로그인하지_않은_사람은_그림을_올리거나_열_수_없다(pool: PgPool) {
+async fn 로그인하지_않은_사람은_그림을_올릴_수_없고_어느_글에도_발행하지_않은_그림은_열_수_없다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let png = 그림("ownership.png");
@@ -235,6 +237,7 @@ async fn 로그인하지_않은_사람은_그림을_올리거나_열_수_없다(
     assert_eq!(upload.status, StatusCode::UNAUTHORIZED, "{}", upload.text());
     assert_eq!(upload.error_code(), "unauthorized");
 
+    // 공개 글의 발행본이 쓰는 그림은 독자도 연다(`reader_images.rs`). 이 그림은 어느 문서에도 없다.
     모르는_주소와_같은_404다(&h, &h.get(&url).await, "로그인하지 않음").await;
     let ended = Session {
         cookie: format!("{SESSION_COOKIE}=ended-or-made-up-session"),

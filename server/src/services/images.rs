@@ -178,8 +178,10 @@ impl Released {
     }
 }
 
-/// 그림을 여는 사람. 독자 규칙(#30)을 더할 때 "요청의 블로그"(`routes::blog::RequestBlog`) 필드를 더한다.
+/// 그림을 여는 사람.
 pub struct Viewer {
+    /// 요청의 블로그(`routes::blog::RequestBlog`): 그림 주소가 가리키는 블로그.
+    pub blog: BlogId,
     /// 로그인한 주인의 블로그. 로그인하지 않았으면 `None`(독자).
     pub owner: Option<BlogId>,
 }
@@ -187,23 +189,28 @@ pub struct Viewer {
 /// 그림 요청 판정. 열 수 있으면 그 그림의 바이트, 아니면 `None`(404)이다.
 ///
 /// - 로그인한 주인: 자기 블로그의 그림을 모두 연다.
-/// - 독자: 지금은 아무 그림도 열지 못한다. 독자 그림 접근 티켓(#30)이 "공개 글의 발행본이 쓰는 그림"을 여기에 더한다.
+/// - 독자: 요청의 블로그에서 공개 글의 발행본이 쓰는 그림만 연다. 영감 카드, 초안, 글의 지금 본문
+///   (아직 다시 발행하지 않은 그림), 비공개 글의 발행본이 쓰는 그림은 열지 못한다.
+///   로그인한 주인이 다른 블로그의 공개 글을 볼 때도 이 규칙을 탄다.
 pub async fn open(
     pool: &PgPool,
     storage: &Storage,
     viewer: Viewer,
     file: &ImageFile,
 ) -> Result<Option<Vec<u8>>, ApiError> {
+    let name = file.name();
     // 로그인한 주인: 자기 블로그에 있는 그림
     if let Some(blog) = viewer.owner
-        && repositories::images::by_file_name(pool, blog, &file.name())
+        && repositories::images::by_file_name(pool, blog, &name)
             .await?
             .is_some()
     {
         return read(storage, blog, file).await;
     }
-    // 독자(#30): "요청의 블로그"에서 공개 글의 발행본(ImageUser::PostPublished)이 쓰는 그림이면 연다.
-    // 로그인한 주인이 다른 블로그의 공개 글을 볼 때도 이 규칙을 탄다.
+    // 독자: 요청의 블로그에서 공개 글의 발행본이 쓰는 그림
+    if repositories::images::is_published(pool, viewer.blog, &name).await? {
+        return read(storage, viewer.blog, file).await;
+    }
     Ok(None)
 }
 
