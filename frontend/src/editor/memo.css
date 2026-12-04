@@ -16,8 +16,78 @@
   color: var(--muted-foreground);
 }
 
-/* 그림(블록): 화면 너비에 맞춘다. width/height 속성은 그림을 받기 전에 자리를 잡는 데만 쓴다. */
-.ferry-memo .tiptap img {
+/* 링크(http, https) */
+.ferry-memo .tiptap a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* 링크 미리보기(link-preview.tsx): 대표 그림, 제목, 사이트 이름, 주소, 지우기 단추 */
+.ferry-memo .ferry-link-preview {
+  display: flex;
+  align-items: stretch;
+  margin: 0.25rem 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--card);
+  line-height: 1.4;
+  font-size: 0.875rem;
+}
+
+.ferry-memo .ferry-link-preview.is-selected {
+  outline: 2px solid var(--ring);
+}
+
+.ferry-memo .ferry-link-preview-image {
+  width: 5.5rem;
+  min-height: 4.5rem;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.ferry-memo .ferry-link-preview-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.625rem;
+}
+
+.ferry-memo .ferry-link-preview-title {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ferry-memo .ferry-link-preview-site,
+.ferry-memo .ferry-link-preview-url {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ferry-memo .ferry-link-preview-remove {
+  display: flex;
+  align-items: flex-start;
+  padding: 0.5rem;
+  color: var(--muted-foreground);
+}
+
+.ferry-memo .ferry-link-preview-remove svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* 그림(블록, 메모 맨 위 자리의 img): 화면 너비에 맞춘다. width/height 속성은 그림을 받기 전에 자리를 잡는 데만 쓴다.
+ * 링크 미리보기 안의 대표 그림은 건드리지 않는다. */
+.ferry-memo .tiptap > img {
   display: block;
   max-width: 100%;
   height: auto;
@@ -25,7 +95,7 @@
   border-radius: var(--radius);
 }
 
-.ferry-memo .tiptap img.ProseMirror-selectednode {
+.ferry-memo .tiptap > img.ProseMirror-selectednode {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

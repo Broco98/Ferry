@@ -7,6 +7,7 @@ pub mod csrf;
 pub mod error;
 pub mod images;
 pub mod json;
+pub mod link_previews;
 pub mod owner;
 pub mod pages;
 pub mod path;
@@ -44,6 +45,8 @@ pub struct AppState {
     pub login_attempts: Arc<LoginAttempts>,
     /// 그림 보관(`storage` 경계)
     pub storage: Storage,
+    /// 링크 미리보기를 가져오는 HTTP 클라이언트
+    pub link_previews: Arc<crate::services::link_previews::LinkPreviewer>,
 }
 
 /// 서버의 모든 라우트.
@@ -62,6 +65,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
         .merge(images::router())
         .merge(categories::router())
         .merge(cards::router())
+        .merge(link_previews::router())
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             owner::require_owner,

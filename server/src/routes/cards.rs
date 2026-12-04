@@ -1,4 +1,4 @@
-//! 영감 카드 API(`/api/cards`). 로그인한 주인만 부른다.
+//! 영감 카드 API(`/api/cards`)와 태그 목록(`/api/tags`). 로그인한 주인만 부른다.
 
 use axum::{Router, extract::State, http::StatusCode, routing::get};
 use chrono::{DateTime, Utc};
@@ -7,6 +7,7 @@ use serde_json::Value;
 use ts_rs::TS;
 use uuid::Uuid;
 
+use crate::repositories::cards::CardOrder;
 use crate::{
     error::ApiError,
     models::Owner,
@@ -22,6 +23,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/cards", get(list).post(create))
         .route("/cards/{id}", get(read).put(update).delete(remove))
+        .route("/tags", get(tags))
 }
 
 /// 영감 카드 하나.
@@ -56,18 +58,71 @@ impl From<CardRow> for Card {
     }
 }
 
-/// `GET /api/cards?cursor=`의 쿼리. 검색(`q`), 태그(`tags`), 정렬(`sort`)은 카드 목록 티켓(#18)이 더한다.
-#[derive(Debug, Deserialize)]
+/// 카드 목록의 차례(`GET /api/cards?sort=`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum CardSort {
+    /// 최근 만든 순(기본)
+    #[default]
+    CreatedDesc,
+    /// 최근 고친 순
+    UpdatedDesc,
+    /// 오래된 순
+    CreatedAsc,
+}
+
+impl From<CardSort> for CardOrder {
+    fn from(sort: CardSort) -> Self {
+        match sort {
+            CardSort::CreatedDesc => Self::CreatedDesc,
+            CardSort::UpdatedDesc => Self::UpdatedDesc,
+            CardSort::CreatedAsc => Self::CreatedAsc,
+        }
+    }
+}
+
+/// `GET /api/cards?q=&tags=&sort=&cursor=`의 쿼리. 태그는 `tags=a&tags=b`처럼 이름을 되풀이해 여러 개 보낸다.
+#[derive(Debug, Default)]
 struct ListParams {
-    /// 앞 쪽 응답의 `next_cursor`. 없으면 첫 쪽.
+    /// 검색어. 제목이나 메모에 이 글자가 든 카드만.
+    q: Option<String>,
+    /// 고른 태그. 이 태그를 모두 가진 카드만.
+    tags: Vec<String>,
+    sort: CardSort,
+    /// 앞 쪽 응답의 `next_cursor`. 없으면 첫 쪽. 앞 쪽과 같은 `q`, `tags`, `sort`로 보낸다.
     cursor: Option<String>,
+}
+
+impl ListParams {
+    /// 쿼리 문자열의 (이름, 값) 쌍에서 읽는다. 모르는 이름은 넘어간다. 모르는 정렬은 `validation`.
+    fn from_pairs(pairs: Vec<(String, String)>) -> Result<Self, ApiError> {
+        use serde::de::{IntoDeserializer, value::Error};
+
+        let mut params = Self::default();
+        for (name, value) in pairs {
+            match name.as_str() {
+                "q" => params.q = Some(value),
+                "tags" => params.tags.push(value),
+                "sort" => {
+                    params.sort = CardSort::deserialize(value.as_str().into_deserializer())
+                        .map_err(|_: Error| {
+                            ApiError::validation(format!("모르는 정렬: {value}"))
+                        })?;
+                }
+                "cursor" => params.cursor = Some(value),
+                _ => {}
+            }
+        }
+        Ok(params)
+    }
 }
 
 /// 카드 목록 한 쪽.
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct CardList {
-    /// 최근 만든 순으로 50개까지
+    /// 고른 차례(`sort`)로 50개까지
     pub cards: Vec<CardSummary>,
     /// 다음 쪽을 받을 커서(`GET /api/cards?cursor=…`에 그대로 넣는다). 마지막 쪽이면 `null`.
     pub next_cursor: Option<String>,
@@ -128,13 +183,18 @@ pub struct UpdateCardRequest {
     pub version: i64,
 }
 
-/// `GET /api/cards?cursor=`: 최근 만든 순으로 50개씩. 읽지 못하는 커서는 `validation`.
+/// `GET /api/cards?q=&tags=&sort=&cursor=`: 거른 카드를 고른 차례로 50개씩.
+/// 모르는 정렬이나 읽지 못하는 커서는 `validation`.
 async fn list(
     State(state): State<AppState>,
     owner: Owner,
-    Query(params): Query<ListParams>,
+    Query(pairs): Query<Vec<(String, String)>>,
 ) -> Result<Json<CardList>, ApiError> {
+    let params = ListParams::from_pairs(pairs)?;
     let query = ListQuery {
+        search: params.q,
+        tags: params.tags,
+        order: params.sort.into(),
         after: params.cursor.as_deref().map(str::parse).transpose()?,
     };
     let page = services::cards::list(&state.pool, owner.blog, query).await?;
@@ -142,6 +202,20 @@ async fn list(
         cards: page.cards.into_iter().map(CardSummary::from).collect(),
         next_cursor: page.next.map(|cursor| cursor.to_string()),
     }))
+}
+
+/// 태그 목록(전에 쓴 태그).
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct TagList {
+    /// 지금 카드들이 가진 태그를 하나씩. 많은 카드가 가진 태그부터, 같으면 이름 차례.
+    pub tags: Vec<String>,
+}
+
+/// `GET /api/tags`: 지금 카드들이 가진 태그. 어느 카드에도 없는 태그는 나오지 않는다.
+async fn tags(State(state): State<AppState>, owner: Owner) -> Result<Json<TagList>, ApiError> {
+    let tags = services::cards::tags(&state.pool, owner.blog).await?;
+    Ok(Json(TagList { tags }))
 }
 
 /// `POST /api/cards {title, tags, memo}`: 카드를 만들고, 만든 카드를 준다.

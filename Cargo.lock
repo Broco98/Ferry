@@ -681,6 +681,7 @@ dependencies = [
  "chrono",
  "cookie",
  "dotenvy",
+ "encoding_rs",
  "hex",
  "http-body-util",
  "imagesize",

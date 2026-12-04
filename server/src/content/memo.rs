@@ -8,9 +8,17 @@
 //! | 자리 | 노드·마크 |
 //! |---|---|
 //! | 맨 위 | `doc` |
-//! | 블록 | `paragraph`, `image` |
+//! | 블록 | `paragraph`, `linkPreview`(링크 미리보기), `image`(그림) |
 //! | 문단 안 | `text`, `hardBreak` |
-//! | 마크 | 없음 |
+//! | 마크 | `link`(`href`는 http·https만) |
+//!
+//! 링크 미리보기(`linkPreview`)는 속성만 있는 블록이다. 속성 이름은 `POST /api/link-previews`의 응답과 같다.
+//!
+//! | 속성 | 값 |
+//! |---|---|
+//! | `url` | http·https 주소. 꼭 있다 |
+//! | `title`, `site_name` | 글자나 null(가져오지 못함) |
+//! | `image_url` | http·https 주소나 null. 원래 사이트의 주소 그대로다 |
 //!
 //! ⚠ 메모 에디터의 확장 목록(`frontend/src/editor/memo.ts`)과 짝이다. 허락 목록을 늘리면 함께 고친다.
 //!
@@ -18,14 +26,10 @@
 //!   `src`는 그림 주소(`/media/<내용 해시>.<확장자>`)여야 한다. 그 밖의 attrs(`alt`, `title`, `width`, `height`)는 보지 않는다.
 //!   메모가 쓰는 그림은 [`Memo::images`]에 모이고, 카드 서비스(`services::cards`)가 그것으로 그림 사용 기록을 다시 적는다.
 //!
-//! 뒤 티켓이 늘리는 자리:
-//!
-//! - 링크(#21): `mark()`에 `"link"` 팔(주소는 [`super::is_allowed_link`]로 거른다).
-//!   링크 미리보기 노드는 `block()`이나 `inline()`에 팔 하나(속성: 주소, 제목, 대표 그림 주소, 사이트 이름).
 //! - 메모가 비었는지(관리 화면이 카드를 만들지 않는 기준)는 관리 화면이 판정한다. 서버는 빈 메모도 받는다.
 
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::{
     ContentError,
@@ -69,6 +73,7 @@ fn block(node: &PmNode, memo: &mut Memo) -> Result<(), ContentError> {
             .content
             .iter()
             .try_for_each(|child| inline(child, memo)),
+        "linkPreview" => link_preview(node, memo),
         "image" => {
             let file = image_file(node)?;
             if !memo.images.contains(&file) {
@@ -117,7 +122,61 @@ fn inline(node: &PmNode, memo: &mut Memo) -> Result<(), ContentError> {
     Ok(())
 }
 
-/// 글자에 붙은 마크. 지금은 하나도 허락하지 않는다(링크는 #21이 더한다).
+/// 글자에 붙은 마크. 링크만 허락한다.
 fn mark(mark: &PmMark) -> Result<(), ContentError> {
-    Err(ContentError::UnsupportedMark(mark.kind.clone()))
+    match mark.kind.as_str() {
+        "link" => web_address(&mark.attrs, "link", "href").map(drop),
+        other => Err(ContentError::UnsupportedMark(other.to_owned())),
+    }
+}
+
+/// 링크 미리보기 노드. 검색용 글자에는 제목(없으면 주소)을 한 줄로 넣는다.
+fn link_preview(node: &PmNode, memo: &mut Memo) -> Result<(), ContentError> {
+    const NODE: &str = "linkPreview";
+    let url = web_address(&node.attrs, NODE, "url")?;
+    if !matches!(node.attrs.get("image_url"), None | Some(Value::Null)) {
+        web_address(&node.attrs, NODE, "image_url")?;
+    }
+    let title = optional_text(&node.attrs, NODE, "title")?;
+    optional_text(&node.attrs, NODE, "site_name")?;
+    memo.text.push_str(title.unwrap_or(url));
+    Ok(())
+}
+
+/// 속성이 http나 https 주소인가. 메모의 링크는 http와 https만 받는다(본문과 달리 mailto도 받지 않는다).
+fn web_address<'a>(
+    attrs: &'a Map<String, Value>,
+    node: &'static str,
+    attr: &'static str,
+) -> Result<&'a str, ContentError> {
+    match attrs.get(attr) {
+        Some(Value::String(address))
+            if url::Url::parse(address)
+                .is_ok_and(|url| matches!(url.scheme(), "http" | "https")) =>
+        {
+            Ok(address)
+        }
+        other => Err(ContentError::InvalidAttr {
+            node,
+            attr,
+            value: other.cloned().unwrap_or(Value::Null),
+        }),
+    }
+}
+
+/// 없거나 null이거나 글자인 속성.
+fn optional_text<'a>(
+    attrs: &'a Map<String, Value>,
+    node: &'static str,
+    attr: &'static str,
+) -> Result<Option<&'a str>, ContentError> {
+    match attrs.get(attr) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text)),
+        Some(other) => Err(ContentError::InvalidAttr {
+            node,
+            attr,
+            value: other.clone(),
+        }),
+    }
 }

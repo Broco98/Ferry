@@ -15,6 +15,8 @@ mod templates;
 #[doc(hidden)]
 pub mod test_support;
 
+use std::sync::Arc;
+
 use axum::Router;
 use sqlx::migrate::Migrator;
 
@@ -43,6 +45,9 @@ pub async fn app(config: Config) -> anyhow::Result<Router> {
         secure_cookies: config.public_url.scheme() == "https",
         login_attempts: Default::default(),
         storage: storage::Storage::on_disk(config.media_dir),
+        link_previews: Arc::new(services::link_previews::LinkPreviewer::new(
+            &config.link_preview,
+        )?),
     };
     Ok(routes::router(state, &config.admin_dir))
 }

@@ -25,4 +25,6 @@ export FERRY_MEDIA_DIR="$media"
 export FERRY_PUBLIC_URL="http://127.0.0.1:$port"
 export FERRY_LISTEN="127.0.0.1:$port"
 export FERRY_ADMIN_DIR="$root/frontend/dist"
+# 링크 미리보기가 E2E의 로컬 가짜 페이지(link-previews.spec.ts가 띄운다)에서는 가져오게 한다.
+export FERRY_LINK_PREVIEW_ALLOW_PRIVATE="127.0.0.1:${FERRY_E2E_PAGES_PORT:?}"
 exec "$root/target/debug/ferry"
