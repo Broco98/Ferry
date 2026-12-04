@@ -10,6 +10,7 @@ mod models;
 mod repositories;
 mod routes;
 mod services;
+mod templates;
 #[doc(hidden)]
 pub mod test_support;
 

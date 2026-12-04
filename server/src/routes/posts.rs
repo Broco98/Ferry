@@ -1,7 +1,12 @@
 //! 글 API(`/api/posts`). 로그인한 주인만 부른다.
 
-use axum::{Router, extract::State, http::StatusCode, routing::get};
-use chrono::{DateTime, Utc};
+use axum::{
+    Router,
+    extract::State,
+    http::StatusCode,
+    routing::{get, post},
+};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -19,6 +24,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/posts", get(list).post(create))
         .route("/posts/{id}", get(read).put(update).delete(remove))
+        .route("/posts/{id}/publish", post(publish))
 }
 
 /// `GET /api/posts?state=`의 쿼리.
@@ -73,6 +79,13 @@ pub struct Post {
     pub version: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    /// 글 번호. 처음 발행할 때 생긴다. 글 주소는 `/posts/<글 번호>`다.
+    pub number: Option<i64>,
+    /// 발행일(`YYYY-MM-DD`, 블로그 시간대): 처음 발행한 날. 다시 발행해도 그대로다.
+    pub published_on: Option<NaiveDate>,
+    /// 고친 내용이 있다: 공개 글의 지금 제목, 본문, 카테고리 중 하나라도 발행본과 다르다.
+    /// 독자는 다시 발행할 때까지 발행본을 본다.
+    pub has_changes: bool,
 }
 
 impl From<PostRow> for Post {
@@ -86,6 +99,9 @@ impl From<PostRow> for Post {
             version: row.version,
             created_at: row.created_at,
             updated_at: row.updated_at,
+            number: row.number,
+            published_on: row.published_on,
+            has_changes: row.has_changes,
         }
     }
 }
@@ -102,6 +118,14 @@ pub struct UpdatePostRequest {
     pub category_id: Option<Uuid>,
     /// 마지막으로 받은 `version`.
     #[allow(dead_code)] // 버전 검사는 글 충돌 알림 티켓(#24)이 더한다
+    pub version: i64,
+}
+
+/// `POST /api/posts/{id}/publish`의 본문.
+#[derive(Debug, Deserialize, TS)]
+#[ts(export)]
+pub struct PublishRequest {
+    /// 마지막으로 받은 `version`. 주인이 본 것과 다른 내용이 발행되지 않게 한다.
     pub version: i64,
 }
 
@@ -161,4 +185,22 @@ async fn remove(
 ) -> Result<StatusCode, ApiError> {
     services::posts::delete(&state.pool, owner.blog, id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// `POST /api/posts/{id}/publish {version}`: 글을 발행하고, 발행한 글을 준다.
+async fn publish(
+    State(state): State<AppState>,
+    owner: Owner,
+    Path(id): Path<Uuid>,
+    Json(req): Json<PublishRequest>,
+) -> Result<Json<Post>, ApiError> {
+    let post = services::posts::publish(
+        &state.pool,
+        state.clock.as_ref(),
+        owner.blog,
+        id,
+        req.version,
+    )
+    .await?;
+    Ok(Json(post.into()))
 }

@@ -6,6 +6,7 @@ pub mod csrf;
 pub mod error;
 pub mod json;
 pub mod owner;
+pub mod pages;
 pub mod path;
 pub mod posts;
 pub mod query;
@@ -44,6 +45,7 @@ pub struct AppState {
 ///
 /// - `/api`: 관리 화면이 부르는 API(JSON)
 /// - `/admin`: 빌드한 관리 화면(SPA). 모르는 하위 경로는 `index.html`
+/// - 그 밖: 독자가 읽는 공개 페이지(HTML). 모르는 주소는 404 페이지
 pub fn router(state: AppState, admin_dir: &Path) -> Router {
     // 로그인한 주인만 부르는 API. 새 API는 여기에 더한다.
     // route_layer가 모든 라우트 앞에서 "요청의 주인"을 판정한다.
@@ -69,6 +71,8 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
     Router::new()
         .nest("/api", api)
         .nest_service("/admin", admin(admin_dir))
+        .merge(pages::router())
+        .fallback(pages::not_found)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }

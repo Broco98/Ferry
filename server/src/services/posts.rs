@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::{
     clock::Clock,
     content,
-    error::ApiError,
+    error::{ApiError, ErrorCode},
     models::PostState,
     repositories::{
         self, BlogId,
@@ -80,6 +80,45 @@ pub async fn update(
         }
     })?
     .ok_or_else(ApiError::not_found)
+}
+
+/// 글을 발행한다: 그 순간의 제목, 본문, 카테고리가 발행본이 되고 글이 공개된다. 발행한 글을 돌려준다.
+///
+/// 트랜잭션 하나에서 글을 잠그고 한다.
+///
+/// 1. 이 블로그에 없으면 `not_found`
+/// 2. 카테고리가 없으면 `category_required`
+/// 3. 글 번호가 없으면(처음 발행) 블로그의 다음 글 번호를 매긴다
+/// 4. 발행일이 없으면 오늘(블로그 시간대)로 적는다
+/// 5. 지금의 제목, 본문, 카테고리를 발행본으로 굳히고 상태를 공개로 바꾼다
+///
+/// 다시 발행해도 글 번호와 발행일은 그대로다.
+pub async fn publish(
+    pool: &PgPool,
+    clock: &dyn Clock,
+    blog: BlogId,
+    id: Uuid,
+    _version: i64,
+) -> Result<PostRow, ApiError> {
+    let mut tx = pool.begin().await?;
+    let post = repositories::posts::lock(&mut *tx, blog, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    if post.category_id.is_none() {
+        return Err(ApiError::new(
+            ErrorCode::CategoryRequired,
+            "카테고리를 골라야 발행한다",
+        ));
+    }
+    let number = match post.number {
+        Some(number) => number,
+        None => repositories::blogs::take_post_number(&mut *tx, blog).await?,
+    };
+    let published_on = post.published_on.unwrap_or_else(|| clock.today());
+    let post =
+        repositories::posts::publish(&mut *tx, blog, id, number, published_on, clock.now()).await?;
+    tx.commit().await?;
+    Ok(post)
 }
 
 /// 글을 지운다. 이 블로그에 없으면 `not_found`.

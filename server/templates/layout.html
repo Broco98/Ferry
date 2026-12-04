@@ -1,0 +1,24 @@
+{#- 공개 페이지의 틀. 페이지 템플릿은 이것을 넓혀(extends) title과 content 블록을 채운다.
+    필드: blog_name(블로그 이름). 자바스크립트 없이 읽히게 둔다.
+    클래스는 Tailwind다. 클래스를 고치면 frontend의 `pnpm public-css`로 server/static/public.css를 다시 만든다. -#}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ blog_name }}{% endblock %}</title>
+<link rel="stylesheet" href="/assets/public.css">
+</head>
+<body class="bg-background text-foreground antialiased">
+<div class="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-5 py-8 sm:py-12">
+{% block header %}
+<header class="mb-10">
+<a href="/" class="font-semibold tracking-tight hover:underline">{{ blog_name }}</a>
+</header>
+{% endblock %}
+<main class="flex-1">
+{% block content %}{% endblock %}
+</main>
+</div>
+</body>
+</html>
