@@ -29,6 +29,26 @@ async fn 맞는_비밀번호로_로그인하면_세션_쿠키를_받는다(pool:
 }
 
 #[sqlx::test]
+async fn 서버_주소가_https이면_세션_쿠키에_secure가_붙는다(pool: PgPool) {
+    let h = Harness::with(
+        pool,
+        Setup {
+            public_url: "https://blog.example.com".into(),
+            ..Setup::default()
+        },
+    )
+    .await;
+
+    let reply = h
+        .post("/api/session")
+        .json(json!({ "password": PASSWORD }))
+        .await;
+
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.cookie(SESSION_COOKIE).unwrap().secure(), Some(true));
+}
+
+#[sqlx::test]
 async fn 틀린_비밀번호로는_로그인할_수_없다(pool: PgPool) {
     let h = Harness::new(pool).await;
 

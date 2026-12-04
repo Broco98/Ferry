@@ -202,7 +202,7 @@ pub struct Session {
 /// 보낼 요청 하나. `.await`하면 보낸다.
 ///
 /// 쓰기 요청(GET·HEAD·OPTIONS가 아닌 것)에는 관리 화면처럼 `X-Ferry: 1`을 붙인다.
-/// 빼려면 [`Call::without_ferry_header`]. 요청은 기본으로 IP 10.0.0.1에서 온다.
+/// 빼려면 [`Call::without_ferry_header`]. 요청은 기본으로 IP 10.0.0.1에서 온다([`Call::ip`]로 바꾼다).
 pub struct Call {
     app: Router,
     method: Method,
@@ -245,8 +245,8 @@ impl Call {
         self
     }
 
-    /// 이 IP에서 보낸다.
-    pub fn from_ip(mut self, ip: [u8; 4]) -> Self {
+    /// 이 IP에서 보낸다. `.ip([10, 0, 0, 2])`
+    pub fn ip(mut self, ip: [u8; 4]) -> Self {
         self.ip = SocketAddr::from((ip, 50000));
         self
     }

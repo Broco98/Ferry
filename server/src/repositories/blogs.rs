@@ -29,6 +29,23 @@ pub async fn profile(db: impl PgExecutor<'_>, blog: BlogId) -> sqlx::Result<Blog
     .await
 }
 
+pub async fn set_profile(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+    name: &str,
+    description: &str,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE blogs SET name = $2, description = $3 WHERE id = $1",
+        blog.as_uuid(),
+        name,
+        description,
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// 블로그를 만든다.
 pub async fn insert(
     db: impl PgExecutor<'_>,
