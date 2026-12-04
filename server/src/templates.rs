@@ -40,6 +40,8 @@ pub struct HomePage<'a> {
     pub posts: Vec<PostListItem>,
     pub newer_page: Option<String>,
     pub older_page: Option<String>,
+    /// `category_nav.html` 조각이 쓴다.
+    pub categories: Vec<CategoryNavItem>,
 }
 
 /// 공개 글 목록(`post_list.html`)의 한 줄. 카테고리 글 목록(#29)도 같은 것을 쓴다.
@@ -50,6 +52,7 @@ pub struct PostListItem {
     pub published_on: NaiveDate,
     pub published_on_text: String,
     pub category_name: String,
+    pub category_number: i64,
 }
 
 /// 공개 글 하나: `GET /posts/{글 번호}`.
@@ -62,7 +65,34 @@ pub struct PostPage<'a> {
     pub published_on: NaiveDate,
     pub published_on_text: String,
     pub category_name: &'a str,
+    pub category_number: i64,
     pub body_html: &'a str,
+    /// `category_nav.html` 조각이 쓴다.
+    pub categories: Vec<CategoryNavItem>,
+}
+
+/// 카테고리 글 목록: `GET /categories/{카테고리 번호}`. 그 카테고리와 하위 카테고리의 공개 글.
+#[derive(Template)]
+#[template(path = "category.html")]
+pub struct CategoryPage<'a> {
+    pub blog_name: &'a str,
+    pub category_name: &'a str,
+    /// `post_list.html` 조각이 쓴다.
+    pub posts: Vec<PostListItem>,
+    pub newer_page: Option<String>,
+    pub older_page: Option<String>,
+    /// `category_nav.html` 조각이 쓴다.
+    pub categories: Vec<CategoryNavItem>,
+}
+
+/// 독자의 카테고리 목록(`category_nav.html`)의 카테고리 하나.
+pub struct CategoryNavItem {
+    pub number: i64,
+    pub name: String,
+    /// 이 카테고리와 하위 카테고리의 공개 글 수
+    pub post_count: i64,
+    /// 공개 글이 있는 하위 카테고리. 카테고리는 2단계까지라 하위 카테고리의 `children`은 비어 있다.
+    pub children: Vec<CategoryNavItem>,
 }
 
 /// 없는 페이지. 초안, 비공개 글, 지운 글, 없는 번호, 모르는 주소가 모두 이것이다.

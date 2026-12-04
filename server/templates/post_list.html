@@ -12,7 +12,7 @@
 <p class="mt-1 text-sm text-muted-foreground">
 <time datetime="{{ post.published_on }}">{{ post.published_on_text }}</time>
 <span aria-hidden="true">·</span>
-<span>{{ post.category_name }}</span>
+<a href="/categories/{{ post.category_number }}" class="hover:text-foreground hover:underline">{{ post.category_name }}</a>
 </p>
 </li>
 {% endfor %}

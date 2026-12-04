@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.published_title AS \"title!\", p.published_body AS \"body!\",\n                  p.published_on AS \"published_on!\", c.name AS category_name\n           FROM posts p\n           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id\n           WHERE p.blog_id = $1 AND p.number = $2 AND p.state = 'public'",
+  "query": "SELECT p.published_title AS \"title!\", p.published_body AS \"body!\",\n                  p.published_on AS \"published_on!\", c.name AS category_name, c.number AS category_number\n           FROM posts p\n           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id\n           WHERE p.blog_id = $1 AND p.number = $2 AND p.state = 'public'",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "name"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "category_number",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "number"
+          }
+        }
       }
     ],
     "parameters": {
@@ -58,8 +69,9 @@
       true,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "cc044c3ad7c603f54bd3600356350efebb5cb013956e105bd996b048fde5673a"
+  "hash": "396a335169d5b9c396b4e2e5a764ffd9d8e3f2ea71caa1ab2d5dced91f633f2e"
 }

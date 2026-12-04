@@ -20,14 +20,17 @@ use crate::{
     error::{ApiError, ErrorCode},
     repositories::{BlogId, posts::PublishedSummaryRow},
     routes::{AppState, blog::RequestBlog},
-    services,
-    templates::{self, HomePage, NotFoundPage, PostListItem, PostPage},
+    services::{self, reading::ReaderCategory},
+    templates::{
+        self, CategoryNavItem, CategoryPage, HomePage, NotFoundPage, PostListItem, PostPage,
+    },
 };
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(home))
         .route("/posts/{number}", get(post))
+        .route("/categories/{number}", get(category))
         .route("/assets/public.css", get(stylesheet))
 }
 
@@ -120,6 +123,7 @@ async fn home(
             posts: list.posts.into_iter().map(list_item).collect(),
             newer_page: (number > 1).then(|| page_href("/", number - 1)),
             older_page: list.has_older.then(|| page_href("/", number + 1)),
+            categories: category_nav(&services::reading::categories(&state.pool, blog).await?),
         }
         .render()?)
     }
@@ -134,7 +138,21 @@ fn list_item(row: PublishedSummaryRow) -> PostListItem {
         published_on: row.published_on,
         published_on_text: templates::korean_date(row.published_on),
         category_name: row.category_name,
+        category_number: row.category_number,
     }
+}
+
+/// 독자의 카테고리 목록(사이드바).
+fn category_nav(categories: &[ReaderCategory]) -> Vec<CategoryNavItem> {
+    categories
+        .iter()
+        .map(|c| CategoryNavItem {
+            number: c.number,
+            name: c.name.clone(),
+            post_count: c.post_count,
+            children: category_nav(&c.children),
+        })
+        .collect()
 }
 
 /// `GET /posts/{글 번호}`: 공개 글 하나의 발행본.
@@ -158,7 +176,9 @@ async fn post(
             published_on: post.published_on,
             published_on_text: templates::korean_date(post.published_on),
             category_name: &post.category_name,
+            category_number: post.category_number,
             body_html: &post.body_html,
+            categories: category_nav(&services::reading::categories(&state.pool, blog).await?),
         }
         .render()?)
     }
@@ -166,7 +186,45 @@ async fn post(
     respond(&state, blog, page).await
 }
 
-/// 주소 안의 번호(글 번호, 페이지 번호): 0으로 시작하지 않는 숫자만 받는다.
+/// `GET /categories/{카테고리 번호}?page=`: 카테고리 글 목록. 그 카테고리와 하위 카테고리의 공개 글
+/// (발행본의 카테고리 기준, 발행일 최신순, 한 페이지 20개). 목록에 글이 없으면 404 페이지다.
+async fn category(
+    State(state): State<AppState>,
+    RequestBlog(blog): RequestBlog,
+    number: Result<Path<String>, PathRejection>,
+    query: Result<Query<ListQuery>, QueryRejection>,
+) -> Response {
+    let page = async {
+        let number = number
+            .ok()
+            .and_then(|Path(raw)| positive_number(&raw))
+            .ok_or(PageError::NotFound)?;
+        let page_no = page_number(query).ok_or(PageError::NotFound)?;
+        let categories = services::reading::categories(&state.pool, blog).await?;
+        let category =
+            services::reading::find_category(&categories, number).ok_or(PageError::NotFound)?;
+        let list =
+            services::reading::category_posts(&state.pool, blog, category.id, page_no).await?;
+        if list.posts.is_empty() {
+            return Err(PageError::NotFound);
+        }
+        let profile = services::reading::blog(&state.pool, blog).await?;
+        let base = format!("/categories/{number}");
+        Ok(CategoryPage {
+            blog_name: &profile.name,
+            category_name: &category.name,
+            posts: list.posts.into_iter().map(list_item).collect(),
+            newer_page: (page_no > 1).then(|| page_href(&base, page_no - 1)),
+            older_page: list.has_older.then(|| page_href(&base, page_no + 1)),
+            categories: category_nav(&categories),
+        }
+        .render()?)
+    }
+    .await;
+    respond(&state, blog, page).await
+}
+
+/// 주소 안의 번호(글 번호, 페이지 번호, 카테고리 번호): 0으로 시작하지 않는 숫자만 받는다.
 /// 그래서 `/posts/01`, `/posts/+1`, `?page=0`은 없는 주소다.
 fn positive_number(raw: &str) -> Option<i64> {
     let canonical =

@@ -246,7 +246,7 @@ async fn 공개_페이지의_글자는_모두_이스케이프한다(pool: PgPool
     )
     .await;
 
-    for path in ["/", "/posts/1"] {
+    for path in ["/", "/posts/1", "/categories/1"] {
         let page = h.get(path).await.page();
         assert!(!page.source.contains("<script>"), "{path}: {}", page.source);
         assert!(!page.source.contains("<b>"), "{path}: {}", page.source);
