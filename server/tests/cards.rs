@@ -104,7 +104,7 @@ fn 문단_안에(node: Value) -> Value {
     json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [node] }] })
 }
 
-/// 메모가 가질 수 없는 것들: 문단, 글자, 줄바꿈 밖의 노드와 모든 마크. (이름, 메모)
+/// 메모가 가질 수 없는 것들: 문단, 글자, 줄바꿈, 링크 미리보기 밖의 노드와 링크 밖의 마크. (이름, 메모)
 fn 메모에_둘_수_없는_것들() -> Vec<(&'static str, Value)> {
     let text_with =
         |mark: Value| 문단_안에(json!({ "type": "text", "text": "글자", "marks": [mark] }));
@@ -124,11 +124,7 @@ fn 메모에_둘_수_없는_것들() -> Vec<(&'static str, Value)> {
         ("굵게", text_with(json!({ "type": "bold" }))),
         ("기울임", text_with(json!({ "type": "italic" }))),
         ("인라인 코드", text_with(json!({ "type": "code" }))),
-        // 링크와 그림은 뒤 티켓에서 허락한다.
-        (
-            "링크",
-            text_with(json!({ "type": "link", "attrs": { "href": "https://example.com" } })),
-        ),
+        // 그림은 뒤 티켓에서 허락한다.
         (
             "그림",
             문단_안에(json!({ "type": "image", "attrs": { "src": "/media/a.png" } })),
