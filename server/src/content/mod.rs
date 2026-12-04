@@ -17,7 +17,7 @@ pub use from_prosemirror::{ContentError, from_prosemirror};
 
 /// 본문에 둘 수 있는 링크 주소인가: http, https, mailto만 받는다.
 /// `javascript:`, 상대 주소, 읽을 수 없는 주소는 받지 않는다.
-/// 저장할 때의 검사와 공개 페이지 렌더러(#27)가 같이 쓴다.
+/// 저장할 때의 검사와 공개 페이지 렌더러([`html`])가 같이 쓴다.
 pub fn is_allowed_link(href: &str) -> bool {
     url::Url::parse(href).is_ok_and(|url| matches!(url.scheme(), "http" | "https" | "mailto"))
 }

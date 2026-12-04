@@ -5,7 +5,7 @@
 //! ⚠ 글쓰기 화면의 확장 목록(`frontend/src/editor/post-extensions.ts`)과 짝이다. 아래 표와 그 파일 머리의 목록이 같아야 한다.
 //! 노드나 마크를 하나 더하려면 함께 고친다(ADR 0015):
 //! IR(`ir.rs`), 이 변환의 match 팔, 아래 표, 확장 목록, 모든 블록 fixture(`server/tests/fixtures/all-blocks.json`),
-//! 그리고 공개 페이지 렌더러(#27의 `content::html`).
+//! 그리고 공개 페이지 렌더러(`content::html`)와 그 렌더 테스트(`server/tests/public_pages.rs`의 `ALL_BLOCKS_HTML`).
 //!
 //! | 자리 | 노드·마크 | IR |
 //! |---|---|---|
