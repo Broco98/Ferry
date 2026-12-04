@@ -10,6 +10,7 @@ import { isUnauthorized } from '@/api/client'
 import { meQuery } from '@/api/session'
 import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
+import { SettingsPage } from '@/routes/settings'
 
 // 관리 화면의 라우트(코드 기반). 화면 하나는 src/routes/<이름>.tsx에 컴포넌트로 두고,
 // 여기서 createRoute로 만들어 routeTree에 한 줄 더한다.
@@ -63,7 +64,16 @@ export const homeRoute = createRoute({
   component: HomePage,
 })
 
-const routeTree = rootRoute.addChildren([loginRoute, ownerRoute.addChildren([homeRoute])])
+export const settingsRoute = createRoute({
+  getParentRoute: () => ownerRoute,
+  path: 'settings',
+  component: SettingsPage,
+})
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  ownerRoute.addChildren([homeRoute, settingsRoute]),
+])
 
 export const router = createRouter({
   routeTree,

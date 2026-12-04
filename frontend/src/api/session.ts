@@ -20,3 +20,8 @@ export function logIn(password: string): Promise<Me> {
 export function logOut(): Promise<void> {
   return api<void>('DELETE', '/api/session')
 }
+
+/** 이 블로그에 로그인한 모든 기기(이 기기 포함)를 로그아웃한다. */
+export function logOutEverywhere(): Promise<void> {
+  return api<void>('DELETE', '/api/sessions')
+}
