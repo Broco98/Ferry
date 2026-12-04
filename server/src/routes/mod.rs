@@ -1,6 +1,7 @@
 //! HTTP 계층. axum은 여기에서만 쓴다. 핸들러는 요청을 읽고 `services`를 부르고 응답을 만든다.
 
 pub mod blog;
+pub mod categories;
 pub mod csrf;
 pub mod error;
 pub mod json;
@@ -51,6 +52,7 @@ pub fn router(state: AppState, admin_dir: &Path) -> Router {
         .route("/session", delete(session::log_out))
         .route("/sessions", delete(session::log_out_everywhere))
         .merge(posts::router())
+        .merge(categories::router())
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             owner::require_owner,
