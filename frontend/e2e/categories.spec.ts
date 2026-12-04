@@ -29,7 +29,7 @@ async function createChild(page: Page, parent: string, name: string) {
   await expect(page.getByRole('button', { name: named(ko.categories.rename, name) })).toBeVisible()
 }
 
-test('주인은 카테고리를 3단계까지 나누고, 이름을 바꾸고, 확인을 거쳐 지운다', async ({ page }) => {
+test('주인은 카테고리를 2단계까지 나누고, 이름을 바꾸고, 확인을 거쳐 지운다', async ({ page }) => {
   await logIn(page)
   await page.getByRole('link', { name: ko.home.categories }).click()
   await expect(page).toHaveURL(/\/admin\/categories$/)
@@ -37,10 +37,11 @@ test('주인은 카테고리를 3단계까지 나누고, 이름을 바꾸고, �
 
   await createTopLevel(page, '개발')
   await createChild(page, '개발', 'Rust')
-  await createChild(page, 'Rust', '소유권')
-  // 3단계 카테고리 아래에는 만들 수 없으므로 단추가 없다.
-  await expect(page.getByRole('button', { name: named(ko.categories.addChild, 'Rust') })).toBeVisible()
-  await expect(page.getByRole('button', { name: named(ko.categories.addChild, '소유권') })).toHaveCount(0)
+  await createChild(page, '개발', 'TypeScript')
+  // 하위 카테고리 아래에는 하위 카테고리를 둘 수 없으므로 단추가 없다.
+  await expect(page.getByRole('button', { name: named(ko.categories.addChild, '개발') })).toBeVisible()
+  await expect(page.getByRole('button', { name: named(ko.categories.addChild, 'Rust') })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: named(ko.categories.addChild, 'TypeScript') })).toHaveCount(0)
 
   // 같은 상위 카테고리 아래에서 이름이 겹치면 알려 준다.
   await page.getByLabel(ko.categories.newLabel).fill('개발')
@@ -67,22 +68,22 @@ test('주인은 카테고리를 3단계까지 나누고, 이름을 바꾸고, �
   await expect(page.getByRole('button', { name: named(ko.categories.rename, '개발') })).toBeVisible()
 
   // 확인 창에서 취소하면 그대로고, 확인하면 지운다.
-  await page.getByRole('button', { name: named(ko.categories.delete.button, '소유권') }).click()
+  await page.getByRole('button', { name: named(ko.categories.delete.button, 'TypeScript') }).click()
   dialog = page.getByRole('alertdialog')
   await dialog.getByRole('button', { name: ko.categories.delete.cancel }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('button', { name: named(ko.categories.rename, '소유권') })).toBeVisible()
-  await page.getByRole('button', { name: named(ko.categories.delete.button, '소유권') }).click()
+  await expect(page.getByRole('button', { name: named(ko.categories.rename, 'TypeScript') })).toBeVisible()
+  await page.getByRole('button', { name: named(ko.categories.delete.button, 'TypeScript') }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: ko.categories.delete.confirm }).click()
   // 확인 창이 떠 있는 동안에는 나머지 화면이 접근성 트리에서 빠지므로, 창이 닫힌 뒤에 본다.
   await expect(page.getByRole('alertdialog')).toBeHidden()
-  await expect(page.getByRole('button', { name: named(ko.categories.rename, '소유권') })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: named(ko.categories.rename, 'TypeScript') })).toHaveCount(0)
 
   // 다시 열어도 남아 있다.
   await page.reload()
   await expect(page.getByRole('button', { name: named(ko.categories.rename, '개발') })).toBeVisible()
   await expect(page.getByRole('button', { name: named(ko.categories.rename, '러스트') })).toBeVisible()
-  await expect(page.getByRole('button', { name: named(ko.categories.rename, '소유권') })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: named(ko.categories.rename, 'TypeScript') })).toHaveCount(0)
 })
 
 test('주인은 글쓰기 화면에서 글의 카테고리를 고르거나 비운다', async ({ page }) => {

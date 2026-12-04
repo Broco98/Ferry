@@ -5,7 +5,7 @@ import type { CategoryTree } from './types/CategoryTree'
 import type { CategoryTreeNode } from './types/CategoryTreeNode'
 
 /** 카테고리는 이 단계까지 둔다. 서버(services/categories.rs의 MAX_DEPTH)와 같다. */
-export const MAX_CATEGORY_DEPTH = 3
+export const MAX_CATEGORY_DEPTH = 2
 
 /** 카테고리 트리의 쿼리 키. 카테고리를 만들거나 고치거나 지우면 이것으로 다시 받는다. */
 export const categoriesKey = ['categories'] as const
