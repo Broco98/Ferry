@@ -178,7 +178,7 @@ impl Released {
     }
 }
 
-/// 그림을 여는 사람.
+/// 그림을 여는 사람. 독자 규칙(#30)을 더할 때 "요청의 블로그"(`routes::blog::RequestBlog`) 필드를 더한다.
 pub struct Viewer {
     /// 로그인한 주인의 블로그. 로그인하지 않았으면 `None`(독자).
     pub owner: Option<BlogId>,
@@ -194,15 +194,24 @@ pub async fn open(
     viewer: Viewer,
     file: &ImageFile,
 ) -> Result<Option<Vec<u8>>, ApiError> {
-    let Some(blog) = viewer.owner else {
-        return Ok(None);
-    };
-    if repositories::images::by_file_name(pool, blog, &file.name())
-        .await?
-        .is_none()
+    // 로그인한 주인: 자기 블로그에 있는 그림
+    if let Some(blog) = viewer.owner
+        && repositories::images::by_file_name(pool, blog, &file.name())
+            .await?
+            .is_some()
     {
-        return Ok(None);
+        return read(storage, blog, file).await;
     }
+    // 독자(#30): "요청의 블로그"에서 공개 글의 발행본(ImageUser::PostPublished)이 쓰는 그림이면 연다.
+    // 로그인한 주인이 다른 블로그의 공개 글을 볼 때도 이 규칙을 탄다.
+    Ok(None)
+}
+
+async fn read(
+    storage: &Storage,
+    blog: BlogId,
+    file: &ImageFile,
+) -> Result<Option<Vec<u8>>, ApiError> {
     storage
         .read(blog, file)
         .await
