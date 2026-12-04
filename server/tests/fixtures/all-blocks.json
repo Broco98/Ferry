@@ -227,6 +227,24 @@
         }
       ]
     },
+    {
+      "type": "figure",
+      "attrs": {
+        "src": "/media/6807e958f8b7d049bed4f20c9285c3481c043a8042eed28dff3c12efdc957d53.png",
+        "width": 3,
+        "height": 2,
+        "caption": "캡션 <b>는</b> 글자 & \"그대로\""
+      }
+    },
+    {
+      "type": "figure",
+      "attrs": {
+        "src": "/media/b1442e85b03bdcaf66dc58c7abb98745dd2687d86350be9a298a1d9382ac849b.gif",
+        "width": 1,
+        "height": 1,
+        "caption": ""
+      }
+    },
     { "type": "paragraph" }
   ]
 }

@@ -195,6 +195,13 @@ const ALL_BLOCKS_HTML: &str = concat!(
     "<tr><th><p>행 머리글</p></th><td><p>칸 첫 문단, <code>코드</code></p><p>칸 둘째 문단<br>줄바꿈</p></td></tr>",
     "<tr><td><p>보통 칸</p></td><td><p></p></td></tr>",
     "</tbody></table></div>\n",
+    // 그림: 올릴 때 받은 가로·세로와 loading="lazy"를 단다. 캡션은 글자로 보이고, 캡션이 없으면 figcaption이 없다.
+    // alt는 비운다(캡션이 그림을 설명한다. 화면 낭독기가 같은 말을 두 번 읽지 않게).
+    "<figure><img src=\"/media/6807e958f8b7d049bed4f20c9285c3481c043a8042eed28dff3c12efdc957d53.png\" ",
+    "width=\"3\" height=\"2\" loading=\"lazy\" alt=\"\">",
+    "<figcaption>캡션 &lt;b&gt;는&lt;/b&gt; 글자 &amp; &quot;그대로&quot;</figcaption></figure>\n",
+    "<figure><img src=\"/media/b1442e85b03bdcaf66dc58c7abb98745dd2687d86350be9a298a1d9382ac849b.gif\" ",
+    "width=\"1\" height=\"1\" loading=\"lazy\" alt=\"\"></figure>\n",
     "<p></p>",
 );
 
