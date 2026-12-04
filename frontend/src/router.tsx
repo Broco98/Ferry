@@ -9,7 +9,7 @@ import {
 import { isUnauthorized } from '@/api/client'
 import { meQuery } from '@/api/session'
 import { CardEditPage } from '@/routes/card-edit'
-import { CardsPage } from '@/routes/cards'
+import { CardsPage, cardsSearch } from '@/routes/cards'
 import { CategoriesPage } from '@/routes/categories'
 import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
@@ -78,6 +78,7 @@ export const settingsRoute = createRoute({
 export const cardsRoute = createRoute({
   getParentRoute: () => ownerRoute,
   path: 'cards',
+  validateSearch: cardsSearch,
   component: CardsPage,
 })
 

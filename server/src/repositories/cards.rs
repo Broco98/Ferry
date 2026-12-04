@@ -110,30 +110,117 @@ pub struct CardSummaryRow {
 /// 카드 목록에 보이는 메모 글자 수.
 pub const PREVIEW_CHARS: i32 = 200;
 
-/// 블로그의 카드를 최근 만든 순(`created_at`, `id` 내림차순)으로 `limit`개까지.
-/// `after`(만든 때, id)가 있으면 그 카드 다음부터 준다.
-///
-/// 검색, 태그 거르기, 다른 정렬(#18)은 이 쿼리에 조건과 정렬을 더한다. 커서의 열은 정렬 열을 따른다
-/// (최근 고친 순이면 `updated_at`, 오래된 순이면 `created_at` 오름차순과 `>`).
+/// 카드 목록을 거르는 조건.
+#[derive(Debug, Default)]
+pub struct CardFilter<'a> {
+    /// 제목이나 검색용 글자에 이 글자가 그대로 든 카드만(대소문자 무시, 부분 일치). `%`와 `_`도 글자다.
+    pub text: Option<&'a str>,
+    /// 이 태그를 모두 가진 카드만. 비었으면 거르지 않는다.
+    pub tags: &'a [String],
+}
+
+/// `text`가 어디든 들어 있으면 맞는 ILIKE 무늬. `%`, `_`, `\`는 글자 그대로 찾게 앞에 `\`를 붙인다.
+fn contains_pattern(text: &str) -> String {
+    let mut pattern = String::with_capacity(text.len() + 2);
+    pattern.push('%');
+    for c in text.chars() {
+        if matches!(c, '%' | '_' | '\\') {
+            pattern.push('\\');
+        }
+        pattern.push(c);
+    }
+    pattern.push('%');
+    pattern
+}
+
+/// 카드 목록의 차례. 같은 때의 카드는 id로 가른다.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CardOrder {
+    /// 최근 만든 순(`created_at`, `id` 내림차순)
+    #[default]
+    CreatedDesc,
+    /// 최근 고친 순(`updated_at`, `id` 내림차순)
+    UpdatedDesc,
+    /// 오래된 순(`created_at`, `id` 오름차순)
+    CreatedAsc,
+}
+
+impl CardOrder {
+    /// 이 차례가 따르는 카드의 시각(만든 때나 고친 때). 커서에 넣는다.
+    pub fn at(self, card: &CardSummaryRow) -> DateTime<Utc> {
+        match self {
+            Self::CreatedDesc | Self::CreatedAsc => card.created_at,
+            Self::UpdatedDesc => card.updated_at,
+        }
+    }
+}
+
+/// 블로그의 카드 가운데 `filter`에 맞는 것을 `order` 차례로 `limit`개까지.
+/// `after`(정렬 열의 시각, id)가 있으면 그 카드 다음부터 준다.
 pub async fn list(
     db: impl PgExecutor<'_>,
     blog: BlogId,
+    filter: &CardFilter<'_>,
+    order: CardOrder,
     after: Option<(DateTime<Utc>, Uuid)>,
     limit: i64,
 ) -> sqlx::Result<Vec<CardSummaryRow>> {
-    sqlx::query_as!(
-        CardSummaryRow,
-        r#"SELECT id, title, tags, left(search_text, $5) AS "memo_preview!", created_at, updated_at
-           FROM cards
+    let text = filter.text.map(contains_pattern);
+    let (after_at, after_id) = (after.map(|(at, _)| at), after.map(|(_, id)| id));
+    // 정렬마다 커서 비교와 ORDER BY만 다르다. 나머지는 한 쿼리다.
+    macro_rules! list_query {
+        ($after:literal, $order_by:literal) => {
+            sqlx::query_as!(
+                CardSummaryRow,
+                r#"SELECT id, title, tags, left(search_text, $5) AS "memo_preview!", created_at, updated_at
+                   FROM cards
+                   WHERE blog_id = $1
+                     AND ($6::text IS NULL OR title ILIKE $6 OR search_text ILIKE $6)
+                     AND tags @> $7
+                     AND ($2::timestamptz IS NULL OR "#
+                    + $after
+                    + r#")
+                   ORDER BY "#
+                    + $order_by
+                    + r#"
+                   LIMIT $4"#,
+                blog.as_uuid(),
+                after_at,
+                after_id,
+                limit,
+                PREVIEW_CHARS,
+                text,
+                filter.tags,
+            )
+            .fetch_all(db)
+            .await
+        };
+    }
+    match order {
+        CardOrder::CreatedDesc => list_query!(
+            "(created_at, id) < ($2, $3::uuid)",
+            "created_at DESC, id DESC"
+        ),
+        CardOrder::UpdatedDesc => list_query!(
+            "(updated_at, id) < ($2, $3::uuid)",
+            "updated_at DESC, id DESC"
+        ),
+        CardOrder::CreatedAsc => list_query!(
+            "(created_at, id) > ($2, $3::uuid)",
+            "created_at ASC, id ASC"
+        ),
+    }
+}
+
+/// 블로그의 카드들이 가진 태그를 하나씩. 많은 카드가 가진 태그부터, 같으면 이름(글자 코드) 차례로.
+pub async fn tags(db: impl PgExecutor<'_>, blog: BlogId) -> sqlx::Result<Vec<String>> {
+    sqlx::query_scalar!(
+        r#"SELECT tag AS "tag!"
+           FROM cards, unnest(tags) AS tag
            WHERE blog_id = $1
-             AND ($2::timestamptz IS NULL OR (created_at, id) < ($2, $3::uuid))
-           ORDER BY created_at DESC, id DESC
-           LIMIT $4"#,
+           GROUP BY tag
+           ORDER BY count(*) DESC, tag COLLATE "C""#,
         blog.as_uuid(),
-        after.map(|(at, _)| at),
-        after.map(|(_, id)| id),
-        limit,
-        PREVIEW_CHARS,
     )
     .fetch_all(db)
     .await

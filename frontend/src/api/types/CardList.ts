@@ -6,7 +6,7 @@ import type { CardSummary } from "./CardSummary";
  */
 export type CardList = { 
 /**
- * 최근 만든 순으로 50개까지
+ * 고른 차례(`sort`)로 50개까지
  */
 cards: Array<CardSummary>, 
 /**
