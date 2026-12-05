@@ -17,6 +17,7 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
+    let link_preview = link_preview_config()?;
     let pool = PgPoolOptions::new()
         .max_connections(10)
         .connect(&required("DATABASE_URL")?)
@@ -37,19 +38,7 @@ async fn main() -> anyhow::Result<()> {
             .context("FERRY_PUBLIC_URL은 http(s) 주소여야 한다")?,
         media_dir,
         admin_dir: PathBuf::from(optional("FERRY_ADMIN_DIR", "frontend/dist")),
-        link_preview: ferry::config::LinkPreviewConfig {
-            // E2E의 로컬 가짜 페이지(127.0.0.1:<포트>, 쉼표로 여럿)만 쓴다. 실제 실행은 비워 둔다.
-            allowed_private: optional("FERRY_LINK_PREVIEW_ALLOW_PRIVATE", "")
-                .split(',')
-                .map(str::trim)
-                .filter(|addr| !addr.is_empty())
-                .map(|addr| {
-                    addr.parse().with_context(|| {
-                        format!("FERRY_LINK_PREVIEW_ALLOW_PRIVATE의 {addr}는 IP:포트가 아니다")
-                    })
-                })
-                .collect::<anyhow::Result<_>>()?,
-        },
+        link_preview,
     };
     let listen: SocketAddr = optional("FERRY_LISTEN", "127.0.0.1:3000")
         .parse()
@@ -118,6 +107,34 @@ fn unreadable_line() -> anyhow::Result<String> {
         .unwrap_or_default()
         .trim();
     Ok(format!("{} {}번째 줄({key})", path.display(), index + 1))
+}
+
+/// 링크 미리보기 설정. 배포하는 빌드는 막는 것을 모두 막는다(사설 주소 허락 없음).
+///
+/// `FERRY_LINK_PREVIEW_ALLOW_PRIVATE`(쉼표로 나눈 `IP:포트`)는 E2E 서버가 링크 미리보기를 로컬 가짜 페이지에서
+/// 가져오게 하는 테스트 전용 값이다. 켜면 서버가 사설 IP로 요청을 보낼 수 있다. 그래서 E2E 빌드
+/// (`--features e2e`, `frontend/e2e/start-server.sh`)에서만 읽고, 다른 빌드에서 이 값이 있으면 뜨지 않는다.
+fn link_preview_config() -> anyhow::Result<ferry::config::LinkPreviewConfig> {
+    const ALLOW_PRIVATE: &str = "FERRY_LINK_PREVIEW_ALLOW_PRIVATE";
+    let Ok(allowed) = env::var(ALLOW_PRIVATE) else {
+        return Ok(Default::default());
+    };
+    if !cfg!(feature = "e2e") {
+        anyhow::bail!(
+            "{ALLOW_PRIVATE}는 E2E 전용이다. 서버가 사설 IP로 요청을 보낼 수 있어 E2E 빌드에서만 읽는다. 지우고 다시 띄운다"
+        );
+    }
+    Ok(ferry::config::LinkPreviewConfig {
+        allowed_private: allowed
+            .split(',')
+            .map(str::trim)
+            .filter(|addr| !addr.is_empty())
+            .map(|addr| {
+                addr.parse()
+                    .with_context(|| format!("{ALLOW_PRIVATE}의 {addr}는 IP:포트가 아니다"))
+            })
+            .collect::<anyhow::Result<_>>()?,
+    })
 }
 
 fn required(key: &str) -> anyhow::Result<String> {

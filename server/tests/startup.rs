@@ -56,6 +56,25 @@ fn 읽지_못하는_줄이_있는_env면_그_줄을_알리고_뜨지_않는다()
     assert!(!stderr.contains("DATABASE_URL"), "{stderr}");
 }
 
+#[test]
+#[cfg_attr(feature = "e2e", ignore = "E2E 빌드는 이 값을 읽는다")]
+fn 테스트_전용인_링크_미리보기_사설_주소_허락이_있으면_뜨지_않는다() {
+    // `cargo test`의 실행 파일은 E2E 빌드(`--features e2e`)가 아니다. 배포하는 빌드와 같다.
+    let dir = tempfile::tempdir().unwrap();
+
+    let output = ferry_in(dir.path())
+        .env("FERRY_LINK_PREVIEW_ALLOW_PRIVATE", "127.0.0.1:9")
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("FERRY_LINK_PREVIEW_ALLOW_PRIVATE는 E2E 전용이다"),
+        "{stderr}"
+    );
+}
+
 #[sqlx::test]
 async fn 예시_설정을_그대로_복사하면_서버가_뜬다(pool: PgPool) {
     let dir = tempfile::tempdir().unwrap();
