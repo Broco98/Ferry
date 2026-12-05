@@ -65,9 +65,9 @@ impl From<ApiError> for PageError {
 }
 
 impl From<askama::Error> for PageError {
+    /// 서버 안 오류다. 다른 서버 안 오류처럼 [`ApiError::internal`]이 원인을 로그에 남긴다.
     fn from(e: askama::Error) -> Self {
-        ApiError::internal(format!("템플릿: {e}"));
-        PageError::Internal
+        ApiError::internal(format!("템플릿: {e}")).into()
     }
 }
 
