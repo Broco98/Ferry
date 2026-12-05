@@ -6,7 +6,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::BlogId;
-use crate::models::CardSort;
+use crate::models::{CardCursor, CardSort};
 
 pub struct CardRow {
     pub id: Uuid,
@@ -135,17 +135,17 @@ fn contains_pattern(text: &str) -> String {
 }
 
 /// 블로그의 카드 가운데 `filter`에 맞는 것을 `order` 차례로 `limit`개까지.
-/// `after`(정렬 열의 시각, id)가 있으면 그 카드 다음부터 준다.
+/// `after`가 있으면 그 카드 다음부터 준다.
 pub async fn list(
     db: impl PgExecutor<'_>,
     blog: BlogId,
     filter: &CardFilter<'_>,
     order: CardSort,
-    after: Option<(DateTime<Utc>, Uuid)>,
+    after: Option<CardCursor>,
     limit: i64,
 ) -> sqlx::Result<Vec<CardSummaryRow>> {
     let text = filter.text.map(contains_pattern);
-    let (after_at, after_id) = (after.map(|(at, _)| at), after.map(|(_, id)| id));
+    let (after_at, after_id) = (after.map(|c| c.at), after.map(|c| c.id));
     // 정렬마다 커서 비교와 ORDER BY만 다르다. 나머지는 한 쿼리다.
     macro_rules! list_query {
         ($after:literal, $order_by:literal) => {

@@ -1,8 +1,5 @@
 //! 영감 카드: 만들기, 읽기, 고치기(자동 저장), 지우기, 카드 목록.
 
-use std::{fmt, str::FromStr};
-
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -11,7 +8,7 @@ use crate::{
     clock::Clock,
     content::memo,
     error::{ApiError, Edited},
-    models::{CardSort, ImageFile, ImageUser},
+    models::{CardCursor, CardSort, ImageFile, ImageUser},
     repositories::{
         self, BlogId,
         cards::{CardContent, CardFilter, CardRow, CardSummaryRow},
@@ -125,40 +122,6 @@ pub async fn update(
 /// 카드 목록 한 쪽의 카드 수.
 pub const PAGE_SIZE: usize = 50;
 
-/// 카드 목록의 커서: 앞 쪽의 마지막 카드. 그 카드 다음부터 받는다.
-///
-/// 글자로는 `<정렬 열의 시각(유닉스 마이크로초)>_<카드 id>`다(주소에 그대로 넣을 수 있다).
-/// 관리 화면은 이 글자를 읽지 않고 받은 그대로 돌려보낸다.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Cursor {
-    /// 정렬 열의 값: 최근 고친 순이면 고친 때, 아니면 만든 때.
-    pub at: DateTime<Utc>,
-    pub id: Uuid,
-}
-
-impl fmt::Display for Cursor {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}_{}", self.at.timestamp_micros(), self.id)
-    }
-}
-
-impl FromStr for Cursor {
-    type Err = ApiError;
-
-    /// 읽지 못하면 `validation`.
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let invalid = || ApiError::validation(format!("읽지 못하는 커서: {s}"));
-        let (micros, id) = s.split_once('_').ok_or_else(invalid)?;
-        let at = micros
-            .parse()
-            .ok()
-            .and_then(DateTime::from_timestamp_micros)
-            .ok_or_else(invalid)?;
-        let id = id.parse().map_err(|_| invalid())?;
-        Ok(Self { at, id })
-    }
-}
-
 /// 카드 목록을 어떻게 받을지.
 #[derive(Debug, Default)]
 pub struct ListQuery {
@@ -169,7 +132,7 @@ pub struct ListQuery {
     /// 차례. 기본은 최근 만든 순.
     pub order: CardSort,
     /// 이 커서 다음부터. 없으면 처음부터. 앞 쪽과 같은 차례와 거르기로 받은 커서여야 한다.
-    pub after: Option<Cursor>,
+    pub after: Option<CardCursor>,
 }
 
 /// 카드 목록 한 쪽.
@@ -177,14 +140,13 @@ pub struct CardPage {
     /// 고른 차례로 [`PAGE_SIZE`]개까지
     pub cards: Vec<CardSummaryRow>,
     /// 다음 쪽을 받을 커서. 마지막 쪽이면 `None`.
-    pub next: Option<Cursor>,
+    pub next: Option<CardCursor>,
 }
 
 /// 카드 목록: 검색과 태그로 거른 카드를 고른 차례로 [`PAGE_SIZE`]개씩.
 pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardPage, ApiError> {
     // 하나 더 받아 보고 다음 쪽이 있는지 안다.
     let limit = i64::try_from(PAGE_SIZE + 1).expect("작은 수");
-    let after = query.after.map(|c| (c.at, c.id));
     let tags = tidy_tags(query.tags);
     let filter = CardFilter {
         text: query
@@ -195,10 +157,10 @@ pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardP
         tags: &tags,
     };
     let mut cards =
-        repositories::cards::list(pool, blog, &filter, query.order, after, limit).await?;
+        repositories::cards::list(pool, blog, &filter, query.order, query.after, limit).await?;
     let next = if cards.len() > PAGE_SIZE {
         cards.truncate(PAGE_SIZE);
-        cards.last().map(|last| Cursor {
+        cards.last().map(|last| CardCursor {
             at: match query.order {
                 CardSort::CreatedDesc | CardSort::CreatedAsc => last.created_at,
                 CardSort::UpdatedDesc => last.updated_at,

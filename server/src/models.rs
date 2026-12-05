@@ -8,7 +8,7 @@ pub use crate::repositories::BlogId;
 
 mod card;
 mod image;
-pub use card::CardSort;
+pub use card::{CardCursor, CardSort};
 pub use image::{ImageFile, ImageFormat, ImageUser};
 
 /// 요청의 주인: 요청의 세션 쿠키가 가리키는 주인과 그 블로그.
