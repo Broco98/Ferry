@@ -25,10 +25,12 @@ scripts/check.sh clippy e2e
 | `test` | `cargo test --workspace`. `#[sqlx::test]`가 `DATABASE_URL` 서버에 테스트마다 DB를 만든다 | 필요 |
 | `sqlx` | `DATABASE_URL`의 DB를 만들고 마이그레이션한 뒤 `cargo sqlx prepare --workspace --check` | 필요 |
 | `typecheck` | `pnpm -C frontend typecheck` (`tsc -b`) | |
-| `types` | `pnpm -C frontend types:check`: ts-rs로 다시 만든 타입이 커밋한 것과 같은지 | 필요 |
+| `types` | `pnpm -C frontend types:check`: ts-rs로 다시 만든 타입이 커밋한 것과 같은지 | |
 | `public-css` | `pnpm -C frontend public-css:check`: 공개 페이지 CSS가 최신인지 | |
 | `comments` | 주석 금지 린트(아래)와 그 규칙의 테스트 | |
 | `e2e` | `pnpm -C frontend e2e` (Playwright). `docker compose -p ferry`의 `db`에 새 DB를 만든다 | 필요 |
+
+Rust는 커밋한 `.sqlx` 캐시로 컴파일한다(`SQLX_OFFLINE=true`, ADR 0019). 그래서 마이그레이션하지 않은 DB로도 `clippy`와 `test`가 컴파일된다. 쿼리를 고쳤으면 `cargo sqlx prepare --workspace`로 캐시를 다시 만들어 커밋한다. 캐시가 DB와 맞는지는 `sqlx` 검사가 본다. `test`와 `sqlx`는 `DATABASE_URL`의 DB가 없으면 먼저 만든다.
 
 `typecheck`를 `e2e`보다 먼저 돌린다. Playwright의 webServer가 관리 화면을 빌드하다 tsc 오류로 멈추면, 오류가 webServer 실패 안에 묻혀 보이지 않는다.
 
