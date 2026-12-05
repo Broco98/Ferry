@@ -31,7 +31,8 @@ export const ko = {
     submitting: '로그인하는 중…',
     wrongPassword: '비밀번호가 맞지 않습니다.',
   },
-  home: {
+  // 관리 화면(/admin/, routes/admin.tsx). 독자가 보는 블로그의 홈이 아니다.
+  admin: {
     logout: '로그아웃',
     cards: '영감 카드',
     posts: '글',

@@ -8,10 +8,10 @@ import {
 } from '@tanstack/react-router'
 import { isUnauthorized } from '@/api/client'
 import { meQuery } from '@/api/session'
+import { AdminPage } from '@/routes/admin'
 import { CardEditPage } from '@/routes/card-edit'
 import { CardsPage, cardsSearch } from '@/routes/cards'
 import { CategoriesPage } from '@/routes/categories'
-import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
 import { PostEditPage } from '@/routes/post-edit'
 import { PostsPage } from '@/routes/posts'
@@ -63,10 +63,11 @@ export const ownerRoute = createRoute({
   component: Outlet,
 })
 
-export const homeRoute = createRoute({
+/** 관리 화면(`/admin/`): 로그인하면 오는 곳. */
+export const adminRoute = createRoute({
   getParentRoute: () => ownerRoute,
   path: '/',
-  component: HomePage,
+  component: AdminPage,
 })
 
 export const settingsRoute = createRoute({
@@ -110,7 +111,7 @@ export const postEditRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   ownerRoute.addChildren([
-    homeRoute,
+    adminRoute,
     settingsRoute,
     cardsRoute,
     cardEditRoute,

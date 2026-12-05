@@ -58,7 +58,7 @@ test('제목을 비우고 메모만 쳐서 만든 카드의 제목은 그 기기
   // 기기 시각: 한국 시간 2026-12-02 18:40
   await page.clock.setFixedTime(new Date('2026-12-02T09:40:00Z'))
   await logIn(page)
-  await page.getByRole('link', { name: ko.home.cards }).click()
+  await page.getByRole('link', { name: ko.admin.cards }).click()
   await page.getByRole('link', { name: ko.cards.new }).click()
 
   // 새 카드 화면에서 바로 메모를 친다.

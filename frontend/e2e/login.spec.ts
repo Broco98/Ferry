@@ -15,11 +15,11 @@ test('주인은 휴대폰에서 로그인했다가 로그아웃한다', async ({
   await password.fill(E2E.password)
   await page.getByRole('button', { name: ko.login.submit }).click()
 
-  // 빈 첫 화면과 로그아웃
+  // 관리 화면과 로그아웃
   await expect(page).toHaveURL(/\/admin\/$/)
   await expect(page.getByRole('heading', { name: E2E.blogName })).toBeVisible()
 
-  await page.getByRole('button', { name: ko.home.logout }).click()
+  await page.getByRole('button', { name: ko.admin.logout }).click()
   await expect(page).toHaveURL(/\/admin\/login$/)
 
   // 로그아웃한 뒤 다시 열어도 로그인 화면이다.

@@ -4,8 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { logOut, meQuery } from '@/api/session'
 import { Button } from '@/components/ui/button'
 
-/** 로그인한 뒤의 첫 화면. 지금은 블로그 이름과 로그아웃뿐이다. */
-export function HomePage() {
+/**
+ * 관리 화면(`/admin/`). 로그인하면 여기로 온다. 블로그 이름과 블로그 소개, 영감 카드·글·카테고리·설정으로 가는 길,
+ * 로그아웃이 있다. (독자가 보는 블로그의 홈과 다르다.)
+ */
+export function AdminPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -31,22 +34,22 @@ export function HomePage() {
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" asChild>
-            <Link to="/settings">{t('home.settings')}</Link>
+            <Link to="/settings">{t('admin.settings')}</Link>
           </Button>
           <Button variant="outline" onClick={() => logout.mutate()} disabled={logout.isPending}>
-            {t('home.logout')}
+            {t('admin.logout')}
           </Button>
         </div>
       </header>
       <nav className="flex flex-col gap-2">
         <Button variant="outline" size="lg" className="justify-start" asChild>
-          <Link to="/cards">{t('home.cards')}</Link>
+          <Link to="/cards">{t('admin.cards')}</Link>
         </Button>
         <Button variant="outline" size="lg" className="justify-start" asChild>
-          <Link to="/posts">{t('home.posts')}</Link>
+          <Link to="/posts">{t('admin.posts')}</Link>
         </Button>
         <Button variant="outline" size="lg" className="justify-start" asChild>
-          <Link to="/categories">{t('home.categories')}</Link>
+          <Link to="/categories">{t('admin.categories')}</Link>
         </Button>
       </nav>
     </main>
