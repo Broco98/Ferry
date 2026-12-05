@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0013
 ---
 
 # 티스토리가 읽는 곳이고, Threads는 티스토리로 이끈다

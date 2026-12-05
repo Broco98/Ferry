@@ -1,0 +1,283 @@
+/* 글쓰기 에디터 본문의 모양. 공개 페이지의 모양은 src/public.css에 있다(블록을 더하거나 모양을 바꾸면 둘 다 본다). */
+
+.ferry-editor .tiptap {
+  outline: none;
+  min-height: 50dvh;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.ferry-editor .tiptap > * + * {
+  margin-top: 0.75em;
+}
+
+.ferry-editor .tiptap h1 {
+  margin-top: 1.5em;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ferry-editor .tiptap h2 {
+  margin-top: 1.25em;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ferry-editor .tiptap h3 {
+  margin-top: 1em;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ferry-editor .tiptap > :first-child {
+  margin-top: 0;
+}
+
+.ferry-editor .tiptap code {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1em 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.ferry-editor .tiptap a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* 목록. Tailwind preflight가 목록 모양을 지우므로 다시 단다. */
+.ferry-editor .tiptap ul,
+.ferry-editor .tiptap ol {
+  padding-left: 1.5em;
+}
+
+.ferry-editor .tiptap ul {
+  list-style: disc;
+}
+
+.ferry-editor .tiptap ul ul {
+  list-style: circle;
+}
+
+.ferry-editor .tiptap ol {
+  list-style: decimal;
+}
+
+.ferry-editor .tiptap li > ul,
+.ferry-editor .tiptap li > ol {
+  margin-top: 0.25em;
+}
+
+.ferry-editor .tiptap li + li {
+  margin-top: 0.25em;
+}
+
+/* 인용 */
+.ferry-editor .tiptap blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1em;
+  color: var(--muted-foreground);
+}
+
+/* 콜아웃(Ferry 노드) */
+.ferry-editor .tiptap aside[data-callout] {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--muted);
+  padding: 0.75em 1em;
+}
+
+.ferry-editor .tiptap blockquote > p + p,
+.ferry-editor .tiptap aside[data-callout] > p + p {
+  margin-top: 0.5em;
+}
+
+/* 코드 블록: 색칠하지 않고 고정폭 글꼴과 언어 이름만 보인다. */
+.ferry-editor .tiptap .code-block {
+  position: relative;
+}
+
+.ferry-editor .tiptap .code-block pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  padding: 2.25em 1em 0.75em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.ferry-editor .tiptap .code-block pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  white-space: pre !important;
+}
+
+.ferry-editor .tiptap .code-block-language {
+  position: absolute;
+  top: 0.375em;
+  left: 0.75em;
+}
+
+.ferry-editor .tiptap .code-block-language select {
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0.125em 0.25em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+/* 구분선 */
+.ferry-editor .tiptap hr {
+  margin-block: 1.25em;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.ferry-editor .tiptap hr.ProseMirror-selectednode {
+  border-top-color: var(--ring);
+}
+
+/* 표: 좁은 화면에서는 옆으로 민다. */
+.ferry-editor .tiptap .tableWrapper {
+  overflow-x: auto;
+}
+
+.ferry-editor .tiptap table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.ferry-editor .tiptap th,
+.ferry-editor .tiptap td {
+  position: relative;
+  min-width: 5em;
+  border: 1px solid var(--border);
+  padding: 0.375em 0.5em;
+  vertical-align: top;
+  text-align: left;
+}
+
+.ferry-editor .tiptap th {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.ferry-editor .tiptap td > p + p,
+.ferry-editor .tiptap th > p + p {
+  margin-top: 0.25em;
+}
+
+/* 여러 칸을 고르면(prosemirror-tables) 칸을 칠한다. */
+.ferry-editor .tiptap .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--ring) 20%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+/* 캡션 있는 그림(Ferry 노드, figure.tsx): 화면 너비에 맞춘다. width/height 속성은 그림을 받기 전에 자리를 잡는 데만 쓴다. */
+.ferry-editor .tiptap .ferry-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius);
+}
+
+/* 캡션 칸: 공개 페이지의 figcaption처럼 그림 아래 가운데의 작은 글자 */
+.ferry-editor .tiptap .ferry-figure-caption {
+  display: block;
+  width: 100%;
+  margin-top: 0.5em;
+  border: none;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0.125em 0.25em;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  outline: none;
+}
+
+.ferry-editor .tiptap .ferry-figure-caption:focus {
+  background: var(--muted);
+}
+
+/* 그림을 올리는 동안의 자리 표시(editor/image-upload.ts) */
+.ferry-editor .ferry-image-uploading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  animation: ferry-image-uploading 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes ferry-image-uploading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* 블록 끌기 손잡이(@tiptap/extension-drag-handle-react). 블록 왼쪽 여백에 놓인다. */
+.ferry-editor .tiptap {
+  margin-left: -1.25rem;
+  padding-left: 1.25rem;
+}
+
+.ferry-editor .drag-handle-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.75rem;
+  border-radius: 0.25rem;
+  color: var(--muted-foreground);
+  cursor: grab;
+}
+
+.ferry-editor .drag-handle-grip:hover {
+  background: var(--muted);
+}
+
+.ferry-editor .drag-handle-grip svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ferry-editor .tiptap .ProseMirror-selectednode {
+  border-radius: 0.25rem;
+  outline: 2px solid color-mix(in oklch, var(--ring) 50%, transparent);
+}
+
+/* / 메뉴를 연 글자 */
+.ferry-editor .tiptap .suggestion {
+  border-radius: 0.25rem;
+  background: var(--muted);
+}
+
+/* Placeholder 확장: 빈 문서의 첫 문단에 자리 글을 보인다. */
+.ferry-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

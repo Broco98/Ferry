@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0013
 ---
 
 # Claude는 부탁만 전하고, 나머지는 내 Mac의 Ferry가 한다

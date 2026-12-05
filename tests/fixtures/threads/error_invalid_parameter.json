@@ -1,8 +1,0 @@
-{
-  "error": {
-    "message": "Invalid parameter",
-    "type": "THApiException",
-    "code": 100,
-    "fbtrace_id": "AFakeTraceId000000003"
-  }
-}

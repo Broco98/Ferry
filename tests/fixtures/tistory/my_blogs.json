@@ -1,6 +1,0 @@
-{
-  "data": [
-    { "name": "example-blog", "title": "예시 블로그", "defaultBlog": true },
-    { "name": "second-blog", "title": "두 번째 블로그", "defaultBlog": false }
-  ]
-}

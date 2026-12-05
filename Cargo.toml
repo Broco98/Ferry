@@ -1,32 +1,14 @@
-[package]
-name = "ferry"
-version = "0.1.0"
-edition = "2024"
-description = "broco가 Notion에 쓴 글을 티스토리·Threads로 나르는 로컬 MCP 서버"
-publish = false
+# 저장소 루트에서 `cargo test`, `cargo clippy`, `cargo check`를 그대로 부를 수 있게 하는 워크스페이스.
+# 서버 크레이트는 `server/` 하나다.
+[workspace]
+members = ["server"]
+resolver = "3"
 
-[dependencies]
-rmcp = { version = "3.12", features = ["server", "macros", "transport-io"] }
-tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "io-std", "signal", "time", "sync"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query", "form", "multipart", "http2", "charset"] }
-url = "2"
-security-framework = "3.7"
-clap = { version = "4.6", features = ["derive"] }
-rpassword = "7.5"
-chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
-thiserror = "2"
-anyhow = "1"
-toml = "1.2"
-dirs = "7"
-chromiumoxide = { version = "0.9.1", default-features = false }
-futures = "0.3"
-async-trait = "0.1"
-unicode-segmentation = "1.13"
-# 내려받은 그림의 실제 형식과 픽셀 크기. 티스토리가 받는 형식만 켠다.
-imagesize = { version = "0.15", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp", "tiff", "ico"] }
+[profile.dev.package.sqlx-macros]
+opt-level = 3 # sqlx README 권장: query! 빌드가 빨라진다
 
-[dev-dependencies]
-wiremock = "0.6.5"
-tempfile = "3"
+[profile.dev.package.argon2]
+opt-level = 3 # 테스트마다 비밀번호를 해시한다. 최적화하지 않으면 느리다
+
+[profile.dev.package.blake2]
+opt-level = 3

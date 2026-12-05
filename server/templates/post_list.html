@@ -1,0 +1,26 @@
+{#- 공개 글 목록 조각. 홈(home.html)이 넣고, 카테고리 글 목록(#29)도 같은 모양으로 넣는다.
+    넣는 템플릿의 필드:
+    - posts: Vec<templates::PostListItem> (발행일 최신순)
+    - newer_page, older_page: Option<String> (최근 글 쪽, 이전 글 쪽 페이지 주소. 없으면 링크가 없다) -#}
+{% if posts.is_empty() %}
+<p class="text-muted-foreground">아직 공개한 글이 없습니다.</p>
+{% else %}
+<ol class="flex flex-col divide-y divide-border">
+{% for post in posts %}
+<li class="py-5 first:pt-0">
+<a href="/posts/{{ post.number }}" class="text-lg font-semibold leading-snug break-keep hover:underline">{{ post.title }}</a>
+<p class="mt-1 text-sm text-muted-foreground">
+<time datetime="{{ post.published_on }}">{{ post.published_on_text }}</time>
+<span aria-hidden="true">·</span>
+<a href="/categories/{{ post.category_number }}" class="hover:text-foreground hover:underline">{{ post.category_name }}</a>
+</p>
+</li>
+{% endfor %}
+</ol>
+{% endif %}
+{% if newer_page.is_some() || older_page.is_some() %}
+<nav aria-label="페이지" class="mt-10 flex justify-between gap-4 text-sm">
+{% if let Some(href) = newer_page %}<a rel="prev" href="{{ href }}" class="hover:underline">← 최근 글</a>{% else %}<span></span>{% endif %}
+{% if let Some(href) = older_page %}<a rel="next" href="{{ href }}" class="hover:underline">이전 글 →</a>{% endif %}
+</nav>
+{% endif %}

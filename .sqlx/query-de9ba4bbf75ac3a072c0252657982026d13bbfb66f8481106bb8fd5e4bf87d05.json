@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE posts SET category_id = NULL, version = version + 1\n         WHERE blog_id = $1 AND category_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "de9ba4bbf75ac3a072c0252657982026d13bbfb66f8481106bb8fd5e4bf87d05"
+}

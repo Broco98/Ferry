@@ -1,0 +1,250 @@
+{
+  "type": "doc",
+  "content": [
+    { "type": "heading", "attrs": { "level": 1 }, "content": [{ "type": "text", "text": "제목 1단계" }] },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "보통 글자, " },
+        { "type": "text", "marks": [{ "type": "bold" }], "text": "굵게" },
+        { "type": "text", "text": ", " },
+        { "type": "text", "marks": [{ "type": "italic" }], "text": "기울임" },
+        { "type": "text", "text": ", " },
+        { "type": "text", "marks": [{ "type": "underline" }], "text": "밑줄" },
+        { "type": "text", "text": ", " },
+        { "type": "text", "marks": [{ "type": "strike" }], "text": "취소선" },
+        { "type": "text", "text": ", " },
+        { "type": "text", "marks": [{ "type": "code" }], "text": "인라인 코드" },
+        { "type": "text", "text": ", " },
+        { "type": "text", "marks": [{ "type": "bold" }, { "type": "italic" }], "text": "굵은 기울임" },
+        { "type": "hardBreak" },
+        { "type": "text", "text": "줄바꿈 뒤 " },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/글?a=1&b=2",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            }
+          ],
+          "text": "링크"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/글?a=1&b=2",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            { "type": "bold" }
+          ],
+          "text": " 안의 굵은 글자"
+        },
+        { "type": "text", "text": ", " },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "mailto:broco@example.com",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            }
+          ],
+          "text": "메일"
+        }
+      ]
+    },
+    { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "제목 2단계" }] },
+    { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "제목 3단계" }] },
+    {
+      "type": "bulletList",
+      "content": [
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "글머리 하나" }] },
+            {
+              "type": "bulletList",
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "안의 글머리" }] }]
+                }
+              ]
+            },
+            {
+              "type": "orderedList",
+              "attrs": { "start": 1 },
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "안의 번호" }] }]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "글머리 둘" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "orderedList",
+      "attrs": { "start": 3 },
+      "content": [
+        {
+          "type": "listItem",
+          "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "셋째부터 세는 번호" }] }]
+        },
+        {
+          "type": "listItem",
+          "content": [{ "type": "paragraph" }]
+        }
+      ]
+    },
+    {
+      "type": "blockquote",
+      "content": [
+        { "type": "paragraph", "content": [{ "type": "text", "text": "인용 첫 문단" }] },
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "인용 둘째 문단, " },
+            { "type": "text", "marks": [{ "type": "italic" }], "text": "기울임" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "marks": [{ "type": "bold" }], "text": "콜아웃" },
+            { "type": "text", "text": ": 눈에 띄게 둘 말" }
+          ]
+        },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "콜아웃 둘째 문단" }] }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "attrs": { "language": "rust" },
+      "content": [{ "type": "text", "text": "fn main() {\n    println!(\"<안녕> & 'ferry'\");\n}" }]
+    },
+    {
+      "type": "codeBlock",
+      "attrs": { "language": null },
+      "content": [{ "type": "text", "text": "언어를 고르지 않은 코드" }]
+    },
+    { "type": "codeBlock", "attrs": { "language": "plaintext" } },
+    { "type": "horizontalRule" },
+    {
+      "type": "table",
+      "content": [
+        {
+          "type": "tableRow",
+          "content": [
+            {
+              "type": "tableHeader",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": null },
+              "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "머리글 칸" }] }]
+            },
+            {
+              "type": "tableHeader",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": null },
+              "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "둘째 머리글" }] }]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "content": [
+            {
+              "type": "tableHeader",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": null },
+              "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "행 머리글" }] }]
+            },
+            {
+              "type": "tableCell",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": null },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "칸 첫 문단, " },
+                    { "type": "text", "marks": [{ "type": "code" }], "text": "코드" }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "칸 둘째 문단" },
+                    { "type": "hardBreak" },
+                    { "type": "text", "text": "줄바꿈" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "tableRow",
+          "content": [
+            {
+              "type": "tableCell",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": null },
+              "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "보통 칸" }] }]
+            },
+            {
+              "type": "tableCell",
+              "attrs": { "colspan": 1, "rowspan": 1, "colwidth": null },
+              "content": [{ "type": "paragraph" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "figure",
+      "attrs": {
+        "src": "/media/6807e958f8b7d049bed4f20c9285c3481c043a8042eed28dff3c12efdc957d53.png",
+        "width": 3,
+        "height": 2,
+        "caption": "캡션 <b>는</b> 글자 & \"그대로\""
+      }
+    },
+    {
+      "type": "figure",
+      "attrs": {
+        "src": "/media/b1442e85b03bdcaf66dc58c7abb98745dd2687d86350be9a298a1d9382ac849b.gif",
+        "width": 1,
+        "height": 1,
+        "caption": ""
+      }
+    },
+    { "type": "paragraph" }
+  ]
+}

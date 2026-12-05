@@ -1,0 +1,8 @@
+{% extends "layout.html" %}
+{#- 카테고리 글 목록(`GET /categories/{카테고리 번호}`): 그 카테고리와 하위 카테고리의 공개 글. 목록 모양은 홈과 같다. -#}
+{% block title %}{{ category_name }} · {{ blog_name }}{% endblock %}
+{% block content %}
+<h1 class="mb-8 text-2xl font-bold tracking-tight break-keep">{{ category_name }}</h1>
+{% include "post_list.html" %}
+{% endblock %}
+{% block aside %}{% include "category_nav.html" %}{% endblock %}

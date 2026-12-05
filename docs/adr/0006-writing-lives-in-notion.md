@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0013
 ---
 
 # 글쓰기는 Notion에 맡기고 Ferry는 나르기만 한다
