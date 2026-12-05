@@ -25,6 +25,7 @@
     임시 글 → 초안, 테마는 사이드바 아래로, 다시 그려도 사이드바 스크롤 유지, 한국어는 낱말 단위 줄바꿈.
   2차 (broco): 프로필 가운데, 검색은 접기 옆 아이콘, "카테고리" 라벨 없이 홈·소개 바로 아래 트리, 아래에 최근 글 3개.
   3차 (broco): 폭 264px → 300px(휴대폰 서랍 280px은 그대로). 글 페이지 차례는 180px 밑으로 줄지 않고, 자리가 모자라면 숨긴다.
+    구역 이름(초안, 최근 글)은 12px 옅은 회색 → 13px, 배경과 대비 4.5:1 넘게. 항목(14px)보다 작은 건 그대로.
 
   홈 다듬기 (broco): 홈 = 소개 + 블로그 정보(발행한 글, 다 읽는 데, 첫 글, 최장·지금 연속 발행) + 잔디밭 + 전체 글.
     소개 페이지와 사이드바 "소개"는 홈으로 합쳤다. 검색은 뺐다. 홈의 카테고리 탭은 사이드바와 겹쳐서 뺐다.
@@ -39,6 +40,7 @@
   홈 다듬기 2차 (broco): 카드는 모두 표지(그림 없으면 글자 표지)로, 한 줄의 카드 높이를 맞춘다. 목록 보기는 그림 있을 때만 작은 그림.
     전체 글은 따로 페이지(사이드바 "전체 글", 실제 주소는 /posts 쯤). 홈에는 최근 글 6개와 "전체 글 N편 보기".
     홈·전체 글·카테고리는 같은 폭(880px)으로 가운데, 홈 소개는 가운데 정렬.
+    목록 도구 (broco): 전체 글·카테고리 오른쪽 위에 [정렬][보기]. 둘 다 단추 하나라 누를 때마다 바뀐다(최신순 ↔ 오래된순, 카드 ↔ 목록).
   전체 톤: 글꼴 후보는 docs/research/korean-fonts.md의 추천(고딕 Pretendard, 명조 마루 부리 또는 Noto Serif KR, 코드 JetBrains Mono + 한글 대체).
     결정 (broco, 2026-12-05): 본문도 고딕(Pretendard), 간격은 보통(본문 17px). 그래서 막대에서 [글꼴]과 [간격]을 뺐다.
     다른 쪽은 주소에 ?font=serif|maru (명조), ?space=roomy (넉넉: 본문 18px, 줄·문단·구역 사이를 넓게)를 붙이면 아직 볼 수 있다.
@@ -377,10 +379,20 @@ details.tree-node[open]>summary .tw{transform:rotate(90deg)}
 .me-row .me{flex:1;min-width:0}
 .home-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
 .home-bar .ctabs{margin-bottom:-1px}
-.vt{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--soft);flex:none}
-.vt button{all:unset;cursor:pointer;width:30px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--fg3)}
-.vt button:hover{color:var(--fg)}
-.vt button.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+/* 목록 도구: [정렬] [보기]. 둘 다 단추 하나라서 누를 때마다 바뀐다 (broco) */
+.list-tools{display:flex;align-items:center;gap:8px;flex:none}
+/* 보기: 카드 ↔ 목록. 흰 손잡이가 옆으로 미끄러진다 */
+.vt{all:unset;box-sizing:border-box;position:relative;display:grid;grid-template-columns:30px 30px;gap:2px;padding:3px;border-radius:9px;background:var(--soft);cursor:pointer;flex:none}
+.vt > span{position:relative;z-index:1;height:26px;display:grid;place-items:center;color:var(--fg3);transition:color .18s}
+.vt:hover > span{color:var(--fg2)}
+.vt:not(.is-list) > .vt-card,.vt.is-list > .vt-list{color:var(--fg)}
+.vt-thumb{position:absolute;top:3px;left:3px;width:30px;height:26px;border-radius:6px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.1);transition:transform .2s cubic-bezier(.3,.7,.4,1)}
+.vt.is-list .vt-thumb{transform:translateX(32px)}
+/* 정렬: 최신순 ↔ 오래된순 */
+.sortb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 9px;border-radius:9px;background:var(--soft);font-size:13px;font-weight:500;color:var(--fg2);cursor:pointer;white-space:nowrap}
+.sortb:hover{color:var(--fg)}
+.sortb svg{color:var(--fg3)}
+.vt:focus-visible,.sortb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hero{display:flex;gap:22px;align-items:center;padding:6px 0 34px}
 .hero .ava{width:88px;height:88px;font-size:34px}
 .hero h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
@@ -711,6 +723,12 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* 시안 막대가 휴대폰에서 넘치면 옆으로 민다 */
 #pt{overflow-x:auto;scrollbar-width:none}
 
+/* 사이드바 구역 이름(초안, 최근 글): 12px에 옅은 회색(배경과 대비 2.4:1)이라 작고 흐려 보였다.
+   항목(14px)보다 작게 두는 건 그대로, 13px로 한 단계 키우고 대비를 4.5:1 넘게 */
+:root{--fg-label:#71717a}
+[data-theme=dark]{--fg-label:#8e8e96}
+.side .side-label{font-size:13px;color:var(--fg-label)}
+
 /* ───────────── 사이드바 다듬기 3차 (broco): 폭 264px → 300px ─────────────
    휴대폰 서랍(280px)은 그대로. 사이드바가 넓어진 만큼 글 페이지 차례가 끼던 것도 함께 고친다:
    차례 칸은 180px 밑으로 줄지 않고(모자라면 본문이 조금 왼쪽으로), 그만큼도 없으면 차례를 숨기고 본문을 가운데로. */
@@ -773,6 +791,7 @@ Object.assign(ICONS, {
   rename:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
   grid:'<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
   list:'<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
+  sort:'<path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/>',
 });
 
 /* ───────────── 가짜 데이터 ───────────── */
@@ -1125,7 +1144,11 @@ function topbar(){
 }
 
 /* ───────────── 홈과 카테고리: C의 카드 (A의 목록으로 바꿀 수 있다) ───────────── */
-const viewToggle = () => `<div class="vt" role="group" aria-label="보기"><button data-layout="card" class="${S.layout!=='list'?'on':''}" title="카드로 보기">${I('grid',16)}</button><button data-layout="list" class="${S.layout==='list'?'on':''}" title="목록으로 보기">${I('list',16)}</button></div>`;
+// 보기: 단추 하나. 누를 때마다 카드 ↔ 목록 (broco: "토글처럼 막 누르면 바뀌게")
+const viewToggle = () => { const l = S.layout==='list'; return `<button class="vt ${l?'is-list':''}" role="switch" aria-checked="${l}" aria-label="목록으로 보기" title="${l?'카드로 보기':'목록으로 보기'}"><i class="vt-thumb"></i><span class="vt-card">${I('grid',16)}</span><span class="vt-list">${I('list',16)}</span></button>`; };
+// 정렬: 누를 때마다 최신순 ↔ 오래된순 (발행일 기준)
+const sortToggle = () => `<button class="sortb" data-sort title="${S.sort==='old'?'최신순으로 바꾸기':'오래된순으로 바꾸기'}">${I('sort',15)}<span>${S.sort==='old'?'오래된순':'최신순'}</span></button>`;
+const listTools = () => `<div class="list-tools">${sortToggle()}${viewToggle()}</div>`;
 /* 카드 다듬기
    S.cov: img(그림 있을 때만 표지, 나머지는 글자 카드) / type(그림 없는 글은 글자 표지, 제목은 표지에만)
    - 제목은 한 번만. 혼자 쓰는 블로그라 "by broco" 줄은 뺐다.
@@ -1140,7 +1163,7 @@ function cardHTML(p){
 }
 /* 목록 보기: 제목이 바로 옆에 있으니 글자 표지는 겹친다. 대표 그림이 있을 때만 작은 그림 */
 const rowHTML = p => `<article class="row ${p.img?'':'nocover'}" data-post="${p.id}"><div><div class="row-meta">${metaLine(p)}</div><h2 class="row-title">${p.title}</h2><p class="row-intro">${p.intro}</p></div>${p.img?cover(p):''}</article>`;
-const postsBlock = list => S.layout==='list' ? `<div class="list-wrap">${list.map(rowHTML).join('')}</div>` : `<div class="grid">${list.map(cardHTML).join('')}</div>`;
+const postsBlock = all => { const list = S.sort==='old' ? [...all].reverse() : all; return S.layout==='list' ? `<div class="list-wrap">${list.map(rowHTML).join('')}</div>` : `<div class="grid">${list.map(cardHTML).join('')}</div>` };
 /* ───────────── 홈 = 소개 + 블로그 정보 + 잔디밭 + 전체 글 ─────────────
    소개 페이지는 홈으로 합쳤다. 아바타·이름은 사이드바에 있으니 홈은 소개 글부터 (휴대폰에서만 아바타·이름).
    잔디밭 S.grass: write(글 쓴 날: 초안 저장까지, 가짜 기록) / pub(발행한 날: 지금 데이터로 바로 됨). */
@@ -1214,11 +1237,12 @@ function homeView(){
   </div>`;
 }
 const HOME_N = 6;
-/* 전체 글: 공개 글 모두, 최근 발행 순. 카드와 목록을 바꿔 본다. 실제로는 한 페이지 20개씩(?page=) */
+let vtTimer;   // 보기 토글을 빨리 여러 번 누를 때 다시 그리기를 한 번으로
+/* 전체 글: 공개 글 모두, 최신순(정렬 단추로 오래된순). 카드와 목록을 바꿔 본다. 실제로는 한 페이지 20개씩(?page=) */
 function allView(){
   const list = sorted();
   return `<div class="wrap wide">
-    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">전체 글</h1><p class="home-sub" style="margin:0">발행한 글 ${list.length}편 · 최근 발행 순</p></div>${viewToggle()}</div>
+    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">전체 글</h1><p class="home-sub" style="margin:0">발행한 글 ${list.length}편</p></div>${listTools()}</div>
     <div style="height:22px"></div>
     ${postsBlock(list)}
   </div>`;
@@ -1227,7 +1251,7 @@ function catView(){
   const n = CAT[S.cat] || CAT.backend, ps = pathOf(n.id), list = postsIn(n.id);
   return `<div class="wrap wide">
     <nav class="path"><a data-home>홈</a>${ps.slice(0,-1).map(x=>I('chevR',13)+`<a data-cat="${x.id}">${x.name}</a>`).join('')}</nav>
-    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">${n.name}</h1><p class="home-sub" style="margin:0">글 ${list.length}개${n.kids.length?` · 하위 카테고리 ${n.kids.length}개`:''}${SC().max>1?` · ${n.depth}단계${n.depth===SC().max?' (마지막)':''}`:''}</p></div>${viewToggle()}</div>
+    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">${n.name}</h1><p class="home-sub" style="margin:0">글 ${list.length}개${n.kids.length?` · 하위 카테고리 ${n.kids.length}개`:''}${SC().max>1?` · ${n.depth}단계${n.depth===SC().max?' (마지막)':''}`:''}</p></div>${listTools()}</div>
     ${n.kids.length?`<div class="subs">${n.kids.map(k=>`<a class="sub" data-cat="${k.id}">${I('folder',18)}<span>${k.name}</span><span class="count">${postsIn(k.id).length}</span></a>`).join('')}</div>`:'<div style="height:26px"></div>'}
     ${list.length ? postsBlock(list) : '<p class="home-sub">아직 글이 없어요.</p>'}
   </div>`;
@@ -1237,7 +1261,7 @@ function tagView(){
   const t = S.tag || 'Rust', list = sorted().filter(p=>tagsOf(p).includes(t));
   return `<div class="wrap wide">
     <nav class="path"><a data-home>홈</a>${I('chevR',13)}<span>태그</span></nav>
-    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">#${t}</h1><p class="home-sub" style="margin:0">글 ${list.length}개</p></div>${viewToggle()}</div>
+    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">#${t}</h1><p class="home-sub" style="margin:0">글 ${list.length}개</p></div>${listTools()}</div>
     <div class="tag-row">${allTags().map(([x,n])=>`<a class="tchip ${x===t?'on':''}" data-tag="${x}">#${x}<span>${n}</span></a>`).join('')}</div>
     ${postsBlock(list)}
   </div>`;
@@ -1316,6 +1340,7 @@ function readURL(){
   if(s.view==='about') s.view='home';   // 소개는 홈으로 합쳤다
   s.grass ||= 'write';
   s.code ||= 'plain';
+  s.sort ||= 'new';   // 목록 정렬: new 최신순 / old 오래된순 (발행일)
   s.font ||= 'sans'; s.space ||= 'normal';   // 결정(broco): 본문도 고딕, 간격은 보통
   return s;
 }
@@ -1464,7 +1489,9 @@ document.addEventListener('click', e=>{
   if(t.closest('[data-side]')){ e.preventDefault(); toggleSide(); return; }
   if(t.closest('[data-search]')){ e.preventDefault(); openSearch(); return; }
   if(t.closest('[data-theme-toggle]')){ e.preventDefault(); toggleTheme(); return; }
-  const lay=t.closest('[data-layout]'); if(lay){ nav({layout:lay.dataset.layout}, false, true); return; }
+  // 보기 토글: 손잡이를 먼저 옮기고(애니메이션), 다시 그리기는 잠깐 뒤에. 빨리 여러 번 눌러도 마지막 상태로 한 번만 그린다
+  const vt=t.closest('.vt'); if(vt){ const l=vt.classList.toggle('is-list'); vt.setAttribute('aria-checked', l); clearTimeout(vtTimer); vtTimer=setTimeout(()=>nav({layout:l?'list':'card'}, false, true), 200); return; }
+  if(t.closest('[data-sort]')){ nav({sort:S.sort==='old'?'new':'old'}, false, true); return; }
   const gr=t.closest('[data-grass]'); if(gr){ nav({grass:gr.dataset.grass}, false, true); return; }
   if(t.closest('[data-copycode]')){ copyText(t.closest('.codeblock').querySelector('pre').textContent, '코드를 복사했어요'); return; }
   if(t.closest('[data-copy]')){ copyText(location.href, '글 주소를 복사했어요'); return; }
