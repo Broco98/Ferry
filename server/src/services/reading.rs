@@ -9,14 +9,9 @@ use uuid::Uuid;
 use crate::{
     content,
     error::ApiError,
-    repositories::{self, BlogId, blogs::BlogProfile, posts::PublishedSummaryRow},
+    repositories::{self, BlogId, posts::PublishedSummaryRow},
     services::categories::CategoryNode,
 };
-
-/// 블로그 이름과 블로그 소개.
-pub async fn blog(pool: &PgPool, blog: BlogId) -> Result<BlogProfile, ApiError> {
-    Ok(repositories::blogs::profile(pool, blog).await?)
-}
 
 /// 공개 글 목록 한 페이지에 보이는 글 수.
 pub const PAGE_SIZE: u32 = 20;

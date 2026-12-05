@@ -5,11 +5,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::BlogId;
-
-pub struct BlogProfile {
-    pub name: String,
-    pub description: String,
-}
+use crate::models::BlogProfile;
 
 /// 처음 만든 블로그. "요청의 블로그"를 정할 때(서버가 뜰 때)만 부른다.
 pub async fn first(db: impl PgExecutor<'_>) -> sqlx::Result<Option<BlogId>> {
@@ -32,14 +28,13 @@ pub async fn profile(db: impl PgExecutor<'_>, blog: BlogId) -> sqlx::Result<Blog
 pub async fn set_profile(
     db: impl PgExecutor<'_>,
     blog: BlogId,
-    name: &str,
-    description: &str,
+    profile: &BlogProfile,
 ) -> sqlx::Result<()> {
     sqlx::query!(
         "UPDATE blogs SET name = $2, description = $3 WHERE id = $1",
         blog.as_uuid(),
-        name,
-        description,
+        profile.name,
+        profile.description,
     )
     .execute(db)
     .await?;
@@ -62,16 +57,15 @@ pub async fn take_post_number(db: impl PgExecutor<'_>, blog: BlogId) -> sqlx::Re
 /// 블로그를 만든다.
 pub async fn insert(
     db: impl PgExecutor<'_>,
-    name: &str,
-    description: &str,
+    profile: &BlogProfile,
     now: DateTime<Utc>,
 ) -> sqlx::Result<BlogId> {
     let id = Uuid::now_v7();
     sqlx::query!(
         "INSERT INTO blogs (id, name, description, created_at) VALUES ($1, $2, $3, $4)",
         id,
-        name,
-        description,
+        profile.name,
+        profile.description,
         now,
     )
     .execute(db)

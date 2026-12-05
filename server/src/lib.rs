@@ -21,6 +21,7 @@ use axum::Router;
 use sqlx::migrate::Migrator;
 
 pub use config::Config;
+pub use models::BlogProfile;
 
 /// `server/migrations`. 서버가 뜰 때 적용한다.
 pub static MIGRATOR: Migrator = sqlx::migrate!();
@@ -30,11 +31,14 @@ pub static MIGRATOR: Migrator = sqlx::migrate!();
 /// 마이그레이션을 적용하고, "요청의 블로그"를 정한다(없으면 블로그 하나와 주인 하나를 만든다).
 pub async fn app(config: Config) -> anyhow::Result<Router> {
     MIGRATOR.run(&config.pool).await?;
+    let profile = BlogProfile {
+        name: config.blog_name,
+        description: config.blog_description,
+    };
     let blog = services::blogs::prepare(
         &config.pool,
         config.clock.as_ref(),
-        &config.blog_name,
-        &config.blog_description,
+        &profile,
         &config.owner_password,
     )
     .await?;

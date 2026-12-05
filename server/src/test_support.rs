@@ -4,7 +4,7 @@
 use anyhow::Context;
 use sqlx::PgPool;
 
-use crate::{clock::Clock, repositories, services};
+use crate::{clock::Clock, models::BlogProfile, repositories, services};
 
 /// 블로그를 하나 더 만들고, 그 블로그 주인의 세션 쿠키 값을 돌려준다.
 ///
@@ -12,11 +12,10 @@ use crate::{clock::Clock, repositories, services};
 pub async fn another_blog(
     pool: &PgPool,
     clock: &dyn Clock,
-    name: &str,
-    description: &str,
+    profile: &BlogProfile,
 ) -> anyhow::Result<String> {
     let unused_password = hex::encode(rand::random::<[u8; 16]>());
-    let blog = services::blogs::create(pool, clock, name, description, &unused_password).await?;
+    let blog = services::blogs::create(pool, clock, profile, &unused_password).await?;
     let owner = repositories::owners::of_blog(pool, blog)
         .await?
         .context("방금 만든 블로그의 주인")?;

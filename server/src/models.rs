@@ -11,6 +11,13 @@ mod image;
 pub use card::{CardCursor, CardSort};
 pub use image::{ImageFile, ImageFormat, ImageUser};
 
+/// 블로그 이름과 블로그 소개. 첫 버전은 서버 설정(`.env`)에서 오고, 서버가 뜰 때마다 블로그에 다시 맞춘다.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlogProfile {
+    pub name: String,
+    pub description: String,
+}
+
 /// 요청의 주인: 요청의 세션 쿠키가 가리키는 주인과 그 블로그.
 /// 핸들러는 `routes::owner`의 추출기로 받는다.
 #[derive(Debug, Clone)]

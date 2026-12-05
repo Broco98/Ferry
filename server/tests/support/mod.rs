@@ -180,19 +180,16 @@ impl Harness {
     /// 로그인 API는 "요청의 블로그"(서버가 뜰 때 정한 블로그)만 보므로, 둘째 블로그의 주인은 API로
     /// 로그인할 수 없다. 그래서 테스트 준비로 DB에 직접 만든다.
     pub async fn another_blog(&self) -> OtherBlog {
-        let name = "다른 블로그".to_owned();
-        let description = "다른 주인의 블로그".to_owned();
-        let token = ferry::test_support::another_blog(
-            &self.pool,
-            self.clock.as_ref(),
-            &name,
-            &description,
-        )
-        .await
-        .expect("블로그를 하나 더 만든다");
+        let profile = ferry::BlogProfile {
+            name: "다른 블로그".to_owned(),
+            description: "다른 주인의 블로그".to_owned(),
+        };
+        let token = ferry::test_support::another_blog(&self.pool, self.clock.as_ref(), &profile)
+            .await
+            .expect("블로그를 하나 더 만든다");
         OtherBlog {
-            name,
-            description,
+            name: profile.name,
+            description: profile.description,
             owner: Session {
                 cookie: format!("{SESSION_COOKIE}={token}"),
             },
