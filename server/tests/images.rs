@@ -7,40 +7,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// `server/tests/fixtures/images/<name>`의 바이트.
-fn 그림(name: &str) -> Vec<u8> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/images")
-        .join(name);
-    std::fs::read(&path).unwrap_or_else(|e| panic!("그림 fixture {}: {e}", path.display()))
-}
-
 /// 3×2 PNG(`ownership.png`)의 그림 주소. 파일 이름은 내용의 SHA-256이다(`shasum -a 256`으로 구한 값).
 const PNG_URL: &str = "/media/6807e958f8b7d049bed4f20c9285c3481c043a8042eed28dff3c12efdc957d53.png";
-
-const BOUNDARY: &str = "ferry-test-boundary";
-
-/// 관리 화면처럼 `file` 칸 하나에 그림을 담은 multipart 본문. `content_type`은 올린 쪽이 말한 형식이다.
-fn 그림_본문(content_type: &str, bytes: &[u8]) -> Vec<u8> {
-    let mut body = format!(
-        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo\"\r\nContent-Type: {content_type}\r\n\r\n"
-    )
-    .into_bytes();
-    body.extend_from_slice(bytes);
-    body.extend_from_slice(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
-    body
-}
-
-/// 그림을 올린다(`POST /api/images`).
-async fn 올린다(h: &Harness, owner: &Session, content_type: &str, bytes: &[u8]) -> Reply {
-    h.post("/api/images")
-        .session(owner)
-        .body(
-            &format!("multipart/form-data; boundary={BOUNDARY}"),
-            그림_본문(content_type, bytes),
-        )
-        .await
-}
 
 #[sqlx::test]
 async fn 올린_그림은_주인이_그림_주소로_연다(pool: PgPool) {
@@ -48,7 +16,7 @@ async fn 올린_그림은_주인이_그림_주소로_연다(pool: PgPool) {
     let owner = h.log_in().await;
     let png = 그림("ownership.png");
 
-    let reply = 올린다(&h, &owner, "image/png", &png).await;
+    let reply = 그림을_올린다(&h, &owner, "image/png", &png).await;
 
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
     let image = reply.json();
@@ -80,7 +48,7 @@ async fn 형식은_올린_쪽이_말한_형식이_아니라_파일_앞부분으�
 
     for (name, extension, content_type, width, height) in images {
         let bytes = 그림(name);
-        let reply = 올린다(&h, &owner, "application/octet-stream", &bytes).await;
+        let reply = 그림을_올린다(&h, &owner, "application/octet-stream", &bytes).await;
 
         assert_eq!(
             reply.status,
@@ -119,7 +87,7 @@ async fn 형식이_jpeg_png_webp_gif가_아니면_그림이라고_말해도_받�
     ];
 
     for (name, bytes) in files {
-        let reply = 올린다(&h, &owner, "image/png", &bytes).await;
+        let reply = 그림을_올린다(&h, &owner, "image/png", &bytes).await;
 
         assert_eq!(
             reply.status,
@@ -154,14 +122,14 @@ async fn 그림은_10mb까지_받는다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
 
-    let at_limit = 올린다(&h, &owner, "image/png", &이_크기의_png(TEN_MB)).await;
+    let at_limit = 그림을_올린다(&h, &owner, "image/png", &이_크기의_png(TEN_MB)).await;
     assert_eq!(at_limit.status, StatusCode::CREATED, "{}", at_limit.text());
 
     for (name, len) in [
         ("10MB보다 1바이트 큼", TEN_MB + 1),
         ("12MB", 12 * 1024 * 1024),
     ] {
-        let reply = 올린다(&h, &owner, "image/png", &이_크기의_png(len)).await;
+        let reply = 그림을_올린다(&h, &owner, "image/png", &이_크기의_png(len)).await;
 
         assert_eq!(
             reply.status,
@@ -180,12 +148,12 @@ async fn 헤더의_가로_세로가_4천만_픽셀을_넘는_그림은_받지_�
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
 
-    let at_limit = 올린다(&h, &owner, "image/png", &헤더가_이_크기인_png(8000, 5000)).await;
+    let at_limit = 그림을_올린다(&h, &owner, "image/png", &헤더가_이_크기인_png(8000, 5000)).await;
     assert_eq!(at_limit.status, StatusCode::CREATED, "{}", at_limit.text());
     assert_eq!(at_limit.json()["width"], 8000);
 
     for (width, height) in [(8000, 5001), (u32::MAX, u32::MAX)] {
-        let reply = 올린다(
+        let reply = 그림을_올린다(
             &h,
             &owner,
             "image/png",
@@ -222,7 +190,7 @@ async fn 로그인하지_않은_사람은_그림을_올릴_수_없고_어느_글
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let png = 그림("ownership.png");
-    let url = 올린다(&h, &owner, "image/png", &png).await.json()["url"]
+    let url = 그림을_올린다(&h, &owner, "image/png", &png).await.json()["url"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -250,7 +218,7 @@ async fn 다른_블로그의_주인은_이_블로그의_그림을_열_수_없다
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let other = h.another_blog().await;
-    let url = 올린다(&h, &owner, "image/png", &그림("ownership.png"))
+    let url = 그림을_올린다(&h, &owner, "image/png", &그림("ownership.png"))
         .await
         .json()["url"]
         .as_str()
@@ -299,7 +267,7 @@ async fn 다른_블로그의_카드가_그림_주소를_적어도_이_블로그�
 async fn 없는_그림이나_그림_주소_모양이_아닌_주소는_404다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    올린다(&h, &owner, "image/png", &그림("ownership.png")).await;
+    그림을_올린다(&h, &owner, "image/png", &그림("ownership.png")).await;
     let addresses = [
         // 올리지 않은 그림
         "/media/f477b3c31241226316b96689f807b46600dda400ab44405ea45b1a466ee30618.jpg".to_owned(),
@@ -381,7 +349,7 @@ fn 그림이_든_메모(text: &str, urls: &[&str]) -> Value {
 
 /// 그림을 올리고 그 그림 주소를 돌려준다.
 async fn 올린_그림_주소(h: &Harness, owner: &Session, fixture: &str) -> String {
-    let reply = 올린다(h, owner, "image/png", &그림(fixture)).await;
+    let reply = 그림을_올린다(h, owner, "image/png", &그림(fixture)).await;
     assert!(reply.status.is_success(), "{}", reply.text());
     reply.json()["url"].as_str().unwrap().to_owned()
 }
@@ -487,7 +455,7 @@ async fn 카드를_지우면_그_카드만_쓰던_그림도_지워진다(pool: P
 
     assert!(!그림이_있다(&h, &owner, &png).await);
     // 지운 그림을 다시 올리면 새로 보관한다.
-    let again = 올린다(&h, &owner, "image/png", &그림("ownership.png")).await;
+    let again = 그림을_올린다(&h, &owner, "image/png", &그림("ownership.png")).await;
     assert_eq!(again.status, StatusCode::CREATED, "{}", again.text());
     assert!(그림이_있다(&h, &owner, &png).await);
 }
@@ -619,8 +587,8 @@ async fn 같은_그림을_두_번_올리면_하나로_보관한다(pool: PgPool)
     let owner = h.log_in().await;
     let png = 그림("ownership.png");
 
-    let first = 올린다(&h, &owner, "image/png", &png).await;
-    let second = 올린다(&h, &owner, "image/png", &png).await;
+    let first = 그림을_올린다(&h, &owner, "image/png", &png).await;
+    let second = 그림을_올린다(&h, &owner, "image/png", &png).await;
 
     assert_eq!(first.status, StatusCode::CREATED, "{}", first.text());
     assert_eq!(second.status, StatusCode::OK, "{}", second.text());

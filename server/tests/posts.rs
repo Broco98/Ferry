@@ -52,13 +52,6 @@ fn 서식이_다_든_본문() -> Value {
     })
 }
 
-/// 새 초안을 만들고 그 응답(JSON)을 돌려준다.
-async fn 새_초안(h: &Harness, owner: &Session) -> Value {
-    let reply = h.post("/api/posts").session(owner).await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()
-}
-
 #[sqlx::test]
 async fn 새_글은_빈_초안이다(pool: PgPool) {
     let h = Harness::new(pool).await;

@@ -7,24 +7,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 새 초안을 만들고 그 응답(JSON)을 돌려준다.
-async fn 새_초안(h: &Harness, owner: &Session) -> Value {
-    let reply = h.post("/api/posts").session(owner).await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()
-}
-
-/// 맨 위 카테고리를 만들고 그 ID를 돌려준다.
-async fn 카테고리(h: &Harness, owner: &Session, name: &str) -> String {
-    let reply = h
-        .post("/api/categories")
-        .session(owner)
-        .json(json!({ "name": name }))
-        .await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()["id"].as_str().unwrap().to_owned()
-}
-
 /// 글 하나의 내용을 저장한다(자동 저장처럼). 저장한 글을 돌려준다.
 async fn 저장한다(
     h: &Harness,
@@ -34,16 +16,8 @@ async fn 저장한다(
     body: Value,
     category: Option<&str>,
 ) -> Value {
-    let reply = h
-        .put(&format!("/api/posts/{}", post["id"].as_str().unwrap()))
-        .session(owner)
-        .json(json!({
-            "title": title,
-            "body": body,
-            "category_id": category,
-            "version": post["version"],
-        }))
-        .await;
+    let edit = json!({ "title": title, "body": body, "category_id": category });
+    let reply = 글을_저장한다(h, owner, post, edit).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     reply.json()
 }

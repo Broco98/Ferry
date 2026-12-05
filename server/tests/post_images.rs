@@ -9,37 +9,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// `server/tests/fixtures/images/<name>`의 바이트.
-fn 그림(name: &str) -> Vec<u8> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/images")
-        .join(name);
-    std::fs::read(&path).unwrap_or_else(|e| panic!("그림 fixture {}: {e}", path.display()))
-}
-
-const BOUNDARY: &str = "ferry-test-boundary";
-
-/// 그림을 올린다(`POST /api/images`). 새로 보관하면 201, 이미 있는 그림이면 200이다.
-async fn 올린다(h: &Harness, owner: &Session, fixture: &str) -> Reply {
-    let mut body = format!(
-        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo\"\r\nContent-Type: application/octet-stream\r\n\r\n"
-    )
-    .into_bytes();
-    body.extend_from_slice(&그림(fixture));
-    body.extend_from_slice(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
-    h.post("/api/images")
-        .session(owner)
-        .body(&format!("multipart/form-data; boundary={BOUNDARY}"), body)
-        .await
-}
-
-/// 그림을 올리고 응답(`{id, url, width, height}`)을 돌려준다.
-async fn 올린_그림(h: &Harness, owner: &Session, fixture: &str) -> Value {
-    let reply = 올린다(h, owner, fixture).await;
-    assert!(reply.status.is_success(), "{}", reply.text());
-    reply.json()
-}
-
 /// 글쓰기 화면이 올린 그림으로 만드는 그림 노드: 그림 주소, 올릴 때 받은 가로·세로, 캡션.
 fn 그림_노드(image: &Value, caption: &str) -> Value {
     json!({
@@ -69,25 +38,9 @@ fn 글_주소(post: &Value) -> String {
     format!("/api/posts/{}", post["id"].as_str().unwrap())
 }
 
-/// 새 초안을 만들고 그 응답(JSON)을 돌려준다.
-async fn 새_초안(h: &Harness, owner: &Session) -> Value {
-    let reply = h.post("/api/posts").session(owner).await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()
-}
-
 /// 지금 받은 `version`으로 본문을 저장하고(자동 저장처럼), 저장한 글을 돌려준다.
 async fn 저장한다(h: &Harness, owner: &Session, post: &Value, body: Value) -> Value {
-    let reply = h
-        .put(&글_주소(post))
-        .session(owner)
-        .json(json!({
-            "title": "그림이 든 글",
-            "body": body,
-            "category_id": post["category_id"],
-            "version": post["version"],
-        }))
-        .await;
+    let reply = 글을_저장한다(h, owner, post, json!({ "title": "그림이 든 글", "body": body })).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     reply.json()
 }
@@ -239,7 +192,7 @@ async fn 초안을_지우면_그_글만_쓰던_그림도_지워진다(pool: PgPo
 
     assert!(!그림이_있다(&h, &owner, &png).await);
     // 지운 그림을 다시 올리면 새로 보관한다.
-    let again = 올린다(&h, &owner, "ownership.png").await;
+    let again = 그림을_올린다(&h, &owner, "image/png", &그림("ownership.png")).await;
     assert_eq!(again.status, StatusCode::CREATED, "{}", again.text());
 }
 

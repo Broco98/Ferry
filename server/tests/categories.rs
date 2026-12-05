@@ -339,24 +339,9 @@ async fn 하위_카테고리가_있는_카테고리는_지울_수_없다(pool: P
 
 // 글의 카테고리
 
-/// 새 초안을 만들고 그 응답(JSON)을 돌려준다.
-async fn 새_초안(h: &Harness, owner: &Session) -> Value {
-    let reply = h.post("/api/posts").session(owner).await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()
-}
-
 /// 글의 제목, 본문, 카테고리를 저장한다(자동 저장이 보내는 요청).
 async fn 저장한다(h: &Harness, owner: &Session, post: &Value, category_id: Value) -> Reply {
-    h.put(&format!("/api/posts/{}", post["id"].as_str().unwrap()))
-        .session(owner)
-        .json(json!({
-            "title": post["title"],
-            "body": post["body"],
-            "category_id": category_id,
-            "version": post["version"]
-        }))
-        .await
+    글을_저장한다(h, owner, post, json!({ "category_id": category_id })).await
 }
 
 /// 글을 다시 연다.

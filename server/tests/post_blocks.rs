@@ -9,13 +9,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 새 초안을 만들고 그 응답(JSON)을 돌려준다.
-async fn 새_초안(h: &Harness, owner: &Session) -> Value {
-    let reply = h.post("/api/posts").session(owner).await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()
-}
-
 fn 글_주소(post: &Value) -> String {
     format!("/api/posts/{}", post["id"].as_str().unwrap())
 }

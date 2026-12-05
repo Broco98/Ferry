@@ -9,33 +9,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// `server/tests/fixtures/images/<name>`의 바이트.
-fn 그림(name: &str) -> Vec<u8> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/images")
-        .join(name);
-    std::fs::read(&path).unwrap_or_else(|e| panic!("그림 fixture {}: {e}", path.display()))
-}
-
-const BOUNDARY: &str = "ferry-test-boundary";
-
-/// 그림을 올리고 응답(`{id, url, width, height}`)을 돌려준다.
-async fn 올린_그림(h: &Harness, owner: &Session, fixture: &str) -> Value {
-    let mut body = format!(
-        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo\"\r\nContent-Type: application/octet-stream\r\n\r\n"
-    )
-    .into_bytes();
-    body.extend_from_slice(&그림(fixture));
-    body.extend_from_slice(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
-    let reply = h
-        .post("/api/images")
-        .session(owner)
-        .body(&format!("multipart/form-data; boundary={BOUNDARY}"), body)
-        .await;
-    assert!(reply.status.is_success(), "{}", reply.text());
-    reply.json()
-}
-
 fn 그림_주소(image: &Value) -> &str {
     image["url"].as_str().unwrap()
 }
@@ -67,29 +40,10 @@ fn 글_주소(post: &Value) -> String {
     format!("/api/posts/{}", post["id"].as_str().unwrap())
 }
 
-/// 맨 위 카테고리를 만들고 그 ID를 돌려준다.
-async fn 카테고리(h: &Harness, owner: &Session) -> Value {
-    let reply = h
-        .post("/api/categories")
-        .session(owner)
-        .json(json!({ "name": "사진" }))
-        .await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()["id"].clone()
-}
-
 /// 지금 받은 `version`으로 본문을 이 그림들로 바꿔 저장하고(자동 저장처럼), 저장한 글을 돌려준다.
 async fn 저장한다(h: &Harness, owner: &Session, post: &Value, images: &[&Value]) -> Value {
-    let reply = h
-        .put(&글_주소(post))
-        .session(owner)
-        .json(json!({
-            "title": "그림이 든 글",
-            "body": 그림이_든_본문(images),
-            "category_id": post["category_id"],
-            "version": post["version"],
-        }))
-        .await;
+    let edit = json!({ "title": "그림이 든 글", "body": 그림이_든_본문(images) });
+    let reply = 글을_저장한다(h, owner, post, edit).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     reply.json()
 }
@@ -99,7 +53,7 @@ async fn 그림이_든_초안(h: &Harness, owner: &Session, images: &[&Value]) -
     let reply = h.post("/api/posts").session(owner).await;
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
     let mut post = reply.json();
-    post["category_id"] = 카테고리(h, owner).await;
+    post["category_id"] = json!(카테고리(h, owner, "사진").await);
     저장한다(h, owner, &post, images).await
 }
 

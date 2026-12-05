@@ -23,6 +23,7 @@
 
 pub mod clock;
 pub mod page;
+pub mod prepare;
 
 use std::{
     future::{Future, IntoFuture},
@@ -46,6 +47,9 @@ use tower::ServiceExt;
 
 pub use clock::FixedClock;
 pub use page::Page;
+// 테스트 파일마다 이 모듈을 따로 컴파일하므로, 준비 도우미를 하나도 쓰지 않는 파일이 있다.
+#[allow(unused_imports)]
+pub use prepare::*;
 
 /// 테스트 서버의 주인 비밀번호. 테스트 전용 값이다.
 pub const PASSWORD: &str = "test-owner-password";
