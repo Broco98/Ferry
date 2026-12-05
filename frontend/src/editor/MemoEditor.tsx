@@ -3,8 +3,8 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { ImagePlus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
+import { errorMessage } from '@/lib/error-message'
 import { UnreadableImageError } from '@/lib/shrink-image'
 import { fitsExtensions } from './fits-extensions'
 import { imagePosition, uploadImages } from './image-upload'
@@ -79,7 +79,7 @@ export function MemoEditor({ initialContent, onChange, autoFocus = false }: Memo
 
   function imageErrorMessage(e: unknown): string {
     if (e instanceof UnreadableImageError) return t('cardEdit.image.unreadable')
-    const reason = e instanceof ApiError ? t(`error.${e.code}`) : t('common.networkError')
+    const reason = errorMessage(e)
     return t('cardEdit.image.failed', { reason })
   }
 

@@ -24,9 +24,9 @@ import {
 } from 'lucide-react'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { errorMessage } from '@/lib/error-message'
 import { UnreadableImageError } from '@/lib/shrink-image'
 import './editor.css'
 import { fitsExtensions } from './fits-extensions'
@@ -104,7 +104,7 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
 
   function imageErrorMessage(e: unknown): string {
     if (e instanceof UnreadableImageError) return t('postEdit.image.unreadable')
-    const reason = e instanceof ApiError ? t(`error.${e.code}`) : t('common.networkError')
+    const reason = errorMessage(e)
     return t('postEdit.image.failed', { reason })
   }
 }

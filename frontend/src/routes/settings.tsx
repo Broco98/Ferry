@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/client'
 import { logOutEverywhere } from '@/api/session'
 import {
   AlertDialog,
@@ -15,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { errorMessage } from '@/lib/error-message'
 
 /** 설정. 지금은 모든 기기 로그아웃뿐이다. */
 export function SettingsPage() {
@@ -33,12 +33,7 @@ export function SettingsPage() {
 
   // 다른 기기가 로그아웃되지 않았을 수 있으니, 실패하면 이 화면에 남아 알린다.
   // 401(이미 로그아웃됨)은 router.tsx의 전역 처리기가 로그인 화면으로 보낸다.
-  let message: string | null = null
-  if (logout.error instanceof ApiError) {
-    message = t(`error.${logout.error.code}`)
-  } else if (logout.error) {
-    message = t('common.networkError')
-  }
+  const message = logout.error ? errorMessage(logout.error) : null
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 p-6">

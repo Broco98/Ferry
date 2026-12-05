@@ -5,7 +5,7 @@ import { ArrowLeft, EyeOff, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categoriesQuery, flattenCategories } from '@/api/categories'
-import { ApiError, versionConflict } from '@/api/client'
+import { versionConflict } from '@/api/client'
 import { deletePost, postAddress, postQuery, postsKey, publishPost, unpublishPost, updatePost } from '@/api/posts'
 import type { Post } from '@/api/types/Post'
 import type { PostState } from '@/api/types/PostState'
@@ -25,6 +25,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { PostEditor } from '@/editor/PostEditor'
 import { useAutosave } from '@/hooks/use-autosave'
+import { errorMessage } from '@/lib/error-message'
 
 const route = getRouteApi('/owner/posts/$postId')
 
@@ -36,12 +37,11 @@ export function PostEditPage() {
   const post = useQuery({ ...postQuery(postId), refetchOnMount: 'always', refetchOnWindowFocus: false })
 
   if (post.isError) {
-    const notFound = post.error instanceof ApiError && post.error.code === 'not_found'
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
         <BackLink />
         <p role="alert" className="text-sm text-destructive">
-          {notFound ? t('postEdit.notFound') : t('common.networkError')}
+          {errorMessage(post.error, { not_found: t('postEdit.notFound') })}
         </p>
       </main>
     )
@@ -231,14 +231,8 @@ function PostFields({
       ? null
       : publish.error instanceof SaveFailed
         ? t('postEdit.publish.saveFailed')
-        : publish.error instanceof ApiError
-          ? t(`error.${publish.error.code}`)
-          : t('common.networkError')
-  const unpublishProblem = !unpublish.isError
-    ? null
-    : unpublish.error instanceof ApiError
-      ? t(`error.${unpublish.error.code}`)
-      : t('common.networkError')
+        : errorMessage(publish.error)
+  const unpublishProblem = unpublish.isError ? errorMessage(unpublish.error) : null
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
@@ -272,7 +266,7 @@ function PostFields({
 
       {remove.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {remove.error instanceof ApiError ? t(`error.${remove.error.code}`) : t('common.networkError')}
+          {errorMessage(remove.error)}
         </p>
       )}
 

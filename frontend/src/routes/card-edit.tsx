@@ -5,7 +5,6 @@ import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cardQuery, cardsKey, createCard, deleteCard, updateCard } from '@/api/cards'
-import { ApiError } from '@/api/client'
 import type { Card } from '@/api/types/Card'
 import { ConflictDialog } from '@/components/conflict-dialog'
 import { TagInput } from '@/components/tag-input'
@@ -24,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { MemoEditor } from '@/editor/MemoEditor'
 import { emptyMemo, isMemoEmpty } from '@/editor/memo'
 import { useAutosave } from '@/hooks/use-autosave'
+import { errorMessage } from '@/lib/error-message'
 import { deviceTimeTitle } from '@/lib/format'
 
 const route = getRouteApi('/owner/cards/$cardId')
@@ -63,12 +63,11 @@ function ExistingCard({ id }: { id: string }) {
   const card = useQuery({ ...cardQuery(id), refetchOnMount: 'always', refetchOnWindowFocus: false })
 
   if (card.isError) {
-    const notFound = card.error instanceof ApiError && card.error.code === 'not_found'
     return (
       <Page>
         <BackLink />
         <p role="alert" className="text-sm text-destructive">
-          {notFound ? t('cardEdit.notFound') : t('common.networkError')}
+          {errorMessage(card.error, { not_found: t('cardEdit.notFound') })}
         </p>
       </Page>
     )
@@ -267,7 +266,7 @@ function CardFields({
 
       {remove.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {remove.error instanceof ApiError ? t(`error.${remove.error.code}`) : t('common.networkError')}
+          {errorMessage(remove.error)}
         </p>
       )}
 
