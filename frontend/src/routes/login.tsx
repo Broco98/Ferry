@@ -2,11 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/client'
 import { logIn, meQuery } from '@/api/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { errorMessage } from '@/lib/error-message'
 
 /** 비밀번호 칸 하나뿐인 로그인 화면. */
 export function LoginPage() {
@@ -28,13 +28,7 @@ export function LoginPage() {
     login.mutate(password)
   }
 
-  let message: string | null = null
-  if (login.error instanceof ApiError) {
-    message =
-      login.error.code === 'unauthorized' ? t('login.wrongPassword') : t(`error.${login.error.code}`)
-  } else if (login.error) {
-    message = t('common.networkError')
-  }
+  const message = login.error ? errorMessage(login.error, { unauthorized: t('login.wrongPassword') }) : null
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 p-6">

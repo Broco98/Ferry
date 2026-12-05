@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE posts\n           SET title = $3, body = $4, category_id = $5, version = version + 1, updated_at = $6\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at, number, published_on,\n                     (state = 'public' AND (title, body, category_id)\n                         IS DISTINCT FROM (published_title, published_body, published_category_id))\n                         AS \"has_changes!\"",
+  "query": "UPDATE posts\n           SET state = 'public',\n               number = $3,\n               published_on = $4,\n               published_title = title,\n               published_body = body,\n               published_category_id = category_id,\n               published_at = $5\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at, number, published_on, has_changes",
   "describe": {
     "columns": [
       {
@@ -126,18 +126,22 @@
       },
       {
         "ordinal": 10,
-        "name": "has_changes!",
+        "name": "has_changes",
         "type_info": "Bool",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "has_changes"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
         "Uuid",
-        "Text",
-        "Jsonb",
-        "Uuid",
+        "Int8",
+        "Date",
         "Timestamptz"
       ]
     },
@@ -152,8 +156,8 @@
       false,
       true,
       true,
-      null
+      false
     ]
   },
-  "hash": "e37f9165f46035ac1b9d2780800a2f4a6e839d084f2739ae789494aa80b7fe7d"
+  "hash": "e2c015bb2414c4f9f98061e333d33e788c25df97a83c864cb64400cd7209b9ba"
 }

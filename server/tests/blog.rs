@@ -8,7 +8,9 @@ use sqlx::PgPool;
 use support::*;
 
 #[sqlx::test]
-async fn 블로그를_하나_더_만들어도_각_주인은_자기_블로그만_본다(pool: PgPool) {
+async fn 블로그를_하나_더_만들어도_각_주인은_자기_블로그만_본다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let broco = h.log_in().await;
     let other = h.another_blog().await;
@@ -27,7 +29,9 @@ async fn 블로그를_하나_더_만들어도_각_주인은_자기_블로그만_
 }
 
 #[sqlx::test]
-async fn 블로그를_하나_더_만들어도_로그인과_다시_띄우기는_처음_블로그를_본다(pool: PgPool) {
+async fn 블로그를_하나_더_만들어도_로그인과_다시_띄우기는_처음_블로그를_본다(
+    pool: PgPool,
+) {
     let mut h = Harness::new(pool).await;
     h.another_blog().await;
 
@@ -41,7 +45,9 @@ async fn 블로그를_하나_더_만들어도_로그인과_다시_띄우기는_�
 }
 
 #[sqlx::test]
-async fn 서버를_다시_띄우면_블로그를_새로_만들지_않고_이름과_소개만_설정에_맞춘다(pool: PgPool) {
+async fn 서버를_다시_띄우면_블로그를_새로_만들지_않고_이름과_소개만_설정에_맞춘다(
+    pool: PgPool,
+) {
     let mut h = Harness::new(pool).await;
     let owner = h.log_in().await;
 
@@ -53,7 +59,11 @@ async fn 서버를_다시_띄우면_블로그를_새로_만들지_않고_이름�
     .await;
 
     let reply = h.get("/api/me").session(&owner).await;
-    assert_eq!(reply.status, StatusCode::OK, "같은 블로그라 세션이 그대로다");
+    assert_eq!(
+        reply.status,
+        StatusCode::OK,
+        "같은 블로그라 세션이 그대로다"
+    );
     assert_eq!(
         reply.json(),
         json!({ "blog_name": "새 이름", "blog_description": "새 소개" })

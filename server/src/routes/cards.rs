@@ -7,10 +7,9 @@ use serde_json::Value;
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::repositories::cards::CardOrder;
 use crate::{
     error::ApiError,
-    models::Owner,
+    models::{CardSort, Owner},
     repositories::cards::{CardRow, CardSummaryRow},
     routes::{AppState, json::Json, path::Path, query::Query},
     services::{
@@ -54,30 +53,6 @@ impl From<CardRow> for Card {
             version: row.version,
             created_at: row.created_at,
             updated_at: row.updated_at,
-        }
-    }
-}
-
-/// 카드 목록의 차례(`GET /api/cards?sort=`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
-pub enum CardSort {
-    /// 최근 만든 순(기본)
-    #[default]
-    CreatedDesc,
-    /// 최근 고친 순
-    UpdatedDesc,
-    /// 오래된 순
-    CreatedAsc,
-}
-
-impl From<CardSort> for CardOrder {
-    fn from(sort: CardSort) -> Self {
-        match sort {
-            CardSort::CreatedDesc => Self::CreatedDesc,
-            CardSort::UpdatedDesc => Self::UpdatedDesc,
-            CardSort::CreatedAsc => Self::CreatedAsc,
         }
     }
 }
@@ -194,7 +169,7 @@ async fn list(
     let query = ListQuery {
         search: params.q,
         tags: params.tags,
-        order: params.sort.into(),
+        order: params.sort,
         after: params.cursor.as_deref().map(str::parse).transpose()?,
     };
     let page = services::cards::list(&state.pool, owner.blog, query).await?;

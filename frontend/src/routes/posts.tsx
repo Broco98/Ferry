@@ -4,6 +4,7 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { createPost, postQuery, postsQuery } from '@/api/posts'
 import { Button } from '@/components/ui/button'
+import { errorMessage } from '@/lib/error-message'
 import { formatDateTime } from '@/lib/format'
 
 /** 글 목록: 내 글을 최근 고친 순으로, 상태와 함께 본다. 새 글을 만든다. */
@@ -40,13 +41,13 @@ export function PostsPage() {
 
       {create.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {t('common.networkError')}
+          {errorMessage(create.error)}
         </p>
       )}
 
       {posts.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {t('common.networkError')}
+          {errorMessage(posts.error)}
         </p>
       )}
 

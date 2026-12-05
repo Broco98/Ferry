@@ -59,7 +59,7 @@ function outline(body: Doc): string[] {
 
 const editorBody = (page: Page) => page.getByRole('textbox', { name: ko.postEdit.body })
 const figuresOnScreen = (page: Page) => editorBody(page).locator('figure img[src^="/media/"]')
-const uploading = (page: Page) => editorBody(page).getByText(ko.postEdit.image.uploading)
+const uploading = (page: Page) => editorBody(page).getByText(ko.image.uploading)
 
 /** 그림 올리기 요청을 붙잡아 둔다. 돌려준 함수를 부르면 보낸다. */
 async function holdUploads(page: Page): Promise<() => void> {
@@ -225,7 +225,7 @@ test('그림으로 읽을 수 없는 파일을 끌어다 놓으면 알리고 본
   const dropped = await dataTransfer(page, [{ name: 'notes.jpg', type: 'image/jpeg', bytes: Buffer.from('그림이 아니다') }])
   await target.dispatchEvent('drop', { dataTransfer: dropped, clientX: box.x + 4, clientY: box.y + box.height / 2 })
 
-  await expect(page.getByRole('alert')).toHaveText(ko.postEdit.image.unreadable)
+  await expect(page.getByRole('alert')).toHaveText(ko.image.unreadable)
   await expect(uploading(page)).toHaveCount(0)
   await expect(figuresOnScreen(page)).toHaveCount(0)
   await expect(editorBody(page)).toHaveText('글자만 있는 글')

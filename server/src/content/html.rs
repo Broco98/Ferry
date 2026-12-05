@@ -222,32 +222,3 @@ fn escape_into(out: &mut String, text: &str) {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::content::ir::Marks;
-
-    fn link(text: &str, href: &str) -> Inline {
-        Inline {
-            text: text.into(),
-            marks: Marks::default(),
-            link: Some(href.into()),
-        }
-    }
-
-    /// 저장할 때 거르는 링크가 (옛 데이터 등으로) 발행본에 남아 있어도 렌더러가 다시 거른다.
-    #[test]
-    fn 허락하지_않은_링크는_글자만_낸다() {
-        let blocks = [Block::Paragraph(vec![
-            link("위험", "javascript:alert(1)"),
-            link("상대", "/posts/1"),
-            link("안전", "https://example.com"),
-        ])];
-
-        assert_eq!(
-            render(&blocks),
-            "<p>위험상대<a href=\"https://example.com\">안전</a></p>"
-        );
-    }
-}

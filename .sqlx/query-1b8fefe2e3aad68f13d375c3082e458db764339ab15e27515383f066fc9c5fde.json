@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM images AS i\n           WHERE i.blog_id = $1 AND i.id = ANY($2)\n             AND NOT EXISTS (SELECT 1 FROM image_uses AS u WHERE u.image_id = i.id)\n           RETURNING i.file_name",
+  "query": "DELETE FROM images AS i\n           WHERE i.blog_id = $1 AND i.id = ANY($2) AND i.unsaved_upload_at IS NULL\n             AND NOT EXISTS (SELECT 1 FROM image_uses AS u WHERE u.image_id = i.id)\n           RETURNING i.file_name",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "9c671277967c16b39609152ad89d927e5066af002bf3994f187ce18a6a20fdbe"
+  "hash": "1b8fefe2e3aad68f13d375c3082e458db764339ab15e27515383f066fc9c5fde"
 }

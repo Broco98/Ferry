@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE images SET unsaved_upload_at = NULL\n           WHERE blog_id = $1 AND id = ANY($2) AND unsaved_upload_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7c2477c6f667349d7812ff308f4c0ad2bb2a0e7b74fd06f773ca5ed6e198043a"
+}

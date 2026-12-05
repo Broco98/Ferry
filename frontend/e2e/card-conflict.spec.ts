@@ -90,6 +90,41 @@ test('두 기기에서 같은 카드를 고치면 나중에 저장하는 쪽은 
   expect(card.version).toBeGreaterThan(kept.version)
 })
 
+test('카드의 메모에 이 화면이 모르는 블록이 있으면 메모를 고치지 못하게 하고 알리며, 메모는 받은 그대로 둔다', async ({
+  page,
+}) => {
+  await logIn(page)
+  const created = await page.request.post('/api/cards', {
+    headers: { 'X-Ferry': '1' },
+    data: { title: '새 블록이 든 카드', tags: [], memo: { type: 'doc', content: [paragraph('처음 메모')] } },
+  })
+  expect(created.status()).toBe(201)
+  const { id } = (await created.json()) as Card
+  // 다른 기기(더 새 Ferry)가 이 화면이 모르는 블록을 넣어 저장했다.
+  // 이 서버도 그 블록을 모르므로, 카드를 여는 응답에 블록을 넣어 흉내 낸다.
+  const theirMemo = {
+    type: 'doc',
+    content: [paragraph('다른 기기 메모'), { type: 'futureBlock', attrs: { id: 'x' } }],
+  }
+  await page.route(`**/api/cards/${id}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const response = await route.fetch()
+    const json = (await response.json()) as Card
+    return route.fulfill({ response, json: { ...json, memo: theirMemo } })
+  })
+
+  await page.goto(`/admin/cards/${id}`)
+
+  await expect(page.getByText(ko.cardEdit.unknownContent)).toBeVisible()
+  await expect(memo(page)).toHaveAttribute('contenteditable', 'false')
+  await expect(page.getByRole('button', { name: ko.cardEdit.image.add })).toHaveCount(0)
+
+  // 제목을 고쳐도 메모는 받은 그대로 보낸다(에디터가 모르는 블록을 빼고 지우지 않는다).
+  const put = page.waitForRequest((request) => request.method() === 'PUT')
+  await title(page).fill('이 기기 제목')
+  expect((await put).postDataJSON()).toMatchObject({ title: '이 기기 제목', memo: theirMemo })
+})
+
 test('충돌 창에서 다른 기기 내용을 불러오면 화면이 그 내용으로 바뀌고, 이어 고친 것은 그 위에 저장된다', async ({
   page: phone,
   browser,

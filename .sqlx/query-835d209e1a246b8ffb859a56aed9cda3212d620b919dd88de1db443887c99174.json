@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE posts SET state = 'private'\n           WHERE blog_id = $1 AND id = $2\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at, number, published_on, false AS \"has_changes!\"",
+  "query": "INSERT INTO posts (id, blog_id, state, title, body, version, created_at, updated_at)\n           VALUES ($1, $2, 'draft', $3, $4, 1, $5, $5)\n           RETURNING id, state AS \"state: PostState\", title, body, category_id, version,\n                     created_at, updated_at, number, published_on, has_changes",
   "describe": {
     "columns": [
       {
@@ -126,15 +126,23 @@
       },
       {
         "ordinal": 10,
-        "name": "has_changes!",
+        "name": "has_changes",
         "type_info": "Bool",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "has_changes"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid"
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Timestamptz"
       ]
     },
     "nullable": [
@@ -148,8 +156,8 @@
       false,
       true,
       true,
-      null
+      false
     ]
   },
-  "hash": "ccabc8f81df6ede53bc2b82ad3e09df865e9c6ec313e404a00aefa6179fed6a5"
+  "hash": "835d209e1a246b8ffb859a56aed9cda3212d620b919dd88de1db443887c99174"
 }

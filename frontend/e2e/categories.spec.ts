@@ -31,7 +31,7 @@ async function createChild(page: Page, parent: string, name: string) {
 
 test('주인은 카테고리를 2단계까지 나누고, 이름을 바꾸고, 확인을 거쳐 지운다', async ({ page }) => {
   await logIn(page)
-  await page.getByRole('link', { name: ko.home.categories }).click()
+  await page.getByRole('link', { name: ko.admin.categories }).click()
   await expect(page).toHaveURL(/\/admin\/categories$/)
   await expect(page.getByRole('heading', { name: ko.categories.title })).toBeVisible()
 

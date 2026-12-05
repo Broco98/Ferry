@@ -8,6 +8,7 @@ import type { CardSort } from '@/api/types/CardSort'
 import type { CardSummary } from '@/api/types/CardSummary'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { errorMessage } from '@/lib/error-message'
 import { formatDateTime } from '@/lib/format'
 import { NEW_CARD } from '@/routes/card-edit'
 
@@ -134,7 +135,7 @@ export function CardsPage() {
 
       {cards.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {t('common.networkError')}
+          {errorMessage(cards.error)}
         </p>
       )}
 

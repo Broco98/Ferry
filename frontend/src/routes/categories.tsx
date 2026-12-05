@@ -11,7 +11,6 @@ import {
   deleteCategory,
   renameCategory,
 } from '@/api/categories'
-import { ApiError } from '@/api/client'
 import type { CategoryTreeNode } from '@/api/types/CategoryTreeNode'
 import {
   AlertDialog,
@@ -26,6 +25,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { errorMessage } from '@/lib/error-message'
 
 /** 카테고리 관리: 트리를 보고, 만들고, 이름을 바꾸고, 확인을 거쳐 지운다. */
 export function CategoriesPage() {
@@ -54,7 +54,7 @@ export function CategoriesPage() {
 
       {categories.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {t('common.networkError')}
+          {errorMessage(categories.error)}
         </p>
       )}
       {categories.data && categories.data.categories.length === 0 && (
@@ -145,7 +145,7 @@ function CategoryItem({ node, depth }: { node: CategoryTreeNode; depth: number }
 
       {remove.isError && (
         <p role="alert" className="pb-1 text-sm break-keep text-destructive">
-          {errorMessage(remove.error, t)}
+          {errorMessage(remove.error)}
         </p>
       )}
 
@@ -233,16 +233,9 @@ function NameForm({
       </div>
       {save.isError && (
         <p role="alert" className="text-sm break-keep text-destructive">
-          {errorMessage(save.error, t)}
+          {errorMessage(save.error, { validation: t('categories.nameTaken') })}
         </p>
       )}
     </form>
   )
-}
-
-/** 카테고리 API 오류의 문구. 이름은 비우지 못하게 막으므로, validation은 이름이 겹친 것이다. */
-function errorMessage(error: Error, t: ReturnType<typeof useTranslation>['t']): string {
-  if (!(error instanceof ApiError)) return t('common.networkError')
-  if (error.code === 'validation') return t('categories.nameTaken')
-  return t(`error.${error.code}`)
 }

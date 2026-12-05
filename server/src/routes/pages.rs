@@ -65,9 +65,9 @@ impl From<ApiError> for PageError {
 }
 
 impl From<askama::Error> for PageError {
+    /// 서버 안 오류다. 다른 서버 안 오류처럼 [`ApiError::internal`]이 원인을 로그에 남긴다.
     fn from(e: askama::Error) -> Self {
-        ApiError::internal(format!("템플릿: {e}"));
-        PageError::Internal
+        ApiError::internal(format!("템플릿: {e}")).into()
     }
 }
 
@@ -116,7 +116,7 @@ async fn home(
         if list.posts.is_empty() && number > 1 {
             return Err(PageError::NotFound);
         }
-        let profile = services::reading::blog(&state.pool, blog).await?;
+        let profile = services::blogs::profile(&state.pool, blog).await?;
         Ok(HomePage {
             blog_name: &profile.name,
             blog_description: &profile.description,
@@ -169,7 +169,7 @@ async fn post(
         let post = services::reading::post(&state.pool, blog, number)
             .await?
             .ok_or(PageError::NotFound)?;
-        let profile = services::reading::blog(&state.pool, blog).await?;
+        let profile = services::blogs::profile(&state.pool, blog).await?;
         Ok(PostPage {
             blog_name: &profile.name,
             title: templates::post_title(&post.title),
@@ -208,7 +208,7 @@ async fn category(
         if list.posts.is_empty() {
             return Err(PageError::NotFound);
         }
-        let profile = services::reading::blog(&state.pool, blog).await?;
+        let profile = services::blogs::profile(&state.pool, blog).await?;
         let base = format!("/categories/{number}");
         Ok(CategoryPage {
             blog_name: &profile.name,
@@ -240,7 +240,7 @@ pub async fn not_found(State(state): State<AppState>, RequestBlog(blog): Request
 /// 404 페이지. 없는 것은 모두 이 한 페이지다.
 async fn not_found_page(state: &AppState, blog: BlogId) -> Response {
     let page = async {
-        let profile = services::reading::blog(&state.pool, blog).await?;
+        let profile = services::blogs::profile(&state.pool, blog).await?;
         Ok::<_, PageError>(
             NotFoundPage {
                 blog_name: &profile.name,

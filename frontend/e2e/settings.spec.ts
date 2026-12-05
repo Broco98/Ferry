@@ -19,7 +19,7 @@ test('주인은 휴대폰을 잃어버리면 설정에서 모든 기기를 로�
   await logIn(phone)
   await logIn(laptop)
 
-  await phone.getByRole('link', { name: ko.home.settings }).click()
+  await phone.getByRole('link', { name: ko.admin.settings }).click()
   await expect(phone).toHaveURL(/\/admin\/settings$/)
 
   // 확인 창에서 취소하면 아무 일도 없다.

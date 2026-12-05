@@ -1,7 +1,7 @@
 //! 글.
 //!
-//! "고친 내용"(`has_changes`)은 읽을 때마다 SQL에서 센다: 상태가 공개이고, 지금의 제목, 본문, 카테고리 중
-//! 하나라도 발행본과 다르다. 본문(jsonb)은 키 차례와 상관없이 비교한다.
+//! "고친 내용"(`has_changes`)은 `posts.has_changes` 생성 열이 센다(마이그레이션 `post_has_changes`):
+//! 상태가 공개이고, 지금의 제목, 본문, 카테고리 중 하나라도 발행본과 다르다.
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::Value;
@@ -42,7 +42,7 @@ pub async fn insert_draft(
         r#"INSERT INTO posts (id, blog_id, state, title, body, version, created_at, updated_at)
            VALUES ($1, $2, 'draft', $3, $4, 1, $5, $5)
            RETURNING id, state AS "state: PostState", title, body, category_id, version,
-                     created_at, updated_at, number, published_on, false AS "has_changes!""#,
+                     created_at, updated_at, number, published_on, has_changes"#,
         Uuid::now_v7(),
         blog.as_uuid(),
         title,
@@ -72,9 +72,7 @@ pub async fn list(
     sqlx::query_as!(
         PostSummaryRow,
         r#"SELECT id, state AS "state: PostState", title, updated_at, number,
-                  (state = 'public' AND (title, body, category_id)
-                      IS DISTINCT FROM (published_title, published_body, published_category_id))
-                      AS "has_changes!"
+                  has_changes
            FROM posts
            WHERE blog_id = $1 AND ($2::post_state IS NULL OR state = $2)
            ORDER BY updated_at DESC, id DESC"#,
@@ -95,9 +93,7 @@ pub async fn of_blog(
         PostRow,
         r#"SELECT id, state AS "state: PostState", title, body, category_id, version,
                   created_at, updated_at, number, published_on,
-                  (state = 'public' AND (title, body, category_id)
-                      IS DISTINCT FROM (published_title, published_body, published_category_id))
-                      AS "has_changes!"
+                  has_changes
            FROM posts WHERE blog_id = $1 AND id = $2"#,
         blog.as_uuid(),
         id,
@@ -116,9 +112,7 @@ pub async fn lock(
         PostRow,
         r#"SELECT id, state AS "state: PostState", title, body, category_id, version,
                   created_at, updated_at, number, published_on,
-                  (state = 'public' AND (title, body, category_id)
-                      IS DISTINCT FROM (published_title, published_body, published_category_id))
-                      AS "has_changes!"
+                  has_changes
            FROM posts WHERE blog_id = $1 AND id = $2
            FOR UPDATE"#,
         blog.as_uuid(),
@@ -151,7 +145,7 @@ pub async fn publish(
                published_at = $5
            WHERE blog_id = $1 AND id = $2
            RETURNING id, state AS "state: PostState", title, body, category_id, version,
-                     created_at, updated_at, number, published_on, false AS "has_changes!""#,
+                     created_at, updated_at, number, published_on, has_changes"#,
         blog.as_uuid(),
         id,
         number,
@@ -171,7 +165,7 @@ pub async fn unpublish(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx:
         r#"UPDATE posts SET state = 'private'
            WHERE blog_id = $1 AND id = $2
            RETURNING id, state AS "state: PostState", title, body, category_id, version,
-                     created_at, updated_at, number, published_on, false AS "has_changes!""#,
+                     created_at, updated_at, number, published_on, has_changes"#,
         blog.as_uuid(),
         id,
     )
@@ -316,9 +310,7 @@ pub async fn update(
            WHERE blog_id = $1 AND id = $2
            RETURNING id, state AS "state: PostState", title, body, category_id, version,
                      created_at, updated_at, number, published_on,
-                     (state = 'public' AND (title, body, category_id)
-                         IS DISTINCT FROM (published_title, published_body, published_category_id))
-                         AS "has_changes!""#,
+                     has_changes"#,
         blog.as_uuid(),
         id,
         title,

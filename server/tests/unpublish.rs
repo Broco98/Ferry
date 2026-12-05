@@ -7,17 +7,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 맨 위 카테고리를 만들고 그 ID를 돌려준다.
-async fn 카테고리(h: &Harness, owner: &Session, name: &str) -> String {
-    let reply = h
-        .post("/api/categories")
-        .session(owner)
-        .json(json!({ "name": name }))
-        .await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()["id"].as_str().unwrap().to_owned()
-}
-
 /// 글자 하나만 든 본문.
 fn 본문(text: &str) -> Value {
     json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": text }] }] })
@@ -35,16 +24,12 @@ async fn 저장한다(
     title: &str,
     category: Option<&str>,
 ) -> Value {
-    let reply = h
-        .put(&format!("/api/posts/{}", 글_id(post)))
-        .session(owner)
-        .json(json!({
-            "title": title,
-            "body": 본문(&format!("{title}의 본문")),
-            "category_id": category,
-            "version": post["version"],
-        }))
-        .await;
+    let edit = json!({
+        "title": title,
+        "body": 본문(&format!("{title}의 본문")),
+        "category_id": category,
+    });
+    let reply = 글을_저장한다(h, owner, post, edit).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     reply.json()
 }

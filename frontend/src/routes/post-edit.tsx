@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import type { JSONContent } from '@tiptap/core'
-import { ArrowLeft, EyeOff, Send, Trash2 } from 'lucide-react'
+import { EyeOff, Send, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { categoriesQuery, flattenCategories } from '@/api/categories'
-import { ApiError, versionConflict } from '@/api/client'
+import { versionConflict } from '@/api/client'
 import { deletePost, postAddress, postQuery, postsKey, publishPost, unpublishPost, updatePost } from '@/api/posts'
 import type { Post } from '@/api/types/Post'
 import type { PostState } from '@/api/types/PostState'
 import { CategorySelect } from '@/components/category-select'
 import { ConflictDialog } from '@/components/conflict-dialog'
+import { BackLink, SaveStatus, useReload, useRemoveThenLeave, useSavingAutosave } from '@/components/edit-page'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +25,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { PostEditor } from '@/editor/PostEditor'
-import { useAutosave } from '@/hooks/use-autosave'
+import { errorMessage } from '@/lib/error-message'
 
 const route = getRouteApi('/owner/posts/$postId')
 
@@ -36,12 +37,11 @@ export function PostEditPage() {
   const post = useQuery({ ...postQuery(postId), refetchOnMount: 'always', refetchOnWindowFocus: false })
 
   if (post.isError) {
-    const notFound = post.error instanceof ApiError && post.error.code === 'not_found'
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
-        <BackLink />
+        <PostsLink />
         <p role="alert" className="text-sm text-destructive">
-          {notFound ? t('postEdit.notFound') : t('common.networkError')}
+          {errorMessage(post.error, { not_found: t('postEdit.notFound') })}
         </p>
       </main>
     )
@@ -50,16 +50,9 @@ export function PostEditPage() {
   return <PostForm key={post.data.id} post={post.data} />
 }
 
-function BackLink() {
+function PostsLink() {
   const { t } = useTranslation()
-  return (
-    <Button variant="ghost" size="sm" className="self-start" asChild>
-      <Link to="/posts">
-        <ArrowLeft data-icon="inline-start" />
-        {t('postEdit.back')}
-      </Link>
-    </Button>
-  )
+  return <BackLink to="/posts">{t('postEdit.back')}</BackLink>
 }
 
 interface Draft {
@@ -74,14 +67,8 @@ interface Draft {
  * 버전 충돌에서 "다른 기기 내용 불러오기"를 고르면 받은 글로 입력 칸을 새로 만든다(에디터는 처음 문서만 읽는다).
  */
 function PostForm({ post }: { post: Post }) {
-  const [loaded, setLoaded] = useState<{ post: Post; count: number } | null>(null)
-  return (
-    <PostFields
-      key={loaded?.count ?? 0}
-      post={loaded?.post ?? post}
-      onLoad={(theirs) => setLoaded((prev) => ({ post: theirs, count: (prev?.count ?? 0) + 1 }))}
-    />
-  )
+  const reload = useReload(post)
+  return <PostFields key={reload.key} post={reload.value} onLoad={reload.load} />
 }
 
 /** 글의 입력 칸과 발행 막대. `post`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다). */
@@ -95,7 +82,6 @@ function PostFields({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const [title, setTitle] = useState(post.title)
   const [categoryId, setCategoryId] = useState(post.category_id)
   const draft = useRef<Draft>({ title: post.title, body: post.body as JSONContent, categoryId: post.category_id })
@@ -111,20 +97,15 @@ function PostFields({
     void queryClient.invalidateQueries({ queryKey: [...postsKey, 'list'] })
   }
 
-  const save = useMutation({
-    mutationFn: ({ value, keepalive }: { value: Draft; keepalive: boolean }) =>
+  const autosave = useSavingAutosave<Draft, Post>(
+    (value, { keepalive }) =>
       updatePost(
         post.id,
         { title: value.title, body: value.body, category_id: value.categoryId, version: version.current },
         { keepalive },
       ),
-    onSuccess: received,
-  })
-  const autosave = useAutosave<Draft, Post>({
-    save: async (value, { keepalive }) => {
-      await save.mutateAsync({ value, keepalive })
-    },
-  })
+    received,
+  )
 
   // 발행: 화면의 내용을 먼저 저장하고, 그 version으로 발행한다. 그래야 화면에 보이는 글이 발행본이 된다.
   const [needCategory, setNeedCategory] = useState(false)
@@ -167,13 +148,11 @@ function PostFields({
     unpublish.mutate()
   }
 
-  const remove = useMutation({
-    mutationFn: () => deletePost(post.id),
-    onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: postQuery(post.id).queryKey })
-      await queryClient.invalidateQueries({ queryKey: [...postsKey, 'list'] })
-      await navigate({ to: '/posts' })
-    },
+  const remove = useRemoveThenLeave({
+    remove: () => deletePost(post.id),
+    queryKey: () => postQuery(post.id).queryKey,
+    listKey: [...postsKey, 'list'],
+    to: '/posts',
   })
 
   function changeTitle(value: string) {
@@ -231,30 +210,15 @@ function PostFields({
       ? null
       : publish.error instanceof SaveFailed
         ? t('postEdit.publish.saveFailed')
-        : publish.error instanceof ApiError
-          ? t(`error.${publish.error.code}`)
-          : t('common.networkError')
-  const unpublishProblem = !unpublish.isError
-    ? null
-    : unpublish.error instanceof ApiError
-      ? t(`error.${unpublish.error.code}`)
-      : t('common.networkError')
+        : errorMessage(publish.error)
+  const unpublishProblem = unpublish.isError ? errorMessage(unpublish.error) : null
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
       <header className="flex items-center justify-between gap-2">
-        <BackLink />
+        <PostsLink />
         <div className="flex items-center gap-3">
-          <span
-            role="status"
-            className={
-              autosave.status === 'error' || autosave.status === 'conflict'
-                ? 'text-sm text-destructive'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {status}
-          </span>
+          <SaveStatus status={autosave.status} text={status} />
           <span className="rounded-md bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
             {t(`posts.state.${current.state}`)}
           </span>
@@ -272,7 +236,7 @@ function PostFields({
 
       {remove.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {remove.error instanceof ApiError ? t(`error.${remove.error.code}`) : t('common.networkError')}
+          {errorMessage(remove.error)}
         </p>
       )}
 

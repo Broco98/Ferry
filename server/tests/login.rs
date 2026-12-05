@@ -89,14 +89,19 @@ async fn 로그아웃하면_그_기기만_로그아웃된다(pool: PgPool) {
     let reply = h.delete("/api/session").session(&phone).await;
 
     assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
-    let removal = reply.cookie(SESSION_COOKIE).expect("쿠키를 지우는 Set-Cookie");
+    let removal = reply
+        .cookie(SESSION_COOKIE)
+        .expect("쿠키를 지우는 Set-Cookie");
     assert_eq!(removal.value(), "");
     assert_eq!(removal.path(), Some("/"));
     assert_eq!(
         h.get("/api/me").session(&phone).await.status,
         StatusCode::UNAUTHORIZED
     );
-    assert_eq!(h.get("/api/me").session(&laptop).await.status, StatusCode::OK);
+    assert_eq!(
+        h.get("/api/me").session(&laptop).await.status,
+        StatusCode::OK
+    );
 }
 
 #[sqlx::test]

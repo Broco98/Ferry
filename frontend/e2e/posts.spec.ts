@@ -19,7 +19,7 @@ async function hideTab(page: Page) {
 
 test('주인은 새 글을 쓰고, 탭을 닫았다 열어도 쓰던 글이 남아 있다', async ({ page, context }) => {
   await logIn(page)
-  await page.getByRole('link', { name: ko.home.posts }).click()
+  await page.getByRole('link', { name: ko.admin.posts }).click()
   await page.getByRole('button', { name: ko.posts.new }).click()
   await expect(page).toHaveURL(/\/admin\/posts\/[0-9a-f-]{36}$/)
   const address = page.url()

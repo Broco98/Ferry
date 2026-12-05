@@ -8,17 +8,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 맨 위 카테고리를 만들고 그 ID를 돌려준다.
-async fn 카테고리(h: &Harness, owner: &Session, name: &str) -> String {
-    let reply = h
-        .post("/api/categories")
-        .session(owner)
-        .json(json!({ "name": name }))
-        .await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()["id"].as_str().unwrap().to_owned()
-}
-
 /// 제목, 본문, 카테고리를 넣어 저장한 초안.
 async fn 초안(h: &Harness, owner: &Session, title: &str, body: Value, category: &str) -> Value {
     let created = h.post("/api/posts").session(owner).await.json();

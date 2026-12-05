@@ -15,13 +15,6 @@ fn 주소(post: &Value) -> String {
     format!("/api/posts/{}", post["id"].as_str().expect("글 id"))
 }
 
-/// 새 초안을 만들고 그 응답(JSON)을 돌려준다.
-async fn 새_초안(h: &Harness, owner: &Session) -> Value {
-    let reply = h.post("/api/posts").session(owner).await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()
-}
-
 /// 글을 `version`과 함께 저장하고(자동 저장이 보내는 요청) 그 응답을 돌려준다.
 async fn 저장한다(
     h: &Harness,
@@ -31,15 +24,13 @@ async fn 저장한다(
     category: Option<&str>,
     version: &Value,
 ) -> Reply {
-    h.put(&주소(post))
-        .session(owner)
-        .json(json!({
-            "title": title,
-            "body": 본문(&format!("{title}의 본문")),
-            "category_id": category,
-            "version": version,
-        }))
-        .await
+    let edit = json!({
+        "title": title,
+        "body": 본문(&format!("{title}의 본문")),
+        "category_id": category,
+        "version": version,
+    });
+    글을_저장한다(h, owner, post, edit).await
 }
 
 #[sqlx::test]
@@ -95,17 +86,6 @@ async fn 충돌에서_돌려받은_version으로_다시_보내면_이_기기_내
     );
     let reopened = h.get(&주소(&post)).session(&owner).await.json();
     assert_eq!(reopened, overwritten, "글은 이 기기 내용이다");
-}
-
-/// 카테고리를 만들고 그 ID를 돌려준다.
-async fn 카테고리(h: &Harness, owner: &Session, name: &str) -> String {
-    let reply = h
-        .post("/api/categories")
-        .session(owner)
-        .json(json!({ "name": name }))
-        .await;
-    assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
-    reply.json()["id"].as_str().unwrap().to_owned()
 }
 
 #[sqlx::test]

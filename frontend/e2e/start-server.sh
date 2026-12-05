@@ -14,7 +14,8 @@ docker compose -p ferry exec -T db createdb -U ferry "$db"
 
 pnpm -C frontend build
 # 새 DB에는 아직 표가 없다. 쿼리 검사는 커밋한 .sqlx 캐시로 한다.
-SQLX_OFFLINE=true cargo build -p ferry --bin ferry
+# e2e 기능: 테스트 전용 설정 FERRY_LINK_PREVIEW_ALLOW_PRIVATE를 읽는 빌드(배포하는 빌드는 이 값이 있으면 뜨지 않는다).
+SQLX_OFFLINE=true cargo build -p ferry --bin ferry --features e2e
 
 media=$(mktemp -d)
 export DATABASE_URL="postgres://ferry:ferry@localhost:$db_port/$db"

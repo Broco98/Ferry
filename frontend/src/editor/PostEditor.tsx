@@ -1,4 +1,4 @@
-import { getSchema, type Editor, type Extensions, type JSONContent } from '@tiptap/core'
+import type { Editor, JSONContent } from '@tiptap/core'
 import { DragHandle } from '@tiptap/extension-drag-handle-react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import {
@@ -24,11 +24,11 @@ import {
 } from 'lucide-react'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { UnreadableImageError } from '@/lib/shrink-image'
+import { imageErrorMessage } from '@/lib/error-message'
 import './editor.css'
+import { fitsExtensions } from './fits-extensions'
 import { isAllowedLink, postExtensions } from './post-extensions'
 
 interface PostEditorProps {
@@ -42,13 +42,13 @@ interface PostEditorProps {
  * 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. `/` 메뉴로 블록을 고르고, 손잡이로 블록을 끌어 옮긴다.
  * 사진은 끌어다 놓거나, 붙여 넣거나, `/` 메뉴의 그림으로 골라 넣는다(post-images.ts). 넣지 못한 사진은 알린다.
  *
- * 처음 문서에 이 에디터가 모르는 노드나 마크가 있으면(더 새 Ferry를 쓰는 다른 기기가 저장한 글) 고치지 못하게 열고 알린다.
- * Tiptap은 그런 문서를 빈 문서로 여는데, 그대로 고치면 자동 저장이 본문 전체를 덮어쓰기 때문이다. onChange도 부르지 않는다.
+ * 처음 문서에 이 에디터가 모르는 노드나 마크가 있으면(더 새 Ferry를 쓰는 다른 기기가 저장한 글) 고치지 못하게 열고 알린다
+ * (fits-extensions.ts). onChange도 부르지 않는다.
  */
 export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('postEdit.bodyPlaceholder')
-  const uploading = t('postEdit.image.uploading')
+  const uploading = t('image.uploading')
   const label = t('postEdit.body')
   // 넣지 못한 사진(마지막 것). 새 사진을 넣기 시작하면 지운다. setImageError는 바뀌지 않으므로 확장 목록을 다시 만들지 않는다.
   const [imageError, setImageError] = useState<unknown>(null)
@@ -100,22 +100,6 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
       <EditorContent editor={editor} className="relative" />
     </div>
   )
-
-  function imageErrorMessage(e: unknown): string {
-    if (e instanceof UnreadableImageError) return t('postEdit.image.unreadable')
-    const reason = e instanceof ApiError ? t(`error.${e.code}`) : t('common.networkError')
-    return t('postEdit.image.failed', { reason })
-  }
-}
-
-/** 문서가 이 확장 목록의 노드와 마크만으로 되어 있고 모양도 맞는가. */
-function fitsExtensions(extensions: Extensions, doc: JSONContent): boolean {
-  try {
-    getSchema(extensions).nodeFromJSON(doc).check()
-    return true
-  } catch {
-    return false
-  }
 }
 
 /** 블록(문단, 제목)과 글자 서식 단추. 그 밖의 블록은 `/` 메뉴(slash-command.tsx)로 넣는다. 표 안에서는 표 단추가 더 보인다. */

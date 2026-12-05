@@ -216,6 +216,6 @@ pub async fn delete(
     .await?;
     repositories::posts::delete(&mut *tx, blog, id).await?;
     tx.commit().await?;
-    released.remove_files(storage).await;
+    released.remove_files(pool, storage).await;
     Ok(())
 }
