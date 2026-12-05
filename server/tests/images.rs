@@ -589,6 +589,31 @@ async fn 올렸지만_어느_카드에도_저장하지_않은_그림은_카드�
 }
 
 #[sqlx::test]
+async fn 카드가_쓰는_그림을_다시_올리면_그_카드를_지워도_다시_올린_그림은_남는다(
+    pool: PgPool,
+) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let png = 올린_그림_주소(&h, &owner, "ownership.png").await;
+    let card = 카드를_만든다(&h, &owner, "먼저 쓴 카드", 그림이_든_메모("", &[&png])).await;
+    // 새 카드 화면에서 같은 사진을 다시 올렸다. 새 카드는 아직 저장하지 않았다.
+    let again = 올린_그림_주소(&h, &owner, "ownership.png").await;
+    assert_eq!(again, png);
+
+    카드를_지운다(&h, &owner, &card).await;
+
+    assert!(
+        그림이_있다(&h, &owner, &png).await,
+        "올렸지만 어느 문서에도 저장하지 않은 그림"
+    );
+    // 새 카드에 저장한 뒤에는 그 카드를 지울 때 함께 정리한다.
+    let new_card = 카드를_만든다(&h, &owner, "새 카드", 그림이_든_메모("", &[&png])).await;
+    assert!(그림이_있다(&h, &owner, &png).await);
+    카드를_지운다(&h, &owner, &new_card).await;
+    assert!(!그림이_있다(&h, &owner, &png).await);
+}
+
+#[sqlx::test]
 async fn 같은_그림을_두_번_올리면_하나로_보관한다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;

@@ -30,6 +30,10 @@ pub struct Uploaded {
 }
 
 /// 그림을 검사하고 이 블로그에 보관한다. 블로그에 같은 그림이 이미 있으면 그 그림을 준다.
+///
+/// 어느 쪽이든 그림은 "올렸지만 아직 어느 문서에도 저장하지 않은 그림"이 되어, 문서에 저장하기 전에는
+/// 정리([`release`])하지 않는다. 이미 다른 문서가 쓰는 그림을 새 문서에 다시 올린 뒤, 새 문서를 저장하기 전에
+/// 옛 문서를 지워도 그림이 남는다.
 pub async fn upload(
     pool: &PgPool,
     storage: &Storage,
@@ -39,14 +43,17 @@ pub async fn upload(
 ) -> Result<Uploaded, ApiError> {
     let checked = inspect(bytes)?;
     let file = ImageFile::of(bytes, checked.format);
-    // 파일을 먼저 둔다. 행을 더하다 실패하면 아무도 가리키지 않는 파일만 남는다(행만 있고 파일이 없는 것보다 낫다).
+    let name = file.name();
+    let mut tx = pool.begin().await?;
+    // 행을 지운 그림의 파일 지우기([`Released::remove_files`])와 끼어들지 않게 한다.
+    repositories::images::lock_file(&mut *tx, blog, &name).await?;
+    // 파일을 먼저 둔다. 행을 적다 실패하면 아무도 가리키지 않는 파일만 남는다(행만 있고 파일이 없는 것보다 낫다).
     storage
         .put(blog, &file, bytes)
         .await
-        .map_err(|e| ApiError::internal(format!("그림 {}을 보관하지 못했다: {e}", file.name())))?;
-    let name = file.name();
-    let inserted = repositories::images::insert(
-        pool,
+        .map_err(|e| ApiError::internal(format!("그림 {name}을 보관하지 못했다: {e}")))?;
+    let uploaded = repositories::images::upload(
+        &mut *tx,
         blog,
         &name,
         checked.width,
@@ -54,17 +61,11 @@ pub async fn upload(
         clock.now(),
     )
     .await?;
-    let created = inserted.is_some();
-    let image = match inserted {
-        Some(image) => image,
-        None => repositories::images::by_file_name(pool, blog, &name)
-            .await?
-            .ok_or_else(|| ApiError::internal(format!("그림 {name}이 있다더니 없다")))?,
-    };
+    tx.commit().await?;
     Ok(Uploaded {
-        image,
+        image: uploaded.image,
         file,
-        created,
+        created: uploaded.created,
     })
 }
 
@@ -125,6 +126,9 @@ fn inspect(bytes: &[u8]) -> Result<Inspected, ApiError> {
 /// 문서를 저장(발행)하는 트랜잭션에서 부른다. 문서에서 빠진 그림은 지우지 않는다(문서를 지울 때만 정리한다).
 ///
 /// 이 블로그에 없는 그림(올리지 않았거나 다른 블로그의 그림)은 적지 않는다. 그런 그림은 주인도 열 수 없다.
+///
+/// 카드나 글의 지금 본문이 새로 쓰게 된 그림은 "올렸지만 아직 어느 문서에도 저장하지 않은 그림"에서 뺀다
+/// (이제 문서를 지울 때 정리한다). 발행본은 이미 저장한 본문을 굳힌 것이라 빼지 않는다.
 pub async fn record_uses(
     conn: &mut PgConnection,
     blog: BlogId,
@@ -132,12 +136,16 @@ pub async fn record_uses(
     files: &[ImageFile],
 ) -> Result<(), ApiError> {
     let names: Vec<String> = files.iter().map(ImageFile::name).collect();
-    repositories::images::set_uses(conn, blog, user, &names).await?;
+    let newly_used = repositories::images::set_uses(&mut *conn, blog, user, &names).await?;
+    if !matches!(user, ImageUser::PostPublished(_)) {
+        repositories::images::mark_saved(&mut *conn, blog, &newly_used).await?;
+    }
     Ok(())
 }
 
 /// 문서를 지울 때, 지우는 트랜잭션에서 부른다. 그 문서들의 그림 사용 기록을 지우고,
 /// 사용 기록이 하나도 남지 않은 그림(다른 카드나 글이 쓰지 않는 그림)의 행을 지운다.
+/// 올렸지만 아직 어느 문서에도 저장하지 않은 그림([`upload`])은 지우지 않는다.
 ///
 /// 문서 행을 지우기 전에 부른다(문서 행을 지우면 사용 기록도 함께 지워져 어느 그림을 썼는지 모른다).
 /// 파일은 커밋한 뒤에 [`Released::remove_files`]로 지운다. 커밋이 실패해도 파일은 남는다.
@@ -169,13 +177,35 @@ pub struct Released {
 
 impl Released {
     /// 그림 파일을 지운다. 지우지 못한 파일은 로그만 남긴다(행은 이미 없으니 아무도 열 수 없다).
-    pub async fn remove_files(self, storage: &Storage) {
+    ///
+    /// 커밋한 뒤 파일을 지우기 전에 같은 그림을 다시 올렸으면(행이 다시 생겼으면) 그 파일은 지우지 않는다.
+    /// 올리기([`upload`])와 같은 잠금을 잡고 행을 보므로, 다시 올린 그림의 파일을 지우는 일이 없다.
+    pub async fn remove_files(self, pool: &PgPool, storage: &Storage) {
         for file in self.files {
-            if let Err(e) = storage.remove(self.blog, &file).await {
+            if let Err(e) = remove_file(pool, storage, self.blog, &file).await {
                 tracing::warn!("그림 파일 {}을 지우지 못했다: {e}", file.name());
             }
         }
     }
+}
+
+async fn remove_file(
+    pool: &PgPool,
+    storage: &Storage,
+    blog: BlogId,
+    file: &ImageFile,
+) -> anyhow::Result<()> {
+    let name = file.name();
+    let mut tx = pool.begin().await?;
+    repositories::images::lock_file(&mut *tx, blog, &name).await?;
+    if repositories::images::by_file_name(&mut *tx, blog, &name)
+        .await?
+        .is_none()
+    {
+        storage.remove(blog, file).await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }
 
 /// 그림을 여는 사람.

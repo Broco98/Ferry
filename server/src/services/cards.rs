@@ -229,7 +229,7 @@ pub async fn delete(
         return Err(ApiError::not_found());
     }
     tx.commit().await?;
-    released.remove_files(storage).await;
+    released.remove_files(pool, storage).await;
     Ok(())
 }
 

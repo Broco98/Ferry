@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO images (id, blog_id, file_name, width, height, created_at)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           ON CONFLICT (blog_id, file_name) DO NOTHING\n           RETURNING id, width, height",
+  "query": "INSERT INTO images (id, blog_id, file_name, width, height, created_at, unsaved_upload_at)\n           VALUES ($1, $2, $3, $4, $5, $6, $6)\n           ON CONFLICT (blog_id, file_name) DO UPDATE SET unsaved_upload_at = EXCLUDED.unsaved_upload_at\n           RETURNING id, width, height",
   "describe": {
     "columns": [
       {
@@ -53,5 +53,5 @@
       false
     ]
   },
-  "hash": "eef42ce7b9832d5b448dcb1600c99c8832d222fc726940884e6f94f361918d38"
+  "hash": "09a33bcec43084641fa25d0e322814f10b2a40a8acdc55a1222e714a256578f0"
 }
