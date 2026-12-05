@@ -14,7 +14,6 @@ use ts_rs::TS;
 use crate::{
     error::ApiError,
     models::Owner,
-    repositories,
     routes::{AppState, blog::RequestBlog, json::Json},
     services,
 };
@@ -50,7 +49,7 @@ pub struct Me {
 
 /// `GET /api/me`: 로그인했으면 자기 블로그의 이름과 소개를 준다.
 pub async fn me(State(state): State<AppState>, owner: Owner) -> Result<Json<Me>, ApiError> {
-    let profile = repositories::blogs::profile(&state.pool, owner.blog).await?;
+    let profile = services::blogs::profile(&state.pool, owner.blog).await?;
     Ok(Json(Me {
         blog_name: profile.name,
         blog_description: profile.description,
@@ -102,7 +101,7 @@ pub async fn log_in(
         &req.password,
     )
     .await?;
-    let profile = repositories::blogs::profile(&state.pool, blog).await?;
+    let profile = services::blogs::profile(&state.pool, blog).await?;
     Ok((
         jar.add(session_cookie(token, state.secure_cookies)),
         Json(Me {

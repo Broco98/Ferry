@@ -6,6 +6,7 @@ use sqlx::PgExecutor;
 use uuid::Uuid;
 
 use super::BlogId;
+use crate::models::CardSort;
 
 pub struct CardRow {
     pub id: Uuid,
@@ -133,35 +134,13 @@ fn contains_pattern(text: &str) -> String {
     pattern
 }
 
-/// 카드 목록의 차례. 같은 때의 카드는 id로 가른다.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum CardOrder {
-    /// 최근 만든 순(`created_at`, `id` 내림차순)
-    #[default]
-    CreatedDesc,
-    /// 최근 고친 순(`updated_at`, `id` 내림차순)
-    UpdatedDesc,
-    /// 오래된 순(`created_at`, `id` 오름차순)
-    CreatedAsc,
-}
-
-impl CardOrder {
-    /// 이 차례가 따르는 카드의 시각(만든 때나 고친 때). 커서에 넣는다.
-    pub fn at(self, card: &CardSummaryRow) -> DateTime<Utc> {
-        match self {
-            Self::CreatedDesc | Self::CreatedAsc => card.created_at,
-            Self::UpdatedDesc => card.updated_at,
-        }
-    }
-}
-
 /// 블로그의 카드 가운데 `filter`에 맞는 것을 `order` 차례로 `limit`개까지.
 /// `after`(정렬 열의 시각, id)가 있으면 그 카드 다음부터 준다.
 pub async fn list(
     db: impl PgExecutor<'_>,
     blog: BlogId,
     filter: &CardFilter<'_>,
-    order: CardOrder,
+    order: CardSort,
     after: Option<(DateTime<Utc>, Uuid)>,
     limit: i64,
 ) -> sqlx::Result<Vec<CardSummaryRow>> {
@@ -197,15 +176,15 @@ pub async fn list(
         };
     }
     match order {
-        CardOrder::CreatedDesc => list_query!(
+        CardSort::CreatedDesc => list_query!(
             "(created_at, id) < ($2, $3::uuid)",
             "created_at DESC, id DESC"
         ),
-        CardOrder::UpdatedDesc => list_query!(
+        CardSort::UpdatedDesc => list_query!(
             "(updated_at, id) < ($2, $3::uuid)",
             "updated_at DESC, id DESC"
         ),
-        CardOrder::CreatedAsc => list_query!(
+        CardSort::CreatedAsc => list_query!(
             "(created_at, id) > ($2, $3::uuid)",
             "created_at ASC, id ASC"
         ),

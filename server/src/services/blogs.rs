@@ -5,9 +5,14 @@ use sqlx::PgPool;
 use crate::{
     clock::Clock,
     error::ApiError,
-    repositories::{self, BlogId},
+    repositories::{self, BlogId, blogs::BlogProfile},
     services::password,
 };
+
+/// 블로그의 이름과 블로그 소개.
+pub async fn profile(pool: &PgPool, blog: BlogId) -> Result<BlogProfile, ApiError> {
+    Ok(repositories::blogs::profile(pool, blog).await?)
+}
 
 /// 서버가 뜰 때 "요청의 블로그"를 정한다.
 ///

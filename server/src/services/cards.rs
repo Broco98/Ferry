@@ -11,10 +11,10 @@ use crate::{
     clock::Clock,
     content::memo,
     error::{ApiError, Edited},
-    models::{ImageFile, ImageUser},
+    models::{CardSort, ImageFile, ImageUser},
     repositories::{
         self, BlogId,
-        cards::{CardContent, CardFilter, CardOrder, CardRow, CardSummaryRow},
+        cards::{CardContent, CardFilter, CardRow, CardSummaryRow},
     },
     services,
     storage::Storage,
@@ -167,7 +167,7 @@ pub struct ListQuery {
     /// 고른 태그: 이 태그를 모두 가진 카드만. 카드의 태그처럼 앞뒤 공백을 지우고 빈 것은 버린다.
     pub tags: Vec<String>,
     /// 차례. 기본은 최근 만든 순.
-    pub order: CardOrder,
+    pub order: CardSort,
     /// 이 커서 다음부터. 없으면 처음부터. 앞 쪽과 같은 차례와 거르기로 받은 커서여야 한다.
     pub after: Option<Cursor>,
 }
@@ -199,7 +199,10 @@ pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardP
     let next = if cards.len() > PAGE_SIZE {
         cards.truncate(PAGE_SIZE);
         cards.last().map(|last| Cursor {
-            at: query.order.at(last),
+            at: match query.order {
+                CardSort::CreatedDesc | CardSort::CreatedAsc => last.created_at,
+                CardSort::UpdatedDesc => last.updated_at,
+            },
             id: last.id,
         })
     } else {
