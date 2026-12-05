@@ -36,7 +36,7 @@
     글쓴이 상자와 떠 있는 링크 복사 단추는 뺐다(프로필은 사이드바, 링크 복사는 위쪽 막대에 있다).
     글 끝은 "카테고리의 다른 글"(4개 + 모두 보기) → 이전·다음 글. 차례에 제목을 달고, 하위 제목 상자가 생기던 것(.sub 이름 겹침)을 고쳤다.
     본문 예시는 첫 버전 블록에 맞췄다: 토글·할 일 목록 없음, 콜아웃은 아이콘 없는 상자, 제목 3단계(h4) 예시, 표는 좁으면 옆으로 민다.
-    코드는 첫 버전처럼 색 없이(언어 이름만). 아래 막대 [코드]에서 색 칠한 것과 견줘 본다.
+    코드는 색을 칠한다(결정 broco. 예전 계획은 색 없이 언어 이름만). 아래 막대 [코드]에서 색 없는 것과 견줘 본다.
   홈 다듬기 2차 (broco): 카드는 모두 표지(그림 없으면 글자 표지)로, 한 줄의 카드 높이를 맞춘다. 목록 보기는 그림 있을 때만 작은 그림.
     전체 글은 따로 페이지(사이드바 "전체 글", 실제 주소는 /posts 쯤). 홈에는 최근 글 6개와 "전체 글 N편 보기".
     홈·전체 글·카테고리는 같은 폭(880px)으로 가운데, 홈 소개는 가운데 정렬.
@@ -46,7 +46,12 @@
       정렬을 바꾸면 첫 묶음부터, 보기를 바꾸면 받은 만큼 그대로. 카테고리 머리의 "N단계" 표시는 시안 비교용이라 뺐다.
     위쪽 막대 경로 (broco): 화면 제목(전체 글, 카테고리 이름, 글 제목)과 겹쳐서, 제목이 스크롤로 막대 뒤에 가려졌을 때만 나타난다.
     사이드바 트리: 펼칠 때 화살표만 돈다(누르는 자리의 네모는 그대로). 차례 항목은 주소(#h-N) 있는 링크라 손가락 커서.
+    차례: 누른 제목이 켜진다(끝쪽 제목은 위까지 못 올라와도). 맨 아래까지 내리면 보이는 마지막 제목.
+    호버 (broco): 밑줄 호버를 모두 빼고 옅은 바탕(블록)으로 통일. 본문 안 링크의 밑줄만 남는다(링크라는 표시).
     글 끝 "다른 글" (broco: 계층이 잘 안 보인다): 글 화면 막대 [글 끝]에서 예전 / 머리 / 카드 / 상자를 견준다(?end=).
+      [넷 다](?end=all)는 넷을 위아래로 늘어놓는다. 주소 끝에 #end 를 붙이면 열자마자 글 끝으로 간다.
+      결정(broco): 머리로 간다. 제목은 "위아래"(상위 경로를 작은 머리글로, 제목은 "Rust의 다른 글"), 목록은 "한 줄"(제목 왼쪽, 발행일 오른쪽).
+        항목에 읽는 시간은 넣지 않는다. 막대 [머리 제목](?hd=)과 [줄](?hl=)에 견줘 본 나머지가 남아 있다.
     빈 화면: 막대 [공개 글 없음](?empty=1) = 공개 글이 하나도 없는 새 블로그. 홈·전체 글에 "아직 공개한 글이 없어요.", 첫 글은 "—", 나머지 0.
     없는 페이지: 막대 [없는 페이지]. 초안·비공개 글·지운 글·없는 번호가 모두 이 한 페이지라 문구도 하나("주소가 맞는지 확인해 주세요").
       [홈으로][전체 글 보기]와 최근 글 3편으로 다시 길을 찾게 한다.
@@ -188,7 +193,6 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding
 .tabs a em{font-style:normal;color:var(--fg3);font-size:12px;margin-left:4px;font-weight:400}
 /* A 목록 */
 .row{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:28px;padding:26px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
-.row:hover .row-title{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .row-meta{font-size:13px;color:var(--fg3);margin-bottom:6px;display:flex;gap:6px;overflow:hidden;white-space:nowrap}
 .row-meta>*{flex:none}
 .row-meta .c{color:var(--fg2);font-weight:600}
@@ -316,7 +320,6 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding
 .related{margin-top:56px}
 .related h4{font-size:13px;color:var(--fg3);margin:0 0 6px;font-weight:600}
 .related a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
-.related a:hover b{text-decoration:underline;text-underline-offset:3px}
 .related b{font-weight:500}
 .related span{color:var(--fg3);font-size:13px;white-space:nowrap}
 .author{display:flex;gap:18px;align-items:center;margin-top:72px;padding:28px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -524,8 +527,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* 글 머리: 시리즈 상자 (velog식) */
 .series-box{position:relative;margin:-20px 0 44px;padding:22px 24px 16px;border-radius:12px;background:var(--soft)}
 .sb-mark{position:absolute;right:26px;top:0;width:22px;height:34px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
-.sb-name{display:inline-block;font-size:19px;font-weight:700;letter-spacing:-.02em;padding-right:40px}
-.sb-name:hover{text-decoration:underline;text-underline-offset:3px}
+.sb-name{display:inline-block;font-size:19px;font-weight:700;letter-spacing:-.02em;padding:2px 8px;margin:-2px 32px -2px -8px;border-radius:8px}
 .series-box details{margin-top:14px}
 .sb-foot{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
 .sb-foot::-webkit-details-marker{display:none}
@@ -539,7 +541,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .sb-nav a.off{color:var(--fg3);opacity:.45;pointer-events:none}
 .series-box ol{margin:12px 0 2px;padding-left:22px;color:var(--fg2);font-size:14.5px;line-height:2}
 .series-box li.on{color:var(--accent);font-weight:600}
-.series-box li a:hover{text-decoration:underline}
 /* 태그 페이지 */
 .tag-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 30px}
 .tchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:var(--soft);color:var(--fg2);font-size:13.5px;font-weight:500}
@@ -550,7 +551,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* 시리즈 페이지 */
 .series-list{list-style:none;padding:0;margin:30px 0 0}
 .series-list li{display:flex;gap:18px;padding:20px 0;border-top:1px solid var(--line);cursor:pointer}
-.series-list li:hover b{text-decoration:underline;text-underline-offset:3px}
 .series-list .no{flex:none;width:28px;font-size:22px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
 .series-list b{font-size:18px;letter-spacing:-.02em}
 .series-list p{margin:6px 0 8px;color:var(--fg2);font-size:14.5px;line-height:1.6}
@@ -568,7 +568,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .grid>*{min-width:0}
 .card{border-radius:14px;box-shadow:none;border-color:var(--line);transition:border-color .15s,box-shadow .15s,transform .15s}
 .card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--fg3) 55%,var(--line));box-shadow:0 10px 24px rgba(0,0,0,.06)}
-.card:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .card-b{padding:18px 18px 16px}
 .card h3{font-size:17px;line-height:1.45;margin:0 0 8px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .card p{font-size:14px;line-height:1.65;margin:0 0 16px;-webkit-line-clamp:2}
@@ -646,7 +645,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* ───────────── 글 페이지 다듬기 (1차) ───────────── */
 /* 머리: 카테고리 경로(링크) → 제목 → 발행일 · 읽는 시간 · 고친 날. 카테고리 알약은 뺐다 */
 .v-cat{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--accent);margin:8px 0 14px}
-.v-cat a:hover{text-decoration:underline;text-underline-offset:3px}
 .v-cat span{color:var(--fg3);font-weight:400}
 .v-title{font-size:40px;line-height:1.3;letter-spacing:-.035em;margin:0 0 16px}
 .v-meta{flex-wrap:wrap;font-size:14.5px;color:var(--fg3);margin-bottom:48px}
@@ -668,9 +666,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .post-end .related{margin-top:0}
 .rel-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
 .rel-h h4{margin:0;font-size:15px;font-weight:700;color:var(--fg)}
-.related .rel-h a{display:inline;padding:0;border:0;font-size:inherit}
+.related .rel-h a{display:inline-block;padding:2px 6px;margin:-2px -6px;border:0;border-radius:6px;font-size:inherit}
+.related .rel-h a:hover{background:var(--hover)}
 .rel-h h4 a{color:var(--accent)}
-.rel-h h4 a:hover,.related .rel-all:hover{text-decoration:underline;text-underline-offset:3px}
 .related .rel-all{font-size:13px;color:var(--fg3);font-weight:500;white-space:nowrap}
 .post-end .pn{margin-top:40px}
 @media (max-width:860px){
@@ -765,10 +763,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* ───────────── 글 끝 "다른 글" 갈래 (?end=now|head|card|box) ───────────── */
 .rel-b .rb-eye{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--fg-label)}
-.rb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rb-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rb-ttl{min-width:0}
 .rb-head h3{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}
 .rb-head h3 .rb-par,.rb-head h3 .rb-sep{font-size:15px;font-weight:600;color:var(--fg3)}
-.rb-head h3 a:hover{text-decoration:underline;text-underline-offset:4px}
 .rb-all{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 9px 0 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;color:var(--fg2);white-space:nowrap;flex:none}
 .rb-all:hover{background:var(--hover);color:var(--fg)}
 .rb-all svg{color:var(--fg3)}
@@ -778,10 +776,24 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .rb-list a:hover{background:var(--hover)}
 .rb-list b{display:block;font-size:16px;font-weight:600;line-height:1.45}
 .rb-list small{display:block;margin-top:2px;font-size:13px;color:var(--fg3)}
+/* 같은 크기: 상위도 지금 카테고리와 같은 크기, 색으로만 나눈다 */
+.rb-head h3.even{font-size:21px}
+.rb-head h3.even .rb-par{font-size:inherit;font-weight:700;color:var(--fg3)}
+.rb-head h3.even .rb-sep{font-size:inherit;font-weight:400;color:var(--fg3)}
+/* 위아래: 상위 경로는 작은 머리글, 제목은 한 줄 */
+.rb-kick{margin:0 0 5px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--fg3)}
+.rb-kick .rb-par{border-radius:6px;padding:2px 6px;margin:-2px -6px}
+.rb-kick .rb-par:hover{background:var(--hover);color:var(--fg2)}
+.rb-ttl.stack h3{font-size:21px;font-weight:800;letter-spacing:-.02em;display:block}
+/* 한 줄: 제목 왼쪽, 발행일 오른쪽. 점 없이 */
+.rb-list.one{gap:0}
+.rb-list.one a{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:11px 12px}
+.rb-list.one a::before{display:none}
+.rb-list.one b{font-size:15.5px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-list.one small{flex:none;margin:0;font-size:13.5px;font-variant-numeric:tabular-nums}
 .rc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .rc-head h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
 .rc-head h3 a{color:var(--accent)}
-.rc-head h3 a:hover{text-decoration:underline;text-underline-offset:4px}
 .rc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rc{display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;border:1px solid var(--line);border-radius:14px;min-width:0}
 .rc:hover{background:var(--hover)}
@@ -793,7 +805,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .rd-top{display:flex;align-items:center;gap:10px;padding:12px 10px 10px;color:var(--fg3)}
 .rd-name{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--fg3);min-width:0}
 .rd-name b{font-size:17px;color:var(--fg);font-weight:700}
-.rd-name a:hover{text-decoration:underline;text-underline-offset:3px}
 .rd-n{margin-left:auto;font-size:13px;color:var(--fg3);flex:none}
 .rd-list{list-style:none;margin:0;padding:5px;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
 .rd-list li a,.rd-list li.cur{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 12px;border-radius:9px;font-size:15px}
@@ -806,6 +817,22 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .rd-all{display:flex;align-items:center;justify-content:center;gap:2px;padding:12px 0 6px;font-size:13.5px;font-weight:500;color:var(--fg2)}
 .rd-all:hover{color:var(--fg)}
 @media (max-width:860px){ .rc-grid{grid-template-columns:1fr} .rb-head h3{font-size:20px} }
+
+/* 글 끝 넷 다(?end=all): 견주기용 딱지. 디자인이 아니다 */
+.post-end{scroll-margin-top:72px}   /* #end 로 왔을 때 위쪽 막대에 가리지 않게 */
+.end-cmp{position:relative;padding:34px 0 40px;border-top:2px dashed #f0c419}
+.end-cmp+.end-cmp{margin-top:8px}
+.end-lbl{position:absolute;top:-13px;left:0;background:#ffd84d;color:#000;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px}
+
+/* 호버는 블록으로 통일 (broco: 밑줄 호버만 따로 놀았다). 사이드바처럼 옅은 바탕을 깐다.
+   글자 링크: 안쪽 여백만큼 바깥 여백을 빼서 글자 자리는 그대로. 줄 목록: 줄 사이 선에 닿지 않게 바탕을 조금 띄운다 */
+.v-cat a,.rb-head h3 a,.rc-head h3 a,.rd-name a{border-radius:6px;padding:2px 6px;margin:-2px -6px;transition:background .12s}
+.v-cat a:hover,.rb-head h3 a:hover,.rc-head h3 a:hover,.rd-name a:hover,.sb-name:hover{background:var(--hover)}
+.series-box li a{display:block;margin:0 -8px;padding:0 8px;border-radius:6px}
+.series-box li a:hover{background:var(--hover)}
+.row,.related>a,.nf-recent a,.series-list li{position:relative;isolation:isolate}
+.row::before,.related>a::before,.nf-recent a::before,.series-list li::before{content:"";position:absolute;inset:5px -12px;border-radius:12px;background:var(--hover);opacity:0;transition:opacity .12s;z-index:-1;pointer-events:none}
+.row:hover::before,.related>a:hover::before,.nf-recent a:hover::before,.series-list li:hover::before{opacity:1}
 
 /* 위쪽 막대 경로: 화면 제목이 가려졌을 때만 (broco) */
 .crumb.reveal{transition:opacity .18s ease,transform .18s ease}
@@ -830,7 +857,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .nf-recent a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
 .nf-recent a b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nf-recent a span{flex:none;color:var(--fg3);font-size:13.5px}
-.nf-recent a:hover b{text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -1259,6 +1285,7 @@ const rowHTML = p => `<article class="row ${p.img?'':'nocover'}" data-post="${p.
    정렬을 바꾸거나 다른 화면으로 가면 첫 묶음부터, 보기(카드 ↔ 목록)만 바꾸면 받은 만큼 그대로 */
 const PER = 8;
 let LOADED = PER, LIST_NOW = [], MORE_IO;
+let TOC_PIN = null, TOC_SYNC = null;   // 차례에서 누른 제목 번호(손으로 스크롤하면 풀린다), 차례 표시를 다시 맞추는 함수
 const postsBlock = list => S.layout==='list' ? `<div class="list-wrap">${list.map(rowHTML).join('')}</div>` : `<div class="grid">${list.map(cardHTML).join('')}</div>`;
 const moreMark = (total, shown) => shown < total
   ? `<div class="more-mark" data-more aria-live="polite"><span class="spin" aria-hidden="true"></span>글을 더 불러오는 중이에요</div>`
@@ -1454,9 +1481,21 @@ function postView(p){
   const END = SC().tags ? 'now' : (S.end || 'head');
   const parents = SC().tags ? [] : pathOf(p.cat).slice(0, -1), cname = SC().tags ? '' : CAT[p.cat].name, total = sameAll.length + 1;
   const allBtn = cls => sameAll.length>same.length ? `<a class="${cls}" data-cat="${p.cat}">${total}편 모두 보기${I('chevR',14)}</a>` : '';
-  const relHead = `<section class="rel-b"><p class="rb-eye">같은 카테고리의 다른 글</p>
-    <div class="rb-head"><h3>${parents.map(n=>`<a class="rb-par" data-cat="${n.id}">${n.name}</a><span class="rb-sep">›</span>`).join('')}<a data-cat="${p.cat}">${cname}</a></h3>${allBtn('rb-all')}</div>
-    <ul class="rb-list">${same.map(x=>`<li><a data-post="${x.id}"><b>${x.title}</b><small>${fmtCard(x.date)} · ${x.read}분</small></a></li>`).join('')}</ul></section>`;
+  /* 머리 다듬기 (broco: 머리로 간다, 읽는 시간은 뺀다, 더 다듬자). 제목 줄(?hd=)과 목록(?hl=)을 따로 견준다
+     hd side 나란히: 안내 + "개발 › Rust"(상위는 작게, 지금 카테고리는 크게)
+        even 같은 크기: 안내 + "개발 › Rust"를 한 크기로, 상위는 옅은 색으로만 나눈다
+        stack 위아래: 상위 경로를 작은 머리글로 올리고, 제목은 "Rust의 다른 글" 한 줄 (안내 문구 없음)
+     hl two 두 줄: 제목 아래 발행일 / one 한 줄: 제목 왼쪽, 발행일 오른쪽 */
+  const HD = ['side','even','stack','all'].includes(S.hd) ? S.hd : 'stack', HL = S.hl==='two' ? 'two' : 'one';   // 결정(broco): 위아래 + 한 줄
+  const parLinks = parents.map(n=>`<a class="rb-par" data-cat="${n.id}">${n.name}</a><span class="rb-sep">›</span>`).join('');
+  const headTitle = hd => hd==='stack'
+    ? `<div class="rb-ttl stack">${parents.length?`<p class="rb-kick">${parents.map(n=>`<a class="rb-par" data-cat="${n.id}">${n.name}</a>`).join('<span class="rb-sep">›</span>')}</p>`:''}<h3><a data-cat="${p.cat}">${cname}</a>의 다른 글</h3></div>`
+    : `<div class="rb-ttl"><p class="rb-eye">같은 카테고리의 다른 글</p><h3 class="${hd==='even'?'even':''}">${parLinks}<a data-cat="${p.cat}">${cname}</a></h3></div>`;
+  const headList = `<ul class="rb-list ${HL}">${same.map(x=>`<li><a data-post="${x.id}"><b>${x.title}</b><small>${fmtCard(x.date)}</small></a></li>`).join('')}</ul>`;
+  const relHeadOf = hd => `<section class="rel-b"><div class="rb-head">${headTitle(hd)}${allBtn('rb-all')}</div>${headList}</section>`;
+  const relHead = HD==='all'
+    ? [['side','나란히'],['even','같은 크기'],['stack','위아래']].map(([k,l])=>`<div class="end-cmp"><span class="end-lbl">${l}</span>${relHeadOf(k)}</div>`).join('')
+    : relHeadOf(HD);
   const relCard = `<section class="rel-c"><div class="rc-head"><h3><a data-cat="${p.cat}">${cname}</a>의 다른 글</h3>${allBtn('rb-all')}</div>
     <div class="rc-grid">${same.map(x=>{ const [k1,k2]=colorOf(x.cat); return `<a class="rc" data-post="${x.id}" style="--c1:${k1};--c2:${k2}">${x.cat!==p.cat?`<span class="rc-cat">${CAT[x.cat].name}</span>`:''}<b>${x.title}</b><p>${x.intro||''}</p><small>${fmtCard(x.date)} · ${x.read}분</small></a>`; }).join('')}</div></section>`;
   const inCat = SC().tags ? [] : postsIn(p.cat), at = inCat.indexOf(p);
@@ -1464,7 +1503,9 @@ function postView(p){
   const relBox = `<section class="rel-d"><div class="rd-top">${I('folder',18)}<div class="rd-name">${parents.map(n=>`<a data-cat="${n.id}">${n.name}</a><span>›</span>`).join('')}<a data-cat="${p.cat}"><b>${cname}</b></a></div><span class="rd-n">${inCat.length}편</span></div>
     <ol class="rd-list">${win.map(x=> x===p ? `<li class="cur" aria-current="page"><span class="rd-t">${x.title}</span><span class="rd-here">지금 읽는 글</span></li>` : `<li><a data-post="${x.id}"><span class="rd-t">${x.title}</span><span class="rd-d">${fmtCard(x.date)}</span></a></li>`).join('')}</ol>
     ${inCat.length>win.length?`<a class="rd-all" data-cat="${p.cat}">${cname} 글 ${inCat.length}편 모두 보기${I('chevR',14)}</a>`:''}</section>`;
-  const related = !same.length ? '' : END==='head' ? relHead : END==='card' ? relCard : END==='box' ? relBox : relNow;
+  /* 넷 다(?end=all): 견주기용. 갈래 이름표(노란 딱지)는 디자인이 아니다 */
+  const relAll = [['예전',relNow],['머리',relHeadOf(HD==='all'?'side':HD)],['카드',relCard],['상자',relBox]].map(([l,h])=>`<div class="end-cmp"><span class="end-lbl">${l}</span>${h}</div>`).join('');
+  const related = !same.length ? '' : END==='all' ? relAll : END==='head' ? relHead : END==='card' ? relCard : END==='box' ? relBox : relNow;
   const coverBanner = notion ? (p.img ? `<div class="n-cover img" style="background-image:url(&quot;${imgOf(p)}&quot;)"></div>` : `<div class="n-cover pat" style="--c1:${c1};--c2:${c2}"></div>`) : '';
   /* 글 끝 (velog식 다듬기): 혼자 쓰는 블로그라 글쓴이 상자는 뺐다(프로필은 사이드바에).
      같은 카테고리의 다른 글을 먼저, 그다음 발행일 순 이전·다음 글. 떠 있는 링크 복사 단추도 위쪽 막대와 겹쳐서 뺐다. */
@@ -1488,7 +1529,7 @@ function readURL(){
   if(!SCHEMES[s.cm]) s.cm='a';   // 결정: A
   if(s.view==='about') s.view='home';   // 소개는 홈으로 합쳤다
   s.grass ||= 'write';
-  s.code ||= 'plain';
+  s.code ||= 'color';   // 결정(broco): 코드에 색을 칠한다
   s.sort ||= 'new';   // 목록 정렬: new 최신순 / old 오래된순 (발행일)
   s.font ||= 'sans'; s.space ||= 'normal';   // 결정(broco): 본문도 고딕, 간격은 보통
   return s;
@@ -1524,7 +1565,7 @@ function render(){
   renderSwitcher();
 }
 function enhance(root){
-  if(S.code==='color') highlight(root);   // 첫 버전은 코드에 색을 칠하지 않는다(#23). 아래 막대에서 견줘 본다
+  if(S.code==='color') highlight(root);   // 결정(broco): 코드에 색을 칠한다. 아래 막대에서 색 없는 것과 견줘 본다
   root.querySelectorAll('.prose table').forEach(t=>{ const w=document.createElement('div'); w.className='table-wrap'; t.replaceWith(w); w.appendChild(t); });
   $$('.grass-scroll', root).forEach(g=>{ g.scrollLeft = g.scrollWidth; });   // 잔디밭은 최근 쪽부터 보이게
   $$('.prose pre', root).forEach(pre=>{
@@ -1538,14 +1579,22 @@ function enhance(root){
   if(top && h1){ const io=new IntersectionObserver(([e])=>top.classList.toggle('show-crumb', !e.isIntersecting && e.boundingClientRect.top < 60), {rootMargin:'-52px 0px 0px 0px'}); io.observe(h1); AC.signal.addEventListener('abort', ()=>io.disconnect()); }
   watchMore();
   const bar=$('.progress i', root), toc=$$('.toc-in a', root), hs=$$('.prose h2, .prose h3', root);
+  TOC_PIN = null;
   if(bar){
+    /* 지금 읽는 제목: 화면 위(110px)를 지난 마지막 제목.
+       끝쪽 제목은 글이 끝나서 위까지 못 올라온다(broco: "정리"를 눌러도 "들어가며"가 켜져 있었다). 그래서
+       1) 맨 아래까지 내렸으면 화면에 보이는 마지막 제목, 2) 차례에서 누른 제목은 손으로 스크롤할 때까지 그대로 */
     const onScroll=()=>{
       const max=document.documentElement.scrollHeight-innerHeight;
       bar.style.width=(max>0?Math.min(100, scrollY/max*100):0)+'%';
       let cur=-1; hs.forEach((h,k)=>{ if(h.getBoundingClientRect().top<110) cur=k; });
+      if(max>0 && scrollY>=max-4) hs.forEach((h,k)=>{ if(h.getBoundingClientRect().top<innerHeight-80) cur=k; });
+      if(TOC_PIN!=null) cur=TOC_PIN;
       toc.forEach((a,k)=>a.classList.toggle('on', k===cur));
     };
+    TOC_SYNC = onScroll;
     addEventListener('scroll', onScroll, {signal:AC.signal}); onScroll();
+    for(const ev of ['wheel','touchmove','keydown']) addEventListener(ev, ()=>{ if(TOC_PIN!=null){ TOC_PIN=null; onScroll(); } }, {signal:AC.signal, passive:true});
   }
 }
 function toggleSide(){
@@ -1562,8 +1611,10 @@ function renderSwitcher(){
   $('#cmnote').innerHTML = `<b>${SC().name}</b>${SC().note}`;
   $('#pt').innerHTML =
     (S.view==='post'
-      ? `<div class="grp"><span class="gl">코드</span>${b('data-sw-code','plain',S.code,'색 없음','첫 버전: 색칠하지 않고 언어 이름만')}${b('data-sw-code','color',S.code,'색 칠하기','나중에 더한다면')}</div><span class="sep"></span>
-         <div class="grp"><span class="gl">글 끝</span>${b('data-sw-end','now',S.end||'head','예전','구역 이름과 항목이 같은 크기')}${b('data-sw-end','head',S.end||'head','머리','큰 카테고리 이름 + 항목 둘째 줄')}${b('data-sw-end','card',S.end||'head','카드','작은 카드 넷')}${b('data-sw-end','box',S.end||'head','상자','카테고리 상자 안에 지금 읽는 글 자리')}</div><span class="sep"></span>`
+      ? `<div class="grp"><span class="gl">코드</span>${b('data-sw-code','color',S.code,'색 칠하기','결정(broco): 색을 칠한다')}${b('data-sw-code','plain',S.code,'색 없음','예전 계획: 색 없이 언어 이름만')}</div><span class="sep"></span>
+         <div class="grp"><span class="gl">글 끝</span>${b('data-sw-end','now',S.end||'head','예전','구역 이름과 항목이 같은 크기')}${b('data-sw-end','head',S.end||'head','머리','큰 카테고리 이름 + 항목 둘째 줄')}${b('data-sw-end','card',S.end||'head','카드','작은 카드 넷')}${b('data-sw-end','box',S.end||'head','상자','카테고리 상자 안에 지금 읽는 글 자리')}${b('data-sw-end','all',S.end||'head','넷 다','네 갈래를 위아래로 견주기')}</div><span class="sep"></span>
+         ${(S.end||'head')==='head' ? `<div class="grp"><span class="gl">머리 제목</span>${b('data-sw-hd','side',S.hd||'stack','나란히','상위는 작게, 지금 카테고리는 크게')}${b('data-sw-hd','even',S.hd||'stack','같은 크기','한 크기, 상위는 옅은 색')}${b('data-sw-hd','stack',S.hd||'stack','위아래','상위 경로를 위로, 제목은 "Rust의 다른 글"')}${b('data-sw-hd','all',S.hd||'stack','셋 다','세 가지를 위아래로')}</div><span class="sep"></span>
+         <div class="grp"><span class="gl">줄</span>${b('data-sw-hl','two',S.hl||'one','두 줄','제목 아래 발행일')}${b('data-sw-hl','one',S.hl||'one','한 줄','제목 왼쪽, 발행일 오른쪽')}</div><span class="sep"></span>` : ''}`
       : '') +   // 카드 표지는 글자 표지로 정해서 막대에서 뺐다 (?cov=img 로 예전 모양을 볼 수 있다)
     // 글꼴은 고딕, 간격은 보통으로 정해서 막대에서 뺐다 (?font=serif|maru, ?space=roomy 로 다른 쪽을 볼 수 있다)
     `
@@ -1623,7 +1674,7 @@ function closeSearch(){ SEARCH_OPEN=false; $('#search').innerHTML=''; }
 /* ───────────── 입력 ───────────── */
 document.addEventListener('click', e=>{
   const t=e.target;
-  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-cm],[data-sw-cov],[data-sw-tp],[data-sw-view],[data-sw-owner],[data-sw-empty],[data-sw-end],[data-sw-code],[data-sw-font],[data-sw-space]');
+  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-cm],[data-sw-cov],[data-sw-tp],[data-sw-view],[data-sw-owner],[data-sw-empty],[data-sw-end],[data-sw-hd],[data-sw-hl],[data-sw-code],[data-sw-font],[data-sw-space]');
   if(sw){ const d=sw.dataset;
     if(d.swSide) nav({side:d.swSide}, false, true);
     else if(d.swCode) nav({code:d.swCode}, false, true);
@@ -1635,6 +1686,8 @@ document.addEventListener('click', e=>{
     else if(d.swView==='cat' && SC().tags) nav({view:'tag', tag:S.tag||'Rust'});
     else if(d.swPage) nav({page:d.swPage, view:'post'}, false, S.view==='post');
     else if(d.swEnd) nav({end:d.swEnd}, false, true);
+    else if(d.swHd) nav({hd:d.swHd}, false, true);
+    else if(d.swHl) nav({hl:d.swHl}, false, true);
     else if(d.swEmpty) nav({empty: d.swEmpty==='1'?'1':null}, false, true);
     else if(d.swView) nav({view:d.swView, cat: d.swView==='cat' ? (CAT[S.cat]?S.cat:'backend') : S.cat});
     else nav({owner: d.swOwner==='1'?'1':null}, false, true);
@@ -1655,7 +1708,7 @@ document.addEventListener('click', e=>{
   if(t.closest('[data-copycode]')){ copyText(t.closest('.codeblock').querySelector('pre').textContent, '코드를 복사했어요'); return; }
   if(t.closest('[data-copy]')){ copyText(location.href, '글 주소를 복사했어요'); return; }
   if(t.closest('[data-top]')){ window.scrollTo({top:0, behavior:'smooth'}); return; }
-  const sc=t.closest('[data-scroll]'); if(sc){ e.preventDefault(); document.getElementById('h-'+sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'}); return; }
+  const sc=t.closest('[data-scroll]'); if(sc){ e.preventDefault(); TOC_PIN=+sc.dataset.scroll; TOC_SYNC?.(); document.getElementById('h-'+sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'}); return; }
   const act=t.closest('[data-act]'); if(act){ e.preventDefault(); toast({new:'새 글 쓰기 화면은 이 시안의 범위 밖이에요', newcat:`카테고리는 ${SC().max}단계까지 만들 수 있어요 (화면은 범위 밖)`, editintro:'소개는 홈에서 바로 고쳐요 (화면은 범위 밖)', cards:'영감 카드 화면은 이 시안의 범위 밖이에요', draft:'초안은 주인만 봐요 (화면은 범위 밖)', logout:'로그아웃 (화면은 범위 밖)', edit:'글쓰기 화면은 이 시안의 범위 밖이에요'}[act.dataset.act]||'범위 밖이에요'); return; }
   const nv=t.closest('[data-nav]'); if(nv){ e.preventDefault(); nav(JSON.parse(nv.dataset.nav), true); return; }
   const tg=t.closest('[data-tag]'); if(tg){ e.preventDefault(); nav({view:'tag', tag:tg.dataset.tag}, true); return; }
@@ -1676,6 +1729,7 @@ document.addEventListener('toggle', e=>{ const d=e.target; if(d.matches?.('detai
 addEventListener('resize', ()=>{ if(mobile()!==wasMobile){ wasMobile=mobile(); MOBILE_OPEN=false; render(); } });
 addEventListener('popstate', ()=>{ S=readURL(); render(); });
 render();
+if(location.hash==='#end') requestAnimationFrame(()=>$('.post-end')?.scrollIntoView({block:'start'}));   // 시안: 주소 끝 #end 는 글 끝으로 바로
 </script>
 </body>
 </html>
