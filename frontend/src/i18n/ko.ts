@@ -66,6 +66,8 @@ export const ko = {
     titlePlaceholder: '제목 (비워 두면 지금 시각)',
     memo: '메모',
     memoPlaceholder: '떠오른 생각을 적어 보세요',
+    // 메모에 이 화면(이전 Ferry)이 모르는 블록이 있을 때. 메모를 지키려고 고치지 못하게 한다.
+    unknownContent: '메모에 이 화면이 모르는 블록이 있어 메모를 보이거나 고칠 수 없습니다. 페이지를 새로 고쳐 주세요.',
     image: {
       add: '사진 넣기',
       uploading: '사진을 올리는 중…',
