@@ -1,12 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { JSONContent } from '@tiptap/core'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cardQuery, cardsKey, createCard, deleteCard, updateCard } from '@/api/cards'
 import type { Card } from '@/api/types/Card'
 import { ConflictDialog } from '@/components/conflict-dialog'
+import { BackLink, SaveStatus, useReload, useRemoveThenLeave, useSavingAutosave } from '@/components/edit-page'
 import { TagInput } from '@/components/tag-input'
 import {
   AlertDialog,
@@ -22,7 +23,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { MemoEditor } from '@/editor/MemoEditor'
 import { emptyMemo, isMemoEmpty } from '@/editor/memo'
-import { useAutosave } from '@/hooks/use-autosave'
 import { errorMessage } from '@/lib/error-message'
 import { deviceTimeTitle } from '@/lib/format'
 
@@ -65,7 +65,7 @@ function ExistingCard({ id }: { id: string }) {
   if (card.isError) {
     return (
       <Page>
-        <BackLink />
+        <CardsLink />
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(card.error, { not_found: t('cardEdit.notFound') })}
         </p>
@@ -80,16 +80,9 @@ function Page({ children }: { children: ReactNode }) {
   return <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-3 p-4 sm:p-6">{children}</main>
 }
 
-function BackLink() {
+function CardsLink() {
   const { t } = useTranslation()
-  return (
-    <Button variant="ghost" size="sm" className="self-start" asChild>
-      <Link to="/cards">
-        <ArrowLeft data-icon="inline-start" />
-        {t('cardEdit.back')}
-      </Link>
-    </Button>
-  )
+  return <BackLink to="/cards">{t('cardEdit.back')}</BackLink>
 }
 
 interface Draft {
@@ -104,15 +97,8 @@ interface Draft {
  * 버전 충돌에서 "다른 기기 내용 불러오기"를 고르면 받은 카드로 입력 칸을 새로 만든다(메모 에디터는 처음 내용만 읽는다).
  */
 function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: string) => void }) {
-  const [loaded, setLoaded] = useState<{ card: Card; count: number } | null>(null)
-  return (
-    <CardFields
-      key={loaded?.count ?? 0}
-      card={loaded?.card ?? card}
-      onCreated={onCreated}
-      onLoad={(theirs) => setLoaded((prev) => ({ card: theirs, count: (prev?.count ?? 0) + 1 }))}
-    />
-  )
+  const reload = useReload(card)
+  return <CardFields key={reload.key} card={reload.value} onCreated={onCreated} onLoad={reload.load} />
 }
 
 /**
@@ -133,7 +119,6 @@ function CardFields({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const [title, setTitle] = useState(card?.title ?? '')
   const [tags, setTags] = useState(card?.tags ?? [])
   const draft = useRef<Draft>({ title: card?.title ?? '', tags: card?.tags ?? [], memo: card?.memo ?? emptyMemo() })
@@ -179,25 +164,13 @@ function CardFields({
     )
   }
 
-  const save = useMutation({
-    mutationFn: ({ value, keepalive }: { value: Draft; keepalive: boolean }) => store(value, keepalive),
-    onSuccess: (saved) => {
-      if (saved) received(saved)
-    },
-  })
-  const autosave = useAutosave<Draft, Card>({
-    save: async (value, { keepalive }) => {
-      await save.mutateAsync({ value, keepalive })
-    },
-  })
+  const autosave = useSavingAutosave<Draft, Card>((value, { keepalive }) => store(value, keepalive), received)
 
-  const remove = useMutation({
-    mutationFn: () => deleteCard(id.current!),
-    onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: cardQuery(id.current!).queryKey })
-      await queryClient.invalidateQueries({ queryKey: [...cardsKey, 'list'] })
-      await navigate({ to: '/cards' })
-    },
+  const remove = useRemoveThenLeave({
+    remove: () => deleteCard(id.current!),
+    queryKey: () => cardQuery(id.current!).queryKey,
+    listKey: [...cardsKey, 'list'],
+    to: '/cards',
   })
 
   /** 제목 칸이 아직 비어 있으면 이 제목을 넣는다(카드를 만들 때 이 기기의 시각). */
@@ -239,18 +212,9 @@ function CardFields({
   return (
     <Page>
       <header className="flex items-center justify-between gap-2">
-        <BackLink />
+        <CardsLink />
         <div className="flex items-center gap-3">
-          <span
-            role="status"
-            className={
-              autosave.status === 'error' || autosave.status === 'conflict'
-                ? 'text-sm text-destructive'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {status}
-          </span>
+          <SaveStatus status={autosave.status} text={status} />
           {hasCard && (
             <DeleteCard
               pending={remove.isPending}
