@@ -9,8 +9,7 @@ use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // 이미 있는 환경 변수가 `.env`보다 먼저다.
-    dotenvy::dotenv().ok();
+    load_dotenv()?;
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
@@ -68,6 +67,57 @@ async fn main() -> anyhow::Result<()> {
     .with_graceful_shutdown(shutdown())
     .await?;
     Ok(())
+}
+
+/// 지금 폴더(없으면 그 위 폴더)의 `.env`를 환경 변수로 읽는다. 이미 있는 환경 변수가 `.env`보다 먼저다.
+///
+/// `.env`가 없으면 그대로 넘어간다. 있는데 읽지 못하는 줄이 있으면 그 줄을 알리고 멈춘다.
+fn load_dotenv() -> anyhow::Result<()> {
+    match dotenvy::dotenv() {
+        Ok(_) => Ok(()),
+        Err(e) if e.not_found() => Ok(()),
+        Err(dotenvy::Error::LineParse(..)) => {
+            let line = unreadable_line().context(".env에 읽지 못하는 줄이 있다")?;
+            anyhow::bail!(
+                "{line}을 읽지 못했다. 값에 공백이나 따옴표가 있으면 값 전체를 큰따옴표로 감싼다"
+            )
+        }
+        Err(e) => Err(e).context(".env를 읽지 못했다"),
+    }
+}
+
+/// `.env`에서 처음으로 읽지 못한 줄: "<파일> <몇>번째 줄(<키>)".
+/// 값은 알리지 않는다(비밀번호일 수 있다). dotenvy의 오류는 줄 번호 없이 값을 담고 있어 그대로 내지 않는다.
+fn unreadable_line() -> anyhow::Result<String> {
+    // dotenvy와 같이 지금 폴더부터 위로 찾는다.
+    let path = env::current_dir()?
+        .ancestors()
+        .map(|dir| dir.join(".env"))
+        .find(|path| path.is_file())
+        .context("파일이 없다")?;
+    // 읽은 설정 줄 다음 줄이 읽지 못한 줄이다(빈 줄과 # 주석 줄은 세지 않는다).
+    // 따옴표 안에서 줄을 바꾼 값이 앞에 있으면 줄 번호가 어긋난다.
+    let read = dotenvy::from_path_iter(&path)?
+        .take_while(Result::is_ok)
+        .count();
+    let text = std::fs::read_to_string(&path)?;
+    let (index, line) = text
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| {
+            let line = line.trim();
+            !line.is_empty() && !line.starts_with('#')
+        })
+        .nth(read)
+        .context("읽지 못한 줄을 찾지 못했다")?;
+    let key = line
+        .trim_start()
+        .trim_start_matches("export ")
+        .split('=')
+        .next()
+        .unwrap_or_default()
+        .trim();
+    Ok(format!("{} {}번째 줄({key})", path.display(), index + 1))
 }
 
 fn required(key: &str) -> anyhow::Result<String> {
