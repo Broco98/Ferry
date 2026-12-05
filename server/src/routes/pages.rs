@@ -1,8 +1,3 @@
-//! 공개 페이지(독자가 읽는 곳). HTML을 askama 템플릿(`crate::templates`)으로 만든다. 자바스크립트 없이 읽힌다.
-//!
-//! - 독자는 로그인하지 않는다. 블로그는 "요청의 블로그"([`RequestBlog`])다.
-//! - 없는 것은 모두 같은 404 페이지다([`not_found`]). 로그인한 주인이 열어도 같다.
-
 use askama::Template;
 use axum::{
     Router,
@@ -34,8 +29,6 @@ pub fn router() -> Router<AppState> {
         .route("/assets/public.css", get(stylesheet))
 }
 
-/// `GET /assets/public.css?v=<해시>`: 공개 페이지의 CSS.
-/// 페이지는 CSS 내용의 해시를 붙인 주소로 걸므로([`templates::stylesheet_href`]) 브라우저가 오래 들고 있어도 된다.
 async fn stylesheet() -> Response {
     (
         [
@@ -47,11 +40,8 @@ async fn stylesheet() -> Response {
         .into_response()
 }
 
-/// 공개 페이지를 만들지 못한 까닭.
 enum PageError {
-    /// 없는 페이지: 404 페이지를 보인다.
     NotFound,
-    /// 서버 안 오류(로그에 남겼다).
     Internal,
 }
 
@@ -65,13 +55,11 @@ impl From<ApiError> for PageError {
 }
 
 impl From<askama::Error> for PageError {
-    /// 서버 안 오류다. 다른 서버 안 오류처럼 [`ApiError::internal`]이 원인을 로그에 남긴다.
     fn from(e: askama::Error) -> Self {
         ApiError::internal(format!("템플릿: {e}")).into()
     }
 }
 
-/// 페이지를 만들고, 만들지 못하면 404나 500 페이지로 답한다.
 async fn respond(state: &AppState, blog: BlogId, page: Result<String, PageError>) -> Response {
     match page {
         Ok(html) => Html(html).into_response(),
@@ -80,13 +68,11 @@ async fn respond(state: &AppState, blog: BlogId, page: Result<String, PageError>
     }
 }
 
-/// 공개 글 목록의 쿼리 `?page=`(1부터). 없으면 1이다.
 #[derive(Deserialize)]
 struct ListQuery {
     page: Option<String>,
 }
 
-/// 목록의 페이지 번호. 없거나 읽지 못하면 `None`(404 페이지)이다.
 fn page_number(query: Result<Query<ListQuery>, QueryRejection>) -> Option<u32> {
     match query.ok()?.0.page {
         None => Some(1),
@@ -94,7 +80,6 @@ fn page_number(query: Result<Query<ListQuery>, QueryRejection>) -> Option<u32> {
     }
 }
 
-/// 목록 페이지 `page`의 주소. 첫 페이지는 `?page=` 없이 `base`다.
 fn page_href(base: &str, page: u32) -> String {
     if page == 1 {
         base.to_owned()
@@ -103,8 +88,6 @@ fn page_href(base: &str, page: u32) -> String {
     }
 }
 
-/// `GET /?page=`: 홈. 블로그 이름과 블로그 소개, 공개 글 목록(발행일 최신순, 한 페이지 20개).
-/// 글이 없는 둘째 페이지부터는 404 페이지다.
 async fn home(
     State(state): State<AppState>,
     RequestBlog(blog): RequestBlog,
@@ -142,7 +125,6 @@ fn list_item(row: PublishedSummaryRow) -> PostListItem {
     }
 }
 
-/// 독자의 카테고리 목록(사이드바).
 fn category_nav(categories: &[ReaderCategory]) -> Vec<CategoryNavItem> {
     categories
         .iter()
@@ -155,7 +137,6 @@ fn category_nav(categories: &[ReaderCategory]) -> Vec<CategoryNavItem> {
         .collect()
 }
 
-/// `GET /posts/{글 번호}`: 공개 글 하나의 발행본.
 async fn post(
     State(state): State<AppState>,
     RequestBlog(blog): RequestBlog,
@@ -177,7 +158,7 @@ async fn post(
             published_on_text: templates::korean_date(post.published_on),
             category_name: &post.category_name,
             category_number: post.category_number,
-            body_html: &post.body_html,
+            safe_body_html: &post.safe_body_html,
             categories: category_nav(&services::reading::categories(&state.pool, blog).await?),
         }
         .render()?)
@@ -186,8 +167,6 @@ async fn post(
     respond(&state, blog, page).await
 }
 
-/// `GET /categories/{카테고리 번호}?page=`: 카테고리 글 목록. 그 카테고리와 하위 카테고리의 공개 글
-/// (발행본의 카테고리 기준, 발행일 최신순, 한 페이지 20개). 목록에 글이 없으면 404 페이지다.
 async fn category(
     State(state): State<AppState>,
     RequestBlog(blog): RequestBlog,
@@ -224,20 +203,16 @@ async fn category(
     respond(&state, blog, page).await
 }
 
-/// 주소 안의 번호(글 번호, 페이지 번호, 카테고리 번호): 0으로 시작하지 않는 숫자만 받는다.
-/// 그래서 `/posts/01`, `/posts/+1`, `?page=0`은 없는 주소다.
 fn positive_number(raw: &str) -> Option<i64> {
     let canonical =
         !raw.is_empty() && !raw.starts_with('0') && raw.bytes().all(|b| b.is_ascii_digit());
     canonical.then(|| raw.parse().ok()).flatten()
 }
 
-/// 모르는 주소. 라우터 전체의 fallback이다.
 pub async fn not_found(State(state): State<AppState>, RequestBlog(blog): RequestBlog) -> Response {
     not_found_page(&state, blog).await
 }
 
-/// 404 페이지. 없는 것은 모두 이 한 페이지다.
 async fn not_found_page(state: &AppState, blog: BlogId) -> Response {
     let page = async {
         let profile = services::blogs::profile(&state.pool, blog).await?;
@@ -255,7 +230,6 @@ async fn not_found_page(state: &AppState, blog: BlogId) -> Response {
     }
 }
 
-/// 500 페이지. DB에 닿지 못해도 보일 수 있게 템플릿 없이 만든다.
 fn server_error_page() -> Response {
     (
         StatusCode::INTERNAL_SERVER_ERROR,

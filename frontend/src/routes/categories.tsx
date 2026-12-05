@@ -27,7 +27,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/error-message'
 
-/** 카테고리 관리: 트리를 보고, 만들고, 이름을 바꾸고, 확인을 거쳐 지운다. */
 export function CategoriesPage() {
   const { t } = useTranslation()
   const categories = useQuery(categoriesQuery)
@@ -71,7 +70,6 @@ export function CategoriesPage() {
   )
 }
 
-/** 트리의 카테고리 하나. 하위 카테고리 만들기, 이름 바꾸기, 지우기 단추를 가진다. */
 function CategoryItem({ node, depth }: { node: CategoryTreeNode; depth: number }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -170,10 +168,6 @@ function CategoryItem({ node, depth }: { node: CategoryTreeNode; depth: number }
   )
 }
 
-/**
- * 이름 하나를 받는 칸. 맨 위 카테고리 만들기, 하위 카테고리 만들기, 이름 바꾸기가 같이 쓴다.
- * 저장하면 트리를 다시 받는다. `close`가 있으면 저장하거나 취소할 때 부르고, 없으면 칸을 비운다.
- */
 function NameForm({
   label,
   initial = '',

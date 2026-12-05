@@ -1,5 +1,3 @@
-//! 영감 카드: 만들기, 읽기, 고치기, 지우기, 메모 검사, 태그, 카드 목록과 커서.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -7,7 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 메모 에디터가 내놓는 문서: 문단과 글자와 줄바꿈뿐이다. 끝의 빈 문단도 Tiptap이 내놓는 모양 그대로다.
 fn 메모(lines: &[&str]) -> Value {
     let paragraphs: Vec<Value> = lines
         .iter()
@@ -22,7 +19,6 @@ fn 메모(lines: &[&str]) -> Value {
     json!({ "type": "doc", "content": paragraphs })
 }
 
-/// 줄바꿈(hardBreak)이 든 메모.
 fn 줄바꿈이_든_메모() -> Value {
     json!({
         "type": "doc",
@@ -41,7 +37,6 @@ fn 줄바꿈이_든_메모() -> Value {
     })
 }
 
-/// 카드를 만들고 그 응답(JSON)을 돌려준다.
 async fn 카드를_만든다(h: &Harness, owner: &Session, card: Value) -> Value {
     let reply = h.post("/api/cards").session(owner).json(card).await;
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
@@ -99,13 +94,10 @@ async fn 제목이_비어_있으면_카드를_만들지_않는다(pool: PgPool) 
     }
 }
 
-/// 문단 하나에 이 노드 하나를 넣은 메모.
 fn 문단_안에(node: Value) -> Value {
     json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [node] }] })
 }
 
-/// 메모가 가질 수 없는 것들: 문단, 글자, 줄바꿈, 링크 미리보기, 그림 밖의 노드와 링크 밖의 마크. (이름, 메모)
-/// 그림 노드의 검사(그림 주소, 블록 자리)는 `tests/images.rs`에 있다.
 fn 메모에_둘_수_없는_것들() -> Vec<(&'static str, Value)> {
     let text_with =
         |mark: Value| 문단_안에(json!({ "type": "text", "text": "글자", "marks": [mark] }));
@@ -135,7 +127,7 @@ fn 메모에_둘_수_없는_것들() -> Vec<(&'static str, Value)> {
 }
 
 #[sqlx::test]
-async fn 메모에_문단_글자_줄바꿈_밖의_것이_있으면_카드를_만들지_않는다(
+async fn 메모에_둘_수_없는_노드나_마크가_있으면_카드를_만들지_않는다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -159,7 +151,7 @@ async fn 메모에_문단_글자_줄바꿈_밖의_것이_있으면_카드를_만
 }
 
 #[sqlx::test]
-async fn 태그는_앞뒤_공백을_지우고_한_카드_안에서_겹치지_않는다(
+async fn 태그는_앞뒤_공백을_지우고_빈_것은_버리며_겹치면_처음_것만_남기고_대소문자는_가린다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -172,7 +164,6 @@ async fn 태그는_앞뒤_공백을_지우고_한_카드_안에서_겹치지_않
     )
     .await;
 
-    // 빈 태그는 버리고, 붙인 차례대로 처음 것만 남긴다. 대소문자는 다른 태그다.
     assert_eq!(card["tags"], json!(["rust", "블로그", "Rust"]));
     let reopened = h.get(&주소(&card)).session(&owner).await.json();
     assert_eq!(reopened["tags"], json!(["rust", "블로그", "Rust"]));
@@ -306,7 +297,6 @@ async fn 지운_카드는_다시_열거나_고칠_수_없다(pool: PgPool) {
     assert_eq!(kept_reply.status, StatusCode::OK, "다른 카드는 그대로다");
 }
 
-/// 카드 목록 한 쪽: (카드 제목들, 다음 커서)
 fn 목록(reply: &Reply) -> (Vec<String>, Option<String>) {
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     let body = reply.json();
@@ -330,10 +320,10 @@ async fn 카드_목록은_최근_만든_순으로_50개씩_주고_커서로_다�
 ) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    // 카드 1~52를 1분 간격으로 만든다. 카드 2와 3은 같은 때에 만들어 쪽 경계에 둔다.
+    let 쪽_경계에_걸리게_앞_카드와_같은_때에_만들_카드 = 3;
     let mut cards = Vec::new();
     for n in 1..=52 {
-        if n != 3 {
+        if n != 쪽_경계에_걸리게_앞_카드와_같은_때에_만들_카드 {
             h.clock.advance(chrono::TimeDelta::minutes(1));
         }
         cards.push(
@@ -345,13 +335,12 @@ async fn 카드_목록은_최근_만든_순으로_50개씩_주고_커서로_다�
             .await,
         );
     }
-    // 고친 순이 아니라 만든 순이다: 카드 10을 마지막에 고쳐도 자리가 그대로다.
-    let tenth = &cards[9];
+    let 마지막에_고친_카드 = &cards[9];
     h.clock.advance(chrono::TimeDelta::minutes(1));
     let saved = h
-        .put(&주소(tenth))
+        .put(&주소(마지막에_고친_카드))
         .session(&owner)
-        .json(json!({ "title": "카드 10", "tags": ["고침"], "memo": 메모(&["고쳤다"]), "version": tenth["version"] }))
+        .json(json!({ "title": "카드 10", "tags": ["고침"], "memo": 메모(&["고쳤다"]), "version": 마지막에_고친_카드["version"] }))
         .await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
 
@@ -402,7 +391,7 @@ async fn 카드가_50개_이하면_다음_커서가_없다(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn 카드_목록의_한_줄은_제목_태그와_메모의_글자를_보여_준다(
+async fn 카드_목록의_한_줄은_제목_태그와_메모의_앞_200자를_보여_준다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -435,7 +424,6 @@ async fn 카드_목록의_한_줄은_제목_태그와_메모의_글자를_보여
     );
     assert_eq!(item["created_at"], card["created_at"]);
     assert_eq!(item["updated_at"], card["updated_at"]);
-    // 긴 메모는 앞의 200자만 보인다.
     assert_eq!(
         list["cards"][0]["memo_preview"],
         "가".repeat(150) + &"나".repeat(50)

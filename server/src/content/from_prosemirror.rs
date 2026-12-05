@@ -1,45 +1,3 @@
-//! ProseMirror JSON(Tiptap 문서) → IR.
-//!
-//! 서버가 아는 노드와 마크는 아래 `match`의 팔이 전부다. 이름은 Tiptap v3가 JSON에 쓰는 이름이다.
-//!
-//! ⚠ 글쓰기 화면의 확장 목록(`frontend/src/editor/post-extensions.ts`)과 짝이다. 아래 표와 그 파일 머리의 목록이 같아야 한다.
-//! 노드나 마크를 하나 더하려면 함께 고친다(ADR 0015):
-//! IR(`ir.rs`), 이 변환의 match 팔, 아래 표, 확장 목록, 모든 블록 fixture(`server/tests/fixtures/all-blocks.json`),
-//! 그리고 공개 페이지 렌더러(`content::html`)와 그 렌더 테스트(`server/tests/public_pages.rs`의 `ALL_BLOCKS_HTML`).
-//!
-//! | 자리 | 노드·마크 | IR |
-//! |---|---|---|
-//! | 맨 위 | `doc` | `Vec<Block>` |
-//! | 블록 | `paragraph`, `heading`(`level` 1~3) | [`Block::Paragraph`], [`Block::Heading`] |
-//! | 블록 | `bulletList`, `orderedList`(`start`) → `listItem` | [`Block::List`] |
-//! | 블록 | `blockquote`, `callout`(Ferry 노드) | [`Block::Quote`], [`Block::Callout`] |
-//! | 블록 | `codeBlock`(`language`) | [`Block::Code`] |
-//! | 블록 | `horizontalRule` | [`Block::Divider`] |
-//! | 블록 | `table` → `tableRow` → `tableHeader`·`tableCell`(`colspan`·`rowspan` 1) | [`Block::Table`] |
-//! | 블록 | `figure`(Ferry 노드: `src`, `width`, `height`, `caption`) | [`Block::Image`] |
-//! | 문단 안 | `text`, `hardBreak` | [`Inline`] (줄바꿈은 `\n`) |
-//! | 마크 | `bold`, `italic`, `underline`, `strike`, `code`, `link`(`href`) | [`Marks`], [`Inline::link`] |
-//!
-//! 블록 안에 둘 수 있는 것(IR이 평평한 블록 목록이라서다. 에디터도 같은 content로 좁혔다):
-//!
-//! | 노드 | content |
-//! |---|---|
-//! | `listItem` | `paragraph (bulletList \| orderedList)*` |
-//! | `blockquote`, `callout`, `tableHeader`, `tableCell` | `paragraph+` |
-//! | `codeBlock` | 서식 없는 `text*` |
-//! | `figure` | 없음(속성만 있다). 맨 위에만 둔다 |
-//!
-//! 그림(`figure`, #25)의 속성:
-//!
-//! | 속성 | 값 |
-//! |---|---|
-//! | `src` | 그림 주소 `/media/<내용 해시>.<확장자>`. 다른 사이트의 주소나 `data:`는 받지 않는다 |
-//! | `width`, `height` | 올릴 때 받은 가로·세로. 1 이상의 정수 |
-//! | `caption` | 캡션. 서식 없는 글자(없거나 null이면 빈 글자) |
-//!
-//! - 모르는 노드나 마크를 버리지 않고 오류로 돌려준다. 오류 메시지에 그 이름을 넣는다.
-//! - attrs에서 모르는 키는 보지 않는다(Tiptap 링크는 `target`, `rel`, `class`도, 표 칸은 `colwidth`도 담아 온다).
-
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -51,7 +9,6 @@ use super::{
 };
 use crate::models::ImageFile;
 
-/// 본문을 IR로 바꾸지 못한 까닭.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ContentError {
     #[error("ProseMirror 문서가 아니다: {0}")]
@@ -76,7 +33,6 @@ pub enum ContentError {
     Link(Value),
 }
 
-/// ProseMirror JSON 문서를 IR로 바꾼다.
 pub fn from_prosemirror(doc: &Value) -> Result<Vec<Block>, ContentError> {
     let doc = PmNode::deserialize(doc).map_err(|e| ContentError::NotADocument(e.to_string()))?;
     if doc.kind != "doc" {
@@ -88,7 +44,6 @@ pub fn from_prosemirror(doc: &Value) -> Result<Vec<Block>, ContentError> {
     doc.content.iter().map(block).collect()
 }
 
-/// ProseMirror 노드. `content`와 `marks`는 비면 키가 빠진다. 메모 검사(`content::memo`)도 같이 쓴다.
 #[derive(Deserialize)]
 pub(super) struct PmNode {
     #[serde(rename = "type")]
@@ -110,7 +65,6 @@ pub(super) struct PmMark {
     pub(super) attrs: Map<String, Value>,
 }
 
-/// 블록 노드.
 fn block(node: &PmNode) -> Result<Block, ContentError> {
     match node.kind.as_str() {
         "paragraph" => Ok(Block::Paragraph(inlines(&node.content)?)),
@@ -138,7 +92,6 @@ fn block(node: &PmNode) -> Result<Block, ContentError> {
     }
 }
 
-/// 캡션 있는 그림: 속성만 있는 노드다.
 fn figure(node: &PmNode) -> Result<Image, ContentError> {
     const NODE: &str = "figure";
     let invalid = |attr: &'static str| ContentError::InvalidAttr {
@@ -179,7 +132,6 @@ fn figure(node: &PmNode) -> Result<Image, ContentError> {
     })
 }
 
-/// 표: `table` → `tableRow` → `tableHeader`/`tableCell` → 문단.
 fn table(node: &PmNode) -> Result<Table, ContentError> {
     let rows = node
         .content
@@ -195,7 +147,6 @@ fn table(node: &PmNode) -> Result<Table, ContentError> {
     Ok(Table { rows })
 }
 
-/// 표 칸. 합친 칸(`colspan`/`rowspan`이 1이 아님)은 받지 않는다. `colwidth`(열 너비)는 보지 않는다.
 fn table_cell(node: &PmNode) -> Result<TableCell, ContentError> {
     let header = match node.kind.as_str() {
         "tableHeader" => true,
@@ -226,7 +177,6 @@ fn table_cell(node: &PmNode) -> Result<TableCell, ContentError> {
     })
 }
 
-/// 코드 블록: 서식 없는 글자만 담는다. 언어는 `language` attr(없거나 null이거나 빈 글자면 고르지 않은 것).
 fn code(node: &PmNode) -> Result<Code, ContentError> {
     let language = match node.attrs.get("language") {
         None | Some(Value::Null) => None,
@@ -256,7 +206,6 @@ fn code(node: &PmNode) -> Result<Code, ContentError> {
     Ok(Code { language, text })
 }
 
-/// 문단만 담는 블록(인용, 콜아웃, 표 칸)의 문단들.
 fn paragraphs(node: &PmNode, place: &'static str) -> Result<Vec<Vec<Inline>>, ContentError> {
     node.content
         .iter()
@@ -270,7 +219,6 @@ fn paragraphs(node: &PmNode, place: &'static str) -> Result<Vec<Vec<Inline>>, Co
         .collect()
 }
 
-/// `bulletList`나 `orderedList`.
 fn list(node: &PmNode) -> Result<List, ContentError> {
     let kind = match node.kind.as_str() {
         "bulletList" => ListKind::Bulleted,
@@ -292,7 +240,6 @@ fn list(node: &PmNode) -> Result<List, ContentError> {
     Ok(List { kind, items })
 }
 
-/// 번호 목록의 첫 번호. 없거나 null이면 1이다(Tiptap은 읽지 못한 `start`를 null로 내놓는다).
 fn list_start(node: &PmNode) -> Result<i32, ContentError> {
     match node.attrs.get("start") {
         None | Some(Value::Null) => Ok(1),
@@ -307,7 +254,6 @@ fn list_start(node: &PmNode) -> Result<i32, ContentError> {
     }
 }
 
-/// 목록 항목: 문단 하나로 시작하고, 그 뒤에는 하위 목록만 온다.
 fn list_item(node: &PmNode) -> Result<ListItem, ContentError> {
     let (first, rest) = node
         .content
@@ -345,7 +291,6 @@ fn heading_level(node: &PmNode) -> Result<HeadingLevel, ContentError> {
     }
 }
 
-/// 문단이나 제목 안의 노드들.
 fn inlines(nodes: &[PmNode]) -> Result<Vec<Inline>, ContentError> {
     nodes.iter().map(inline).collect()
 }

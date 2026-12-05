@@ -1,6 +1,3 @@
-//! 로그인(`POST /api/session`), 로그인 확인(`GET /api/me`), 로그아웃(`DELETE /api/session`),
-//! 모든 기기 로그아웃(`DELETE /api/sessions`).
-
 use std::net::SocketAddr;
 
 use axum::{
@@ -18,10 +15,8 @@ use crate::{
     services,
 };
 
-/// 세션 쿠키 이름.
 pub const SESSION_COOKIE: &str = "ferry_session";
 
-/// 세션 쿠키. 세션과 같이 [`services::sessions::LIFETIME`] 동안 남는다(Max-Age).
 pub fn session_cookie(token: String, secure: bool) -> Cookie<'static> {
     let lifetime = time::Duration::seconds(services::sessions::LIFETIME.num_seconds());
     Cookie::build((SESSION_COOKIE, token))
@@ -39,7 +34,6 @@ pub struct LoginRequest {
     pub password: String,
 }
 
-/// 로그인한 주인이 보는 자기 블로그.
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct Me {
@@ -47,7 +41,6 @@ pub struct Me {
     pub blog_description: String,
 }
 
-/// `GET /api/me`: 로그인했으면 자기 블로그의 이름과 소개를 준다.
 pub async fn me(State(state): State<AppState>, owner: Owner) -> Result<Json<Me>, ApiError> {
     let profile = services::blogs::profile(&state.pool, owner.blog).await?;
     Ok(Json(Me {
@@ -56,7 +49,6 @@ pub async fn me(State(state): State<AppState>, owner: Owner) -> Result<Json<Me>,
     }))
 }
 
-/// `DELETE /api/session`: 이 기기를 로그아웃하고 쿠키를 지운다.
 pub async fn log_out(
     State(state): State<AppState>,
     owner: Owner,
@@ -69,7 +61,6 @@ pub async fn log_out(
     ))
 }
 
-/// `DELETE /api/sessions`: 이 블로그에 로그인한 모든 기기를 로그아웃하고, 이 기기의 쿠키를 지운다.
 pub async fn log_out_everywhere(
     State(state): State<AppState>,
     owner: Owner,
@@ -82,9 +73,6 @@ pub async fn log_out_everywhere(
     ))
 }
 
-/// `POST /api/session {password}`: 맞으면 세션 쿠키와 [`Me`]를 준다.
-///
-/// 실패 제한은 요청을 보낸 IP(`ConnectInfo`)로 센다. 프록시 뒤에서 IP를 어디서 읽을지는 배포할 때 정한다.
 pub async fn log_in(
     State(state): State<AppState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,

@@ -1,5 +1,3 @@
-//! 영감 카드 메모의 링크와 링크 미리보기: 메모에 넣을 수 있고, http·https 주소만 받는다.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -11,7 +9,6 @@ fn 글자(text: &str) -> Value {
     json!({ "type": "text", "text": text })
 }
 
-/// 링크가 걸린 글자. Tiptap의 링크 마크는 href 말고도 target, rel, class를 담아 온다.
 fn 링크(text: &str, href: &str) -> Value {
     json!({
         "type": "text",
@@ -27,7 +24,6 @@ fn 문단(content: Vec<Value>) -> Value {
     json!({ "type": "paragraph", "content": content })
 }
 
-/// 링크 미리보기 노드. 가져오지 못한 속성은 null이다(메모 에디터가 내놓는 모양).
 fn 링크_미리보기(
     url: &str,
     title: Option<&str>,
@@ -44,7 +40,6 @@ fn 메모(blocks: Vec<Value>) -> Value {
     json!({ "type": "doc", "content": blocks })
 }
 
-/// 링크 두 개와 링크 미리보기 두 개(하나는 가져오지 못해 주소만 남은 것)가 든 메모.
 fn 링크가_든_메모() -> Value {
     메모(vec![
         문단(vec![
@@ -91,7 +86,6 @@ async fn 메모에_링크와_링크_미리보기를_여러_개_넣을_수_있다
     assert_eq!(reopened["memo"], 링크가_든_메모());
 }
 
-/// 메모가 받지 않는 링크와 링크 미리보기. (이름, 메모)
 fn 받지_않는_링크들() -> Vec<(&'static str, Value)> {
     let 링크_하나 = |href: Value| {
         메모(vec![문단(vec![json!({
@@ -158,7 +152,7 @@ async fn 메모의_링크와_링크_미리보기는_http와_https_주소만_받�
 }
 
 #[sqlx::test]
-async fn 링크_미리보기의_제목도_카드_목록의_메모_글자에_보인다(
+async fn 링크_미리보기는_카드_목록의_메모_글자에_제목이나_주소_한_줄로_보인다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -168,7 +162,6 @@ async fn 링크_미리보기의_제목도_카드_목록의_메모_글자에_보�
 
     let list = h.get("/api/cards").session(&owner).await.json();
 
-    // 링크 미리보기는 한 줄이다: 제목, 가져오지 못했으면 주소.
     assert_eq!(
         list["cards"][0]["memo_preview"],
         "읽을 글: https://example.com/rust\nRust로 블로그 만들기\n옛 글 도 같이\nhttp://old.example.com/post/1"

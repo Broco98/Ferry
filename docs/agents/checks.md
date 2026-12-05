@@ -40,6 +40,12 @@ scripts/check.sh clippy e2e
 - Playwright의 Chromium: `pnpm -C frontend exec playwright install chromium`
 - `frontend/node_modules`가 없으면 `check.sh`가 먼저 `pnpm -C frontend install --frozen-lockfile`을 돌린다.
 
+## E2E
+
+- `e2e` 검사(`pnpm -C frontend e2e`)는 실행마다 서버 포트와 새 DB를 따로 정한다. 주지 않으면 41000~48999의 무작위 포트와 `ferry_e2e_<포트>` DB를 쓰므로, 여러 워크트리가 동시에 돌려도 부딪히지 않는다. 끝나면 그 DB를 지운다.
+- 값을 정하려면 `FERRY_E2E_PORT=40017 FERRY_E2E_DB=ferry_e2e_t17 scripts/check.sh e2e`처럼 준다. Docker DB의 바깥 포트가 5432가 아니면 `FERRY_DB_PORT`를 준다.
+- E2E의 짜임과 짤 때의 함정은 `docs/design/testing.md`에 있다.
+
 ## 주석 금지
 
 Ferry 코드에는 주석을 두지 않는다. 쓸모없는 주석만 골라 막는 일은 린트로 할 수 없으므로, 린트는 모든 주석을 막는다. 코드에 없는 정보(왜 이렇게 했는지, 함정)는 다음 가운데 맞는 곳에 둔다.

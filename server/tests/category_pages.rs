@@ -1,5 +1,3 @@
-//! 카테고리 글 목록과 독자의 카테고리 목록. 독자는 로그인하지 않고 연다.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -9,7 +7,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 제목과 카테고리를 넣어 저장한 초안.
 async fn 초안(h: &Harness, owner: &Session, title: &str, category: &str) -> Value {
     let created = h.post("/api/posts").session(owner).await.json();
     let id = created["id"].as_str().unwrap();
@@ -28,7 +25,6 @@ async fn 초안(h: &Harness, owner: &Session, title: &str, category: &str) -> Va
     reply.json()
 }
 
-/// 글을 발행하고 발행한 글을 돌려준다.
 async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Value {
     let id = post["id"].as_str().unwrap();
     let reply = h
@@ -40,18 +36,15 @@ async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Value {
     reply.json()
 }
 
-/// 글을 만들어 이 카테고리로 발행한다.
 async fn 공개_글(h: &Harness, owner: &Session, title: &str, category: &str) -> Value {
     let post = 초안(h, owner, title, category).await;
     발행한다(h, owner, &post).await
 }
 
-/// 페이지의 글 목록: 글 제목들(위부터).
 fn 글_제목(page: &Page) -> Vec<String> {
     page.texts("main a[href^='/posts/']")
 }
 
-/// 독자의 카테고리 목록: 카테고리마다 (글자, 주소). 하위 카테고리는 글자 앞에 공백 두 칸을 붙인다.
 fn 카테고리_목록(page: &Page) -> Vec<(String, String)> {
     let links = Selector::parse("nav[aria-label='카테고리'] a").unwrap();
     page.html
@@ -102,19 +95,19 @@ async fn 카테고리_글_목록에는_그_카테고리와_하위_카테고리�
         page.attrs("main time", "datetime"),
         ["2026-12-05", "2026-12-04"]
     );
-    // 하위 카테고리의 글 목록에는 그 카테고리의 글만 있다.
-    let page = h.get("/categories/2").await.page();
-    assert_eq!(page.texts("h1"), ["Rust"]);
-    assert_eq!(글_제목(&page), ["소유권"]);
+    let rust_page = h.get("/categories/2").await.page();
+    assert_eq!(rust_page.texts("h1"), ["Rust"]);
+    assert_eq!(글_제목(&rust_page), ["소유권"]);
 }
 
 #[sqlx::test]
-async fn 카테고리_글_목록은_한_페이지에_20개씩_나뉜다(pool: PgPool) {
+async fn 카테고리_글_목록은_한_페이지에_20개씩_나뉘고_같은_때_발행한_글은_나중_것이_위다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let dev = 카테고리(&h, &owner, "개발").await;
     let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await;
-    // 같은 날 발행한 21개(상위와 하위 카테고리에 번갈아): 나중에 발행한 글이 위다.
     for n in 1..=21 {
         let category = if n % 2 == 0 { &dev } else { &rust };
         공개_글(&h, &owner, &format!("글 {n}"), category).await;
@@ -152,13 +145,13 @@ async fn 홈과_글_페이지와_카테고리_글_목록에는_공개_글이_있
 ) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    let dev = 카테고리(&h, &owner, "개발").await; // 1
-    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await; // 2
-    let ts = 하위_카테고리(&h, &owner, "TypeScript", &dev).await; // 3
-    let life = 카테고리(&h, &owner, "일상").await; // 4
-    카테고리(&h, &owner, "빈 카테고리").await; // 5
-    let hobby = 카테고리(&h, &owner, "취미").await; // 6
-    let photo = 하위_카테고리(&h, &owner, "사진", &hobby).await; // 7
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await;
+    let ts = 하위_카테고리(&h, &owner, "TypeScript", &dev).await;
+    let life = 카테고리(&h, &owner, "일상").await;
+    카테고리(&h, &owner, "빈 카테고리").await;
+    let hobby = 카테고리(&h, &owner, "취미").await;
+    let photo = 하위_카테고리(&h, &owner, "사진", &hobby).await;
     공개_글(&h, &owner, "개발 이야기", &dev).await;
     공개_글(&h, &owner, "소유권", &rust).await;
     공개_글(&h, &owner, "빌림", &rust).await;
@@ -186,8 +179,8 @@ async fn 글_페이지와_글_목록의_카테고리_이름은_카테고리_주�
 ) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    let dev = 카테고리(&h, &owner, "개발").await; // 1
-    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await; // 2
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await;
     공개_글(&h, &owner, "소유권", &rust).await;
 
     for path in ["/posts/1", "/", "/categories/1"] {
@@ -251,13 +244,12 @@ async fn 카테고리_글_목록과_카테고리_목록에는_요청의_블로�
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let other = h.another_blog().await;
-    // 두 블로그 모두 카테고리 번호 1을 갖는다. 다른 블로그에는 2도 있다.
-    let mine = 카테고리(&h, &owner, "개발").await;
-    let theirs = 카테고리(&h, &other.owner, "남의 카테고리").await;
-    let theirs_second = 카테고리(&h, &other.owner, "남의 둘째 카테고리").await;
-    공개_글(&h, &owner, "내 글", &mine).await;
-    공개_글(&h, &other.owner, "남의 글", &theirs).await;
-    공개_글(&h, &other.owner, "남의 둘째 글", &theirs_second).await;
+    let mine_number_1 = 카테고리(&h, &owner, "개발").await;
+    let theirs_number_1 = 카테고리(&h, &other.owner, "남의 카테고리").await;
+    let theirs_number_2 = 카테고리(&h, &other.owner, "남의 둘째 카테고리").await;
+    공개_글(&h, &owner, "내 글", &mine_number_1).await;
+    공개_글(&h, &other.owner, "남의 글", &theirs_number_1).await;
+    공개_글(&h, &other.owner, "남의 둘째 글", &theirs_number_2).await;
 
     let page = h.get("/categories/1").await.page();
 
@@ -279,10 +271,10 @@ async fn 하위까지_공개_글이_없는_카테고리와_없는_카테고리�
 ) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    let dev = 카테고리(&h, &owner, "개발").await; // 1
-    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await; // 2
-    카테고리(&h, &owner, "빈 카테고리").await; // 3
-    let life = 카테고리(&h, &owner, "일상").await; // 4
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await;
+    카테고리(&h, &owner, "빈 카테고리").await;
+    let life = 카테고리(&h, &owner, "일상").await;
     초안(&h, &owner, "쓰는 중인 글", &rust).await;
     공개_글(&h, &owner, "산책", &life).await;
     let not_found = h.get("/posts/999").await;
@@ -315,11 +307,10 @@ async fn 하위까지_공개_글이_없는_카테고리와_없는_카테고리�
 async fn 카테고리_글_목록은_발행본의_카테고리를_기준으로_한다(pool: PgPool) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    let dev = 카테고리(&h, &owner, "개발").await; // 1
-    let life = 카테고리(&h, &owner, "일상").await; // 2
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let life = 카테고리(&h, &owner, "일상").await;
     let published = 공개_글(&h, &owner, "옮길 글", &dev).await;
     let id = published["id"].as_str().unwrap();
-    // 카테고리를 바꿔 저장만 하고 다시 발행하지 않는다.
     let edited = h
         .put(&format!("/api/posts/{id}"))
         .session(&owner)

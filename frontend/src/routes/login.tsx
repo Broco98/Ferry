@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/lib/error-message'
 
-/** 비밀번호 칸 하나뿐인 로그인 화면. */
 export function LoginPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()

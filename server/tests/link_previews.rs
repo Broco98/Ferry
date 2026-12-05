@@ -1,6 +1,3 @@
-//! 링크 미리보기: `POST /api/link-previews {url}`가 페이지의 Open Graph 태그와 `<title>`을 읽어 온다.
-//! 바깥 페이지는 로컬 가짜 페이지(wiremock)다.
-
 mod support;
 
 use std::time::Duration;
@@ -14,12 +11,10 @@ use wiremock::{
     matchers::{method, path},
 };
 
-/// 이 HTML을 내는 응답.
 fn html(body: &str) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_raw(body.as_bytes().to_vec(), "text/html; charset=utf-8")
 }
 
-/// 가짜 페이지 서버에 이 경로의 응답을 둔다.
 async fn 페이지를_둔다(page: &MockServer, at: &str, response: ResponseTemplate) {
     Mock::given(method("GET"))
         .and(path(at))
@@ -28,7 +23,6 @@ async fn 페이지를_둔다(page: &MockServer, at: &str, response: ResponseTemp
         .await;
 }
 
-/// 링크 미리보기를 가져온다.
 async fn 미리보기(h: &Harness, owner: &Session, url: &str) -> Reply {
     h.post("/api/link-previews")
         .session(owner)
@@ -36,7 +30,6 @@ async fn 미리보기(h: &Harness, owner: &Session, url: &str) -> Reply {
         .await
 }
 
-/// 가져온 링크 미리보기(200 응답의 JSON).
 async fn 가져온_미리보기(h: &Harness, owner: &Session, url: &str) -> Value {
     let reply = 미리보기(h, owner, url).await;
     assert_eq!(reply.status, StatusCode::OK, "{url}: {}", reply.text());
@@ -80,7 +73,9 @@ async fn 로컬_가짜_페이지에서_제목_대표_그림_사이트_이름을_
 }
 
 #[sqlx::test]
-async fn og_title이_없으면_title에서_제목을_읽는다(pool: PgPool) {
+async fn og_title이_없으면_title에서_제목을_읽고_겹친_공백은_한_칸으로_줄인다(
+    pool: PgPool,
+) {
     let page = MockServer::start().await;
     페이지를_둔다(
         &page,
@@ -94,7 +89,6 @@ async fn og_title이_없으면_title에서_제목을_읽는다(pool: PgPool) {
 
     let preview = 가져온_미리보기(&h, &owner, &url).await;
 
-    // 제목 안의 줄바꿈과 겹친 공백은 한 칸으로 줄인다.
     assert_eq!(preview, json!({ "url": url, "title": "그냥 문서 제목" }));
 }
 
@@ -190,13 +184,12 @@ async fn html이_아니면_주소만_돌려준다(pool: PgPool) {
 #[sqlx::test]
 async fn html은_앞의_1mb까지만_읽는다(pool: PgPool) {
     let page = MockServer::start().await;
-    // og:title이 1MB 뒤에 있다. 앞의 1MB에는 <title>만 있다.
-    let padding = "가".repeat(400_000); // 1.2MB
+    let padding_1_2mb = "가".repeat(400_000);
     페이지를_둔다(
         &page,
         "/huge",
         html(&format!(
-            r#"<html><head><title>앞쪽 제목</title><!-- {padding} --><meta property="og:title" content="1MB 뒤의 제목"></head></html>"#
+            r#"<html><head><title>앞쪽 제목</title><!-- {padding_1_2mb} --><meta property="og:title" content="1MB 뒤의 제목"></head></html>"#
         )),
     )
     .await;
@@ -209,7 +202,6 @@ async fn html은_앞의_1mb까지만_읽는다(pool: PgPool) {
     assert_eq!(preview, json!({ "url": url, "title": "앞쪽 제목" }));
 }
 
-/// `from`에서 `to`(같은 서버의 경로나 다른 주소)로 옮겨 가라고 답한다.
 async fn 옮겨_가게_한다(page: &MockServer, from: &str, to: &str) {
     페이지를_둔다(
         page,
@@ -220,7 +212,9 @@ async fn 옮겨_가게_한다(page: &MockServer, from: &str, to: &str) {
 }
 
 #[sqlx::test]
-async fn 리다이렉트는_3번까지_따라간다(pool: PgPool) {
+async fn 리다이렉트는_3번까지_따라가고_주소는_처음_받은_주소_그대로다(
+    pool: PgPool,
+) {
     let page = MockServer::start().await;
     for (from, to) in [("/a1", "/a2"), ("/a2", "/a3"), ("/a3", "/a-end")] {
         옮겨_가게_한다(&page, from, to).await;
@@ -242,7 +236,6 @@ async fn 리다이렉트는_3번까지_따라간다(pool: PgPool) {
     let three = 가져온_미리보기(&h, &owner, &format!("{}/a1", page.uri())).await;
     let four = 가져온_미리보기(&h, &owner, &format!("{}/b1", page.uri())).await;
 
-    // 주소는 처음 받은 주소 그대로다.
     assert_eq!(
         three,
         json!({ "url": format!("{}/a1", page.uri()), "title": "마지막 페이지" })
@@ -250,7 +243,6 @@ async fn 리다이렉트는_3번까지_따라간다(pool: PgPool) {
     assert_eq!(four, json!({ "url": format!("{}/b1", page.uri()) }));
 }
 
-/// 제목이 있는 페이지 하나를 둔 가짜 페이지 서버.
 async fn 제목이_있는_페이지_서버() -> MockServer {
     let page = MockServer::start().await;
     페이지를_둔다(
@@ -269,13 +261,13 @@ async fn 기본_설정에서는_루프백_주소로_요청하지_않는다(pool:
     let owner = h.log_in().await;
     let port = page.address().port();
 
-    // 모두 127.0.0.1이다: 그대로, IPv6에 담은 것, 16진수, 10진수 하나.
-    for host in [
+    let 모두_127_0_0_1인_주소 = [
         "127.0.0.1".to_owned(),
         "[::ffff:127.0.0.1]".to_owned(),
         "0x7f.0.0.1".to_owned(),
         "2130706433".to_owned(),
-    ] {
+    ];
+    for host in 모두_127_0_0_1인_주소 {
         let url = format!("http://{host}:{port}/inside");
 
         let preview = 가져온_미리보기(&h, &owner, &url).await;
@@ -290,7 +282,6 @@ async fn 이름을_dns로_푼_ip가_루프백이면_요청하지_않는다(pool:
     let page = 제목이_있는_페이지_서버().await;
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    // localhost는 127.0.0.1(과 ::1)로 풀린다.
     let url = format!("http://localhost:{}/inside", page.address().port());
 
     let preview = 가져온_미리보기(&h, &owner, &url).await;
@@ -301,8 +292,8 @@ async fn 이름을_dns로_푼_ip가_루프백이면_요청하지_않는다(pool:
 
 #[sqlx::test]
 async fn 리다이렉트로_루프백_주소로_옮겨_가면_따라가지_않는다(pool: PgPool) {
-    let outside = MockServer::start().await; // 허락한 가짜 페이지: 공개된 사이트 역할
-    let inside = 제목이_있는_페이지_서버().await; // 허락하지 않은 루프백 주소: 서버 안쪽 역할
+    let outside = MockServer::start().await;
+    let inside = 제목이_있는_페이지_서버().await;
     let port = inside.address().port();
     옮겨_가게_한다(
         &outside,
@@ -370,11 +361,12 @@ async fn 로그인하지_않으면_링크_미리보기를_가져올_수_없다(p
 }
 
 #[sqlx::test]
-async fn euc_kr_페이지의_한글_제목도_읽는다(pool: PgPool) {
+async fn euc_kr_페이지의_한글_제목을_content_type이나_meta_charset의_문자_집합으로_읽는다(
+    pool: PgPool,
+) {
     let page = MockServer::start().await;
     let (euc_kr, _, _) = encoding_rs::EUC_KR
         .encode("<html><head><meta charset=\"euc-kr\"><title>옛 한글 사이트</title></head></html>");
-    // 문자 집합을 Content-Type으로 알려 주는 페이지와, <meta charset>으로만 알려 주는 페이지
     페이지를_둔다(
         &page,
         "/header",

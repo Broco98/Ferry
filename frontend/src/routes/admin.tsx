@@ -4,10 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { logOut, meQuery } from '@/api/session'
 import { Button } from '@/components/ui/button'
 
-/**
- * 관리 화면(`/admin/`). 로그인하면 여기로 온다. 블로그 이름과 블로그 소개, 영감 카드·글·카테고리·설정으로 가는 길,
- * 로그아웃이 있다. (독자가 보는 블로그의 홈과 다르다.)
- */
 export function AdminPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -17,7 +13,6 @@ export function AdminPage() {
   const logout = useMutation({
     mutationFn: logOut,
     onSettled: async () => {
-      // 이 주인의 데이터를 화면에 남기지 않는다.
       queryClient.clear()
       await navigate({ to: '/login' })
     },

@@ -1,5 +1,3 @@
-//! 관리 화면 내기.
-
 mod support;
 
 use axum::http::StatusCode;

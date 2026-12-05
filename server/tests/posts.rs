@@ -1,5 +1,3 @@
-//! 글: 초안 만들기, 자동 저장, 글 목록, 지우기, 본문 검사.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -7,8 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 이 티켓의 글쓰기 화면이 내놓을 수 있는 모든 것이 든 본문: 문단, 제목 1~3단계, 줄바꿈, 글자 서식 여섯 가지.
-/// Tiptap이 내놓는 모양 그대로다(링크 마크의 target·rel·class 포함).
 fn 서식이_다_든_본문() -> Value {
     json!({
         "type": "doc",
@@ -120,7 +116,6 @@ async fn 저장할_때마다_version이_오르고_고친_때가_바뀐다(pool: 
     assert_eq!(first["updated_at"], "2026-12-04T02:30:00Z");
 }
 
-/// 글 목록의 (id, 제목, 상태)
 fn 목록(reply: &Reply) -> Vec<(String, String, String)> {
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     reply.json()["posts"]
@@ -268,7 +263,6 @@ async fn 로그인하지_않으면_글_api를_부를_수_없다(pool: PgPool) {
     }
 }
 
-/// 본문을 저장하려다 `validation`으로 거절당하고, 글은 그대로인지 본다.
 async fn 저장하지_못한다(h: &Harness, owner: &Session, post: &Value, body: Value) {
     let path = format!("/api/posts/{}", post["id"].as_str().unwrap());
     let reply = h

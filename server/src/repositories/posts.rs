@@ -1,8 +1,3 @@
-//! 글.
-//!
-//! "고친 내용"(`has_changes`)은 `posts.has_changes` 생성 열이 센다(마이그레이션 `post_has_changes`):
-//! 상태가 공개이고, 지금의 제목, 본문, 카테고리 중 하나라도 발행본과 다르다.
-
 use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::Value;
 use sqlx::PgExecutor;
@@ -15,21 +10,16 @@ pub struct PostRow {
     pub id: Uuid,
     pub state: PostState,
     pub title: String,
-    /// ProseMirror JSON
     pub body: Value,
     pub category_id: Option<Uuid>,
     pub version: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
-    /// 글 번호. 처음 발행할 때 매긴다.
     pub number: Option<i64>,
-    /// 발행일: 처음 발행한 날(블로그 시간대).
     pub published_on: Option<NaiveDate>,
-    /// 공개 글의 지금 제목, 본문, 카테고리 중 하나라도 발행본과 다르다.
     pub has_changes: bool,
 }
 
-/// 초안을 만든다.
 pub async fn insert_draft(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -53,7 +43,6 @@ pub async fn insert_draft(
     .await
 }
 
-/// 글 목록의 한 줄.
 pub struct PostSummaryRow {
     pub id: Uuid,
     pub state: PostState,
@@ -63,7 +52,6 @@ pub struct PostSummaryRow {
     pub has_changes: bool,
 }
 
-/// 블로그의 글을 최근 고친 순으로. `state`가 있으면 그 상태의 글만.
 pub async fn list(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -83,7 +71,6 @@ pub async fn list(
     .await
 }
 
-/// 블로그의 글 하나.
 pub async fn of_blog(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -102,7 +89,6 @@ pub async fn of_blog(
     .await
 }
 
-/// 글을 잠그고 읽는다. 트랜잭션이 끝날 때까지 다른 요청이 이 글을 고치거나 발행하지 못한다. 없으면 `None`.
 pub async fn lock(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -122,9 +108,6 @@ pub async fn lock(
     .await
 }
 
-/// 글을 발행한다: 글 번호와 발행일을 적고, 지금의 제목, 본문, 카테고리를 발행본으로 굳히고, 상태를 공개로 바꾼다.
-///
-/// 고친 때와 `version`은 그대로다(발행은 글의 내용을 바꾸지 않는다).
 pub async fn publish(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -156,9 +139,6 @@ pub async fn publish(
     .await
 }
 
-/// 글을 비공개로 바꾼다. 글 번호, 발행일, 발행본은 그대로 둔다(다시 발행하면 같은 글 주소로 돌아온다).
-///
-/// 고친 때와 `version`은 그대로다(글의 내용을 바꾸지 않는다).
 pub async fn unpublish(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx::Result<PostRow> {
     sqlx::query_as!(
         PostRow,
@@ -173,17 +153,14 @@ pub async fn unpublish(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx:
     .await
 }
 
-/// 독자가 보는 공개 글 하나: 발행본과 그 카테고리 이름.
 pub struct PublishedPostRow {
     pub title: String,
-    /// ProseMirror JSON
     pub body: Value,
     pub published_on: NaiveDate,
     pub category_name: String,
     pub category_number: i64,
 }
 
-/// 이 글 번호의 공개 글. 공개가 아니거나 없는 번호면 `None`.
 pub async fn published_by_number(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -203,7 +180,6 @@ pub async fn published_by_number(
     .await
 }
 
-/// 공개 글 목록의 한 줄(발행본).
 pub struct PublishedSummaryRow {
     pub number: i64,
     pub title: String,
@@ -212,7 +188,6 @@ pub struct PublishedSummaryRow {
     pub category_number: i64,
 }
 
-/// 블로그의 공개 글을 발행일 최신순으로(같은 날이면 나중에 처음 발행한 글이 먼저). `offset`부터 `limit`개.
 pub async fn published_list(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -236,8 +211,6 @@ pub async fn published_list(
     .await
 }
 
-/// [`published_list`]에서 발행본의 카테고리가 이 카테고리이거나 그 바로 아래 하위 카테고리인 글만.
-/// 카테고리는 2단계까지라 하위 카테고리의 하위는 없다.
 pub async fn published_list_in_category(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -263,7 +236,6 @@ pub async fn published_list_in_category(
     .await
 }
 
-/// 카테고리마다 공개 글 수(발행본의 카테고리 기준, 하위 카테고리는 따로). 공개 글이 없는 카테고리는 빠진다.
 pub async fn public_count_by_category(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -280,7 +252,6 @@ pub async fn public_count_by_category(
     Ok(rows.into_iter().map(|r| (r.category_id, r.count)).collect())
 }
 
-/// 글을 지운다. 지웠으면 `true`, 없었으면 `false`.
 pub async fn delete(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx::Result<bool> {
     let result = sqlx::query!(
         "DELETE FROM posts WHERE blog_id = $1 AND id = $2",
@@ -292,8 +263,6 @@ pub async fn delete(db: impl PgExecutor<'_>, blog: BlogId, id: Uuid) -> sqlx::Re
     Ok(result.rows_affected() > 0)
 }
 
-/// 글의 제목, 본문, 카테고리를 바꾸고 `version`을 올린다. 글이 없으면 `None`.
-/// 카테고리가 이 블로그에 없으면 오류다([`is_unknown_category`]).
 pub async fn update(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -322,9 +291,6 @@ pub async fn update(
     .await
 }
 
-/// 이 카테고리를 가리키던 글의 카테고리를 비운다(카테고리를 지울 때).
-///
-/// 글의 내용이 바뀌었으므로 `version`을 올린다. 주인이 글을 고친 것은 아니므로 고친 때는 그대로 둔다.
 pub async fn clear_category(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -341,10 +307,6 @@ pub async fn clear_category(
     Ok(())
 }
 
-/// 발행본의 카테고리가 이 카테고리인 비공개 글의 발행본 카테고리를 비운다(카테고리를 지울 때).
-///
-/// 발행본은 주인이 고치는 내용이 아니므로 `version`과 고친 때는 그대로다.
-/// 다시 발행하면 그때의 카테고리가 발행본의 카테고리가 된다.
 pub async fn clear_private_published_category(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -361,7 +323,6 @@ pub async fn clear_private_published_category(
     Ok(())
 }
 
-/// 발행본의 카테고리가 이 카테고리인 공개 글이 있는가.
 pub async fn has_public_in_category(
     db: impl PgExecutor<'_>,
     blog: BlogId,
@@ -379,7 +340,6 @@ pub async fn has_public_in_category(
     .await
 }
 
-/// 글의 카테고리가 이 블로그에 없어서(다른 블로그의 것이거나 지웠거나) 저장하지 못했는가.
 pub fn is_unknown_category(error: &sqlx::Error) -> bool {
     error
         .as_database_error()

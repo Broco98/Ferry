@@ -1,5 +1,4 @@
 {% extends "layout.html" %}
-{#- 공개 글 하나(`GET /posts/{글 번호}`). 독자는 발행본을 본다. -#}
 {% block title %}{{ title }} · {{ blog_name }}{% endblock %}
 {% block content %}
 <article>
@@ -12,7 +11,7 @@
 </p>
 </header>
 <div class="post-body prose prose-neutral max-w-none break-keep">
-{{ body_html|safe }}
+{{ safe_body_html|safe }}
 </div>
 </article>
 {% endblock %}

@@ -3,9 +3,8 @@ import type { Card } from '../src/api/types/Card.ts'
 import { ko } from '../src/i18n/ko.ts'
 import { E2E } from './env.ts'
 
-// 카드 목록의 검색, 태그 거르기, 정렬, 이어 받기와 태그 고르기(휴대폰 화면).
-// E2E 서버의 DB는 다른 spec과 같이 쓴다. 이 실행의 카드만 보게 제목과 태그와 메모에 이 표식을 붙인다.
-const run = Date.now().toString(36)
+const thisRun = Date.now().toString(36)
+const CARDS_PER_PAGE = 50
 
 async function logIn(page: Page) {
   await page.goto('/admin/login')
@@ -33,57 +32,55 @@ async function savedCard(page: Page, id: string): Promise<Card> {
   return (await reply.json()) as Card
 }
 
-test('카드 목록에서 태그를 골라 거르고, 스크롤하면 이어 받고, 검색하고, 정렬을 바꾼다', async ({ page }) => {
+test('카드 목록에서 태그를 골라 거르고, 스크롤하면 이어 받고, 검색하고, 정렬을 바꾸며, 카드를 열었다가 돌아와도 고른 것이 남는다', async ({
+  page,
+}) => {
   await logIn(page)
-  const many = `묶음${run}`
-  const pair = `둘${run}`
-  // 묶음 태그를 단 카드 52개를 차례로 만든다. 카드 1과 2에는 둘 태그도 단다.
+  const many = `묶음${thisRun}`
+  const pair = `둘${thisRun}`
+  const memoWord = `바다${thisRun}`
+  const cardCount = CARDS_PER_PAGE + 2
   let first: Card | undefined
-  for (let n = 1; n <= 52; n++) {
-    const card = await createCard(page, `${run} 카드 ${n}`, n <= 2 ? [many, pair] : [many], n === 1 ? `바다${run}를 보았다` : '')
+  for (let n = 1; n <= cardCount; n++) {
+    const card = await createCard(page, `${thisRun} 카드 ${n}`, n <= 2 ? [many, pair] : [many], n === 1 ? `${memoWord}를 보았다` : '')
     first ??= card
   }
 
   await page.goto('/admin/cards')
-  const cards = page.getByRole('link', { name: new RegExp(`${run} 카드 \\d+`) })
+  const cards = page.getByRole('link', { name: new RegExp(`${thisRun} 카드 \\d+`) })
   const tagFilter = page.getByRole('group', { name: ko.cards.tagFilter })
-  const title = (n: number) => new RegExp(`${run} 카드 ${n}(?!\\d)`)
+  const title = (n: number) => new RegExp(`${thisRun} 카드 ${n}(?!\\d)`)
 
-  // 태그를 고르면 그 태그의 카드만, 한 번에 50개.
   await tagFilter.getByRole('button', { name: many, exact: true }).click()
   await expect(tagFilter.getByRole('button', { name: many, exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(cards).toHaveCount(50)
-  await expect(cards.first()).toHaveAccessibleName(title(52))
+  await expect(cards).toHaveCount(CARDS_PER_PAGE)
+  await expect(cards.first()).toHaveAccessibleName(title(cardCount))
 
-  // 끝까지 스크롤하면 다음 쪽을 받는다.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  await expect(cards).toHaveCount(52)
+  await expect(cards).toHaveCount(cardCount)
   await expect(cards.last()).toHaveAccessibleName(title(1))
 
-  // 검색어(메모의 일부)와 태그를 함께 쓴다.
   const search = page.getByRole('searchbox', { name: ko.cards.search.label })
-  await search.fill(`바다${run}`)
+  await search.fill(memoWord)
   await expect(cards).toHaveCount(1)
   await expect(cards.first()).toHaveAccessibleName(title(1))
 
-  // 검색어를 지우고 태그를 하나 더 고르면 두 태그를 모두 가진 카드만.
   await search.fill('')
   await tagFilter.getByRole('button', { name: pair, exact: true }).click()
   await expect(cards).toHaveCount(2)
   await expect(cards.nth(0)).toHaveAccessibleName(title(2))
   await expect(cards.nth(1)).toHaveAccessibleName(title(1))
 
-  // 정렬을 바꾼다: 오래된 순, 최근 고친 순(카드 1을 고친 뒤).
   const sort = page.getByRole('combobox', { name: ko.cards.sort.label })
   await sort.selectOption({ label: ko.cards.sort.created_asc })
   await expect(cards.nth(0)).toHaveAccessibleName(title(1))
   await expect(cards.nth(1)).toHaveAccessibleName(title(2))
 
-  const saved = await page.request.put(`/api/cards/${first!.id}`, {
+  const firstCardEdited = await page.request.put(`/api/cards/${first!.id}`, {
     headers: { 'X-Ferry': '1' },
     data: { title: first!.title, tags: first!.tags, memo: first!.memo, version: first!.version },
   })
-  expect(saved.status()).toBe(200)
+  expect(firstCardEdited.status()).toBe(200)
   await sort.selectOption({ label: ko.cards.sort.updated_desc })
   await expect(cards.nth(0)).toHaveAccessibleName(title(1))
   await expect(cards.nth(1)).toHaveAccessibleName(title(2))
@@ -91,7 +88,6 @@ test('카드 목록에서 태그를 골라 거르고, 스크롤하면 이어 받
   await expect(cards.nth(0)).toHaveAccessibleName(title(2))
   await expect(cards.nth(1)).toHaveAccessibleName(title(1))
 
-  // 고른 것은 주소에 남는다: 카드를 열었다가 뒤로 가도 그대로다.
   await cards.nth(0).click()
   await expect(page).toHaveURL(/\/admin\/cards\/[0-9a-f-]{36}$/)
   await page.goBack()
@@ -99,11 +95,11 @@ test('카드 목록에서 태그를 골라 거르고, 스크롤하면 이어 받
   await expect(tagFilter.getByRole('button', { name: pair, exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('태그를 붙일 때 전에 쓴 태그를 고를 수 있다', async ({ page }) => {
+test('태그를 붙일 때 전에 쓴 태그를 고르면 그 태그가 붙고, 치던 글자는 태그가 되지 않는다', async ({ page }) => {
   await logIn(page)
-  const used = `전에쓴${run}`
-  await createCard(page, `${run} 태그 있는 카드`, [used, `다른${run}`])
-  const card = await createCard(page, `${run} 태그 고를 카드`, [])
+  const used = `전에쓴${thisRun}`
+  await createCard(page, `${thisRun} 태그 있는 카드`, [used, `다른${thisRun}`])
+  const card = await createCard(page, `${thisRun} 태그 고를 카드`, [])
 
   await page.goto(`/admin/cards/${card.id}`)
   const input = page.getByRole('textbox', { name: ko.cardEdit.tags.label })
@@ -112,7 +108,6 @@ test('태그를 붙일 때 전에 쓴 태그를 고를 수 있다', async ({ pag
   await expect(suggestions.getByRole('button')).toHaveText([used])
   await suggestions.getByRole('button', { name: used }).click()
 
-  // 고른 태그가 붙고, 치던 글자는 태그가 되지 않는다.
   const attached = page.getByRole('list', { name: ko.cardEdit.tags.list, exact: true }).getByRole('listitem')
   await expect(attached).toHaveText([used])
   await expect(input).toHaveValue('')

@@ -1,25 +1,7 @@
-//! 서버 HTTP 테스트 도우미(이음매 ①).
-//!
-//! 서버 입구 `ferry::app(Config)`로 서버를 통째로 띄우고, 요청을 보내 응답만 본다.
-//! 바깥은 이렇게 갈아 끼운다.
-//!
-//! - DB: `#[sqlx::test]`가 테스트마다 만드는 새 PostgreSQL
-//! - 그림 보관 폴더: 임시 폴더
-//! - 관리 화면: 가짜 `index.html`과 `assets/app.js`만 든 임시 폴더
-//! - 시계: 테스트가 움직이는 [`FixedClock`]
-//!
-//! ```ignore
-//! #[sqlx::test]
-//! async fn 이름(pool: PgPool) {
-//!     let h = Harness::new(pool).await;
-//!     let owner = h.log_in().await;
-//!     let reply = h.get("/api/me").session(&owner).await;
-//!     assert_eq!(reply.status, StatusCode::OK);
-//! }
-//! ```
-
-// 테스트 파일마다 이 모듈을 따로 컴파일하므로, 한 파일에서 안 쓰는 도우미가 생긴다.
-#![allow(dead_code)]
+#![allow(
+    dead_code,
+    reason = "테스트 파일마다 이 모듈을 따로 컴파일하므로 한 파일에서 안 쓰는 도우미가 생긴다"
+)]
 
 pub mod clock;
 pub mod page;
@@ -47,30 +29,25 @@ use tower::ServiceExt;
 
 pub use clock::FixedClock;
 pub use page::Page;
-// 테스트 파일마다 이 모듈을 따로 컴파일하므로, 준비 도우미를 하나도 쓰지 않는 파일이 있다.
-#[allow(unused_imports)]
+#[allow(
+    unused_imports,
+    reason = "테스트 파일마다 이 모듈을 따로 컴파일하므로 준비 도우미를 하나도 쓰지 않는 파일이 있다"
+)]
 pub use prepare::*;
 
-/// 테스트 서버의 주인 비밀번호. 테스트 전용 값이다.
 pub const PASSWORD: &str = "test-owner-password";
 pub const BLOG_NAME: &str = "broco의 블로그";
 pub const BLOG_DESCRIPTION: &str = "생각을 모으고 글을 씁니다";
-/// 세션 쿠키 이름.
 pub const SESSION_COOKIE: &str = "ferry_session";
-/// 가짜 관리 화면 `index.html`에 든 글자. `/admin` 응답이 이 파일인지 볼 때 쓴다.
 pub const ADMIN_INDEX_MARK: &str = "ferry-admin-test-index";
-/// 시계가 처음 가리키는 시각.
-pub const START: &str = "2026-12-04T10:00:00+09:00";
+pub const CLOCK_START: &str = "2026-12-04T10:00:00+09:00";
 
-/// 서버를 띄울 때 바꿀 수 있는 설정. 나머지(DB, 시계, 폴더)는 [`Harness`]가 정한다.
 #[derive(Clone)]
 pub struct Setup {
     pub password: String,
     pub blog_name: String,
     pub blog_description: String,
-    /// 서버 주소. https이면 쿠키에 Secure가 붙는다.
     pub public_url: String,
-    /// 링크 미리보기가 루프백이어도 가져와도 되는 로컬 가짜 페이지 서버. 기본은 없다(실제 실행과 같다).
     pub fake_pages: Vec<SocketAddr>,
 }
 
@@ -87,7 +64,6 @@ impl Default for Setup {
 }
 
 impl Setup {
-    /// 기본 설정에 더해, 링크 미리보기가 이 로컬 가짜 페이지 서버들에서는 가져오게 한다.
     pub fn with_fake_pages(pages: &[&wiremock::MockServer]) -> Self {
         Self {
             fake_pages: pages.iter().map(|page| *page.address()).collect(),
@@ -96,28 +72,22 @@ impl Setup {
     }
 }
 
-/// 테스트 안에서 띄운 서버 하나와, 그 서버가 쓰는 바깥.
 pub struct Harness {
     pub app: Router,
-    /// 테스트 준비에서 API가 없는 일을 할 때만 쓴다. 결과 확인에는 쓰지 않는다.
     pub pool: PgPool,
     pub clock: Arc<FixedClock>,
-    /// 그림 보관 폴더. 들고 있어야 폴더가 지워지지 않는다.
     pub media: TempDir,
-    /// 가짜 관리 화면 빌드 폴더.
     pub admin: TempDir,
     pub setup: Setup,
 }
 
 impl Harness {
-    /// 기본 설정으로 서버를 띄운다. 블로그 하나와 주인 하나가 생긴다.
     pub async fn new(pool: PgPool) -> Self {
         Self::with(pool, Setup::default()).await
     }
 
-    /// 설정을 바꿔 서버를 띄운다.
     pub async fn with(pool: PgPool, setup: Setup) -> Self {
-        let clock = Arc::new(FixedClock::at(START));
+        let clock = Arc::new(FixedClock::at(CLOCK_START));
         let media = TempDir::new().expect("그림 폴더");
         let admin = fake_admin_build();
         let app = start(&pool, &clock, &media, &admin, &setup).await;
@@ -131,7 +101,6 @@ impl Harness {
         }
     }
 
-    /// 같은 DB, 시계, 폴더로 서버를 다시 띄운다. 설정은 바꿀 수 있다.
     pub async fn restart(&mut self, setup: Setup) {
         self.app = start(&self.pool, &self.clock, &self.media, &self.admin, &setup).await;
         self.setup = setup;
@@ -169,7 +138,6 @@ impl Harness {
         }
     }
 
-    /// 지금 설정의 비밀번호로 로그인하고 그 세션을 돌려준다.
     pub async fn log_in(&self) -> Session {
         let reply = self
             .post("/api/session")
@@ -179,18 +147,18 @@ impl Harness {
         reply.session().expect("로그인 응답에 세션 쿠키가 있다")
     }
 
-    /// 블로그를 하나 더 만들고, 그 블로그 주인의 세션을 돌려준다.
-    ///
-    /// 로그인 API는 "요청의 블로그"(서버가 뜰 때 정한 블로그)만 보므로, 둘째 블로그의 주인은 API로
-    /// 로그인할 수 없다. 그래서 테스트 준비로 DB에 직접 만든다.
     pub async fn another_blog(&self) -> OtherBlog {
         let profile = ferry::BlogProfile {
             name: "다른 블로그".to_owned(),
             description: "다른 주인의 블로그".to_owned(),
         };
-        let token = ferry::test_support::another_blog(&self.pool, self.clock.as_ref(), &profile)
-            .await
-            .expect("블로그를 하나 더 만든다");
+        let token = ferry::test_support::another_blog_owner_session(
+            &self.pool,
+            self.clock.as_ref(),
+            &profile,
+        )
+        .await
+        .expect("블로그를 하나 더 만든다");
         OtherBlog {
             name: profile.name,
             description: profile.description,
@@ -201,24 +169,17 @@ impl Harness {
     }
 }
 
-/// 둘째 블로그와 그 주인의 세션.
 pub struct OtherBlog {
     pub name: String,
     pub description: String,
     pub owner: Session,
 }
 
-/// 로그인한 기기 하나. 요청에 `.session(&s)`로 붙인다.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Session {
-    /// `ferry_session=<값>`
     pub cookie: String,
 }
 
-/// 보낼 요청 하나. `.await`하면 보낸다.
-///
-/// 쓰기 요청(GET·HEAD·OPTIONS가 아닌 것)에는 관리 화면처럼 `X-Ferry: 1`을 붙인다.
-/// 빼려면 [`Call::without_ferry_header`]. 요청은 기본으로 IP 10.0.0.1에서 온다([`Call::ip`]로 바꾼다).
 pub struct Call {
     app: Router,
     method: Method,
@@ -249,19 +210,16 @@ impl Call {
         self
     }
 
-    /// 이 세션으로 로그인한 기기에서 보낸다.
     pub fn session(self, session: &Session) -> Self {
         let cookie = session.cookie.clone();
         self.header("cookie", &cookie)
     }
 
-    /// `X-Ferry: 1` 헤더를 붙이지 않는다.
     pub fn without_ferry_header(mut self) -> Self {
         self.ferry_header = false;
         self
     }
 
-    /// 이 IP에서 보낸다. `.ip([10, 0, 0, 2])`
     pub fn ip(mut self, ip: [u8; 4]) -> Self {
         self.ip = SocketAddr::from((ip, 50000));
         self
@@ -306,7 +264,6 @@ impl IntoFuture for Call {
     }
 }
 
-/// 받은 응답.
 #[derive(Debug)]
 pub struct Reply {
     pub status: StatusCode,
@@ -324,7 +281,6 @@ impl Reply {
         String::from_utf8_lossy(&self.body).into_owned()
     }
 
-    /// 오류 응답 `{ "error": { "code", "message" } }`의 code.
     pub fn error_code(&self) -> String {
         let body = self.json();
         let error = &body["error"];
@@ -338,7 +294,6 @@ impl Reply {
             .to_owned()
     }
 
-    /// HTML 응답(공개 페이지)을 읽는다. `Content-Type`이 HTML인지도 본다.
     pub fn page(&self) -> Page {
         let content_type = self
             .headers
@@ -353,7 +308,6 @@ impl Reply {
         Page::parse(self.text())
     }
 
-    /// 이 이름의 `Set-Cookie`.
     pub fn cookie(&self, name: &str) -> Option<cookie::Cookie<'static>> {
         self.headers
             .get_all(header::SET_COOKIE)
@@ -363,7 +317,6 @@ impl Reply {
             .find(|c| c.name() == name)
     }
 
-    /// 응답이 준 세션 쿠키.
     pub fn session(&self) -> Option<Session> {
         self.cookie(SESSION_COOKIE).map(|c| Session {
             cookie: format!("{}={}", c.name(), c.value()),
@@ -388,7 +341,7 @@ async fn start(
         media_dir: media.path().to_owned(),
         admin_dir: admin.path().to_owned(),
         link_preview: ferry::config::LinkPreviewConfig {
-            allowed_private: setup.fake_pages.clone(),
+            allowed_private_literal_addrs: setup.fake_pages.clone(),
         },
     })
     .await
@@ -407,10 +360,6 @@ fn fake_admin_build() -> TempDir {
     dir
 }
 
-/// `server/tests/fixtures/<name>`의 JSON을 읽는다.
-///
-/// - `all-blocks.json`: 글쓰기 화면이 지원하는 모든 블록과 글자 서식이 든 글 본문(Tiptap이 내놓는 모양 그대로).
-///   발행(#27)의 HTML 렌더 테스트와 그림(#25)이 다시 쓴다. 블록을 더하면 이 문서에도 더한다.
 pub fn fixture(name: &str) -> Value {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")

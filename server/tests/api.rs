@@ -1,5 +1,3 @@
-//! 모든 `/api`에 걸리는 규칙: `X-Ferry` 헤더, 오류 형식.
-
 mod support;
 
 use axum::http::StatusCode;

@@ -1,5 +1,3 @@
-//! 로그인 실패 제한: 같은 IP에서 15분 안에 5번 틀리면 그 IP는 15분 동안 로그인할 수 없다.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -10,7 +8,6 @@ use support::*;
 
 const WRONG: &str = "틀린 비밀번호";
 
-/// 이 IP에서 틀린 비밀번호로 n번 로그인한다. 모두 401이어야 한다.
 async fn fail(h: &Harness, ip: [u8; 4], n: usize) {
     for i in 1..=n {
         let reply = h
