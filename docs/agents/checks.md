@@ -46,6 +46,23 @@ scripts/check.sh clippy e2e
 - 값을 정하려면 `FERRY_E2E_PORT=40017 FERRY_E2E_DB=ferry_e2e_t17 scripts/check.sh e2e`처럼 준다. Docker DB의 바깥 포트가 5432가 아니면 `FERRY_DB_PORT`를 준다.
 - E2E의 짜임과 짤 때의 함정은 `docs/design/testing.md`에 있다.
 
+## 커밋 전 훅
+
+`.githooks/pre-commit`이 커밋마다 `scripts/check.sh quick`을 돌린다. 저장소를 받은 뒤 한 번 켠다.
+
+```bash
+git config core.hooksPath .githooks
+```
+
+이 설정은 저장소의 모든 워크트리에 걸린다. 훅은 스테이지한 것이 아니라 작업 폴더의 파일을 본다. 나머지 검사는 CI가 돌린다.
+
+## CI
+
+`.github/workflows/ci.yml`이 PR과 `main` push마다 `scripts/check.sh`(모든 검사)를 돌린다.
+
+- DB는 로컬과 같게 `docker compose -p ferry up -d --wait`로 띄운다. E2E의 `start-server.sh`와 `teardown.ts`가 `docker compose -p ferry exec`로 DB를 만들고 지우기 때문이다.
+- Rust 툴체인은 CI에서 로컬과 같은 1.97.1로 고정한다. 새 stable의 clippy 린트가 CI에서만 실패하지 않게 하려는 것이다. 로컬 Rust를 올리면 `ci.yml`의 버전도 같이 올린다.
+
 ## 주석 금지
 
 Ferry 코드에는 주석을 두지 않는다. 쓸모없는 주석만 골라 막는 일은 린트로 할 수 없으므로, 린트는 모든 주석을 막는다. 코드에 없는 정보(왜 이렇게 했는지, 함정)는 다음 가운데 맞는 곳에 둔다.

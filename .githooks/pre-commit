@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 전에 빠른 검사(fmt, comments, typecheck)를 돌린다. 켜기: git config core.hooksPath .githooks
+# 스테이지한 것이 아니라 작업 폴더의 파일을 본다. 모든 검사는 CI가 돌린다(docs/agents/checks.md).
+exec scripts/check.sh quick
