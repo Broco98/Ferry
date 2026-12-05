@@ -31,34 +31,34 @@ type BlockId = keyof typeof ko.postEdit.blocks
 interface BlockChoice {
   id: BlockId
   icon: LucideIcon
-  /** 거를 때 쓰는 다른 이름(영어 등). 한국어 이름은 ko.postEdit.blocks에서 온다. */
+  /** 거를 때 쓰는 영어 별명. 화면 말의 이름과 별명은 ko.postEdit.blocks와 ko.postEdit.blockAliases에서 온다. */
   aliases: string[]
   /** `/`와 거른 말을 지운 뒤에 이어 붙일 명령 */
   insert: (chain: ChainedCommands) => ChainedCommands
 }
 
 const BLOCK_CHOICES: BlockChoice[] = [
-  { id: 'paragraph', icon: Pilcrow, aliases: ['text', 'paragraph', '글'], insert: (c) => c.setParagraph() },
+  { id: 'paragraph', icon: Pilcrow, aliases: ['text', 'paragraph'], insert: (c) => c.setParagraph() },
   { id: 'heading1', icon: Heading1, aliases: ['h1', 'heading1'], insert: (c) => c.setHeading({ level: 1 }) },
   { id: 'heading2', icon: Heading2, aliases: ['h2', 'heading2'], insert: (c) => c.setHeading({ level: 2 }) },
   { id: 'heading3', icon: Heading3, aliases: ['h3', 'heading3'], insert: (c) => c.setHeading({ level: 3 }) },
-  { id: 'bulletList', icon: List, aliases: ['ul', 'bullet', 'list', '목록'], insert: (c) => c.toggleBulletList() },
-  { id: 'orderedList', icon: ListOrdered, aliases: ['ol', 'number', 'list', '목록', '숫자'], insert: (c) => c.toggleOrderedList() },
-  { id: 'blockquote', icon: TextQuote, aliases: ['quote', 'blockquote', '인용구'], insert: (c) => c.setBlockquote() },
-  { id: 'callout', icon: Lightbulb, aliases: ['callout', 'note', '알림', '상자'], insert: (c) => c.setCallout() },
-  { id: 'codeBlock', icon: SquareCode, aliases: ['code', 'pre', '코드블록'], insert: (c) => c.setCodeBlock() },
-  { id: 'horizontalRule', icon: Minus, aliases: ['hr', 'divider', 'line', '선'], insert: (c) => c.setHorizontalRule() },
+  { id: 'bulletList', icon: List, aliases: ['ul', 'bullet', 'list'], insert: (c) => c.toggleBulletList() },
+  { id: 'orderedList', icon: ListOrdered, aliases: ['ol', 'number', 'list'], insert: (c) => c.toggleOrderedList() },
+  { id: 'blockquote', icon: TextQuote, aliases: ['quote', 'blockquote'], insert: (c) => c.setBlockquote() },
+  { id: 'callout', icon: Lightbulb, aliases: ['callout', 'note'], insert: (c) => c.setCallout() },
+  { id: 'codeBlock', icon: SquareCode, aliases: ['code', 'pre'], insert: (c) => c.setCodeBlock() },
+  { id: 'horizontalRule', icon: Minus, aliases: ['hr', 'divider', 'line'], insert: (c) => c.setHorizontalRule() },
   {
     id: 'table',
     icon: Table,
-    aliases: ['table', '테이블'],
+    aliases: ['table'],
     insert: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
   },
   // 파일 고르기를 열고, 고른 사진을 올려 넣는다(post-images.ts).
   {
     id: 'figure',
     icon: ImagePlus,
-    aliases: ['image', 'img', 'photo', 'picture', 'figure', '사진', '이미지'],
+    aliases: ['image', 'img', 'photo', 'picture', 'figure'],
     insert: (c) => c.pickImages(),
   },
 ]
@@ -70,8 +70,12 @@ function normalize(text: string): string {
 
 function matches(choice: BlockChoice, query: string): boolean {
   const q = normalize(query)
-  const names = [i18n.t(`postEdit.blocks.${choice.id}`), ...choice.aliases]
-  return names.some((name) => normalize(name).includes(q))
+  const names = [
+    i18n.t(`postEdit.blocks.${choice.id}`),
+    ...i18n.t(`postEdit.blockAliases.${choice.id}`).split(' '),
+    ...choice.aliases,
+  ]
+  return names.some((name) => name !== '' && normalize(name).includes(q))
 }
 
 const slashKey = new PluginKey('slashCommand')

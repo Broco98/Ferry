@@ -153,7 +153,7 @@ export const ko = {
       remove: '링크 빼기',
       invalid: 'http, https, mailto 주소만 걸 수 있습니다.',
     },
-    // / 메뉴의 블록 이름. 메뉴에서 이 이름(띄어쓰기 없이)이나 editor/slash-command.tsx의 영어 별명으로 거른다.
+    // / 메뉴의 블록 이름. 메뉴에서 이 이름(띄어쓰기 없이), blockAliases, editor/slash-command.tsx의 영어 별명으로 거른다.
     blocks: {
       paragraph: '문단',
       heading1: '제목 1',
@@ -167,6 +167,21 @@ export const ko = {
       horizontalRule: '구분선',
       table: '표',
       figure: '그림',
+    },
+    // / 메뉴에서 블록 이름 말고도 이 말로 거른다. 여럿이면 띄어쓰기로 나눈다.
+    blockAliases: {
+      paragraph: '글',
+      heading1: '',
+      heading2: '',
+      heading3: '',
+      bulletList: '목록',
+      orderedList: '목록 숫자',
+      blockquote: '인용구',
+      callout: '알림 상자',
+      codeBlock: '코드블록',
+      horizontalRule: '선',
+      table: '테이블',
+      figure: '사진 이미지',
     },
     slash: {
       label: '블록 고르기',
