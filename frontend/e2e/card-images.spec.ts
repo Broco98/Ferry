@@ -121,6 +121,8 @@ test('메모만 비어 있어도 사진을 여러 장 넣으면 카드가 생기
 test('그림으로 읽을 수 없는 파일을 고르면 알리고 메모는 그대로다', async ({ page }) => {
   await logIn(page)
   await page.goto('/admin/cards/new')
+  // 메모 에디터가 포커스를 받은 뒤에 친다(그 전에 친 글자는 아무 데도 들어가지 않는다).
+  await expect(memo(page)).toBeFocused()
   await page.keyboard.type('그림이 아닌 파일')
   await expect(page).toHaveURL(/\/admin\/cards\/[0-9a-f-]{36}$/)
 
