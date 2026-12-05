@@ -32,47 +32,36 @@ import { fitsExtensions } from './fits-extensions'
 import { isAllowedLink, postExtensions } from './post-extensions'
 
 interface PostEditorProps {
-  /** 처음 보일 문서. 에디터를 만든 뒤에는 바꿔도 다시 읽지 않는다. */
   initialContent: JSONContent
-  /** 문서가 바뀔 때마다 새 문서(ProseMirror JSON)를 준다. */
   onChange: (doc: JSONContent) => void
 }
 
-/**
- * 글 본문 에디터(Tiptap). 켠 확장은 post-extensions.ts에 있다. `/` 메뉴로 블록을 고르고, 손잡이로 블록을 끌어 옮긴다.
- * 사진은 끌어다 놓거나, 붙여 넣거나, `/` 메뉴의 그림으로 골라 넣는다(post-images.ts). 넣지 못한 사진은 알린다.
- *
- * 처음 문서에 이 에디터가 모르는 노드나 마크가 있으면(더 새 Ferry를 쓰는 다른 기기가 저장한 글) 고치지 못하게 열고 알린다
- * (fits-extensions.ts). onChange도 부르지 않는다.
- */
 export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('postEdit.bodyPlaceholder')
   const uploading = t('image.uploading')
   const label = t('postEdit.body')
-  // 넣지 못한 사진(마지막 것). 새 사진을 넣기 시작하면 지운다. setImageError는 바뀌지 않으므로 확장 목록을 다시 만들지 않는다.
-  const [imageError, setImageError] = useState<unknown>(null)
+  const [lastImageError, setLastImageError] = useState<unknown>(null)
   const extensions = useMemo(
     () =>
       postExtensions({
         placeholder,
-        images: { uploading, onStart: () => setImageError(null), onError: setImageError },
+        images: { uploading, onStart: () => setLastImageError(null), onError: setLastImageError },
       }),
     [placeholder, uploading],
   )
-  // 처음 문서만 본다(에디터도 처음 문서만 읽는다).
-  const [known] = useState(() => fitsExtensions(extensions, initialContent))
+  const [initialContentFits] = useState(() => fitsExtensions(extensions, initialContent))
   const editor = useEditor({
     extensions,
     content: initialContent,
-    editable: known,
+    editable: initialContentFits,
     onUpdate: ({ editor }) => {
-      if (known) onChange(editor.getJSON())
+      if (initialContentFits) onChange(editor.getJSON())
     },
     editorProps: { attributes: { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox' } },
   })
 
-  if (!known) {
+  if (!initialContentFits) {
     return (
       <div className="ferry-editor flex flex-col gap-3">
         <p role="alert" className="text-sm break-keep text-destructive">
@@ -86,15 +75,14 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   return (
     <div className="ferry-editor flex flex-col gap-3">
       <Toolbar editor={editor} />
-      {/* 블록 끌기: 마우스를 올린 블록 왼쪽에 손잡이가 보인다. 손잡이는 EditorContent 안에 붙는다. */}
       <DragHandle editor={editor}>
         <div role="button" aria-label={t('postEdit.dragHandle')} title={t('postEdit.dragHandle')} className="drag-handle-grip">
           <GripVertical aria-hidden />
         </div>
       </DragHandle>
-      {imageError !== null && (
+      {lastImageError !== null && (
         <p role="alert" className="text-sm text-destructive">
-          {imageErrorMessage(imageError)}
+          {imageErrorMessage(lastImageError)}
         </p>
       )}
       <EditorContent editor={editor} className="relative" />
@@ -102,7 +90,6 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   )
 }
 
-/** 블록(문단, 제목)과 글자 서식 단추. 그 밖의 블록은 `/` 메뉴(slash-command.tsx)로 넣는다. 표 안에서는 표 단추가 더 보인다. */
 function Toolbar({ editor }: { editor: Editor }) {
   const { t } = useTranslation()
   const [linkOpen, setLinkOpen] = useState(false)
@@ -166,7 +153,6 @@ function Toolbar({ editor }: { editor: Editor }) {
   )
 }
 
-/** 표 안에 있을 때: 행·열 더하기와 지우기, 머리글, 표 지우기. 칸 합치기는 없다(서버 IR에 없다). */
 function TableTools({ editor }: { editor: Editor }) {
   const { t } = useTranslation()
   const chain = () => editor.chain().focus()
@@ -197,7 +183,6 @@ function TableTools({ editor }: { editor: Editor }) {
   )
 }
 
-/** 서식 단추. `pressed`를 주면 켜고 끄는 단추(aria-pressed)이고, 안 주면 한 번 하는 단추다. */
 function ToolButton({
   label,
   pressed,
@@ -224,7 +209,6 @@ function ToolButton({
   )
 }
 
-/** 고른 글자에 링크를 걸거나 뺀다. 고른 글자가 없으면 주소를 링크로 넣는다. */
 function LinkForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   const { t } = useTranslation()
   const [href, setHref] = useState(() => (editor.getAttributes('link').href as string | undefined) ?? '')
@@ -233,8 +217,8 @@ function LinkForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   function apply(event: FormEvent) {
     event.preventDefault()
     const value = href.trim()
-    // 주소에 스킴이 없으면(example.com) https로 본다.
-    const url = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`
+    const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(value)
+    const url = hasScheme ? value : `https://${value}`
     if (!isAllowedLink(url)) {
       setInvalid(true)
       return

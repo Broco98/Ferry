@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/error-message'
 import { formatDateTime } from '@/lib/format'
 
-/** 글 목록: 내 글을 최근 고친 순으로, 상태와 함께 본다. 새 글을 만든다. */
 export function PostsPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()

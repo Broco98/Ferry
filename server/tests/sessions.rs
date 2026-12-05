@@ -1,5 +1,3 @@
-//! 세션: 30일 유지와 연장, 모든 기기 로그아웃, 비밀번호를 바꾸고 다시 띄우기.
-
 mod support;
 
 use axum::http::StatusCode;

@@ -4,3 +4,6 @@
 TS_RS_EXPORT_DIR = { value = "frontend/src/api/types", relative = true }
 # i64를 bigint 대신 number로 낸다(글 번호 등)
 TS_RS_LARGE_INT = "number"
+
+[alias]
+xtask = "run --quiet --package xtask --"

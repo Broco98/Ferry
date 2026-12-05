@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [],
+  "categories": { "correctness": "off" },
+  "jsPlugins": ["./lint/ferry.js"],
+  "rules": { "ferry/no-comments": "error" },
+  "ignorePatterns": ["src/api/types/**"]
+}

@@ -10,6 +10,8 @@
     "public-css": "tailwindcss -i src/public.css -o ../server/static/public.css --minify",
     "public-css:check": "sh ../scripts/public-css.sh --check",
     "typecheck": "tsc -b",
+    "lint": "oxlint",
+    "lint:test": "node --test 'lint/*.test.js'",
     "types": "sh ../scripts/ts-types.sh",
     "types:check": "sh ../scripts/ts-types.sh --check",
     "e2e": "playwright test"
@@ -60,6 +62,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "1.96.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

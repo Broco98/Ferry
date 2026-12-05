@@ -1,5 +1,3 @@
-//! 카드 목록의 검색, 태그 거르기, 정렬과 커서, 태그 목록.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -7,7 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 문단마다 글자 한 줄인 메모.
 fn 메모(lines: &[&str]) -> Value {
     let paragraphs: Vec<Value> = lines
         .iter()
@@ -16,7 +13,6 @@ fn 메모(lines: &[&str]) -> Value {
     json!({ "type": "doc", "content": paragraphs })
 }
 
-/// 카드를 만들고 그 응답(JSON)을 돌려준다.
 async fn 카드를_만든다(
     h: &Harness,
     owner: &Session,
@@ -33,7 +29,6 @@ async fn 카드를_만든다(
     reply.json()
 }
 
-/// `GET /api/cards?…` 주소. 값은 주소에 맞게 바꿔 넣는다.
 fn 목록_주소(params: &[(&str, &str)]) -> String {
     let query = url::form_urlencoded::Serializer::new(String::new())
         .extend_pairs(params)
@@ -41,7 +36,6 @@ fn 목록_주소(params: &[(&str, &str)]) -> String {
     format!("/api/cards?{query}")
 }
 
-/// 카드 목록 한 쪽: (카드 제목들, 다음 커서)
 fn 목록(reply: &Reply) -> (Vec<String>, Option<String>) {
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     let body = reply.json();
@@ -55,7 +49,6 @@ fn 목록(reply: &Reply) -> (Vec<String>, Option<String>) {
     (titles, cursor)
 }
 
-/// 이 조건으로 찾은 카드 제목들(한 쪽 안에 다 들어오는 경우).
 async fn 찾은_카드(h: &Harness, owner: &Session, params: &[(&str, &str)]) -> Vec<String> {
     let (titles, cursor) = 목록(&h.get(&목록_주소(params)).session(owner).await);
     assert_eq!(cursor, None, "{params:?}: 한 쪽에 다 들어온다");
@@ -176,7 +169,6 @@ async fn 태그를_여러_개_고르면_그_태그를_모두_가진_카드만_�
     );
 }
 
-/// 이 조건의 모든 쪽을 커서를 따라 받는다.
 async fn 모든_쪽(h: &Harness, owner: &Session, params: &[(&str, &str)]) -> Vec<Vec<String>> {
     let mut pages = Vec::new();
     let mut cursor: Option<String> = None;
@@ -194,10 +186,9 @@ async fn 모든_쪽(h: &Harness, owner: &Session, params: &[(&str, &str)]) -> Ve
     }
 }
 
-/// 받은 차례가 이 무리 차례와 맞는지 본다. 한 무리 안(같은 때에 만들거나 고친 카드)의 차례는 따지지 않는다.
-fn 무리_차례와_같다(titles: &[String], groups: &[Vec<usize>], what: &str) {
+fn 무리_차례와_같다(titles: &[String], 같은_때의_무리들: &[Vec<usize>], what: &str) {
     let mut rest = titles;
-    for group in groups {
+    for group in 같은_때의_무리들 {
         assert!(rest.len() >= group.len(), "{what}: 카드가 모자란다");
         let (head, tail) = rest.split_at(group.len());
         let mut head = head.to_vec();
@@ -216,11 +207,10 @@ async fn 세_가지_정렬_모두_커서로_받은_다음_쪽도_정렬을_지�
 ) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
-    // 카드 1~53을 1분 간격으로 만든다. 3과 4, 50과 51은 같은 때에 만든다(쪽 경계에 같은 때의 카드가 오게).
-    // 태그 없는 카드도 사이사이에 만들어 둔다(거르기와 커서를 함께 쓴다).
+    let 쪽_경계에_걸리게_앞_카드와_같은_때에_만들_카드 = [4, 51];
     let mut cards = Vec::new();
     for n in 1..=53 {
-        if n != 4 && n != 51 {
+        if !쪽_경계에_걸리게_앞_카드와_같은_때에_만들_카드.contains(&n) {
             h.clock.advance(chrono::TimeDelta::minutes(1));
         }
         cards.push(카드를_만든다(&h, &owner, &format!("카드 {n}"), &["묶음"], &[""]).await);
@@ -228,7 +218,6 @@ async fn 세_가지_정렬_모두_커서로_받은_다음_쪽도_정렬을_지�
             카드를_만든다(&h, &owner, "태그 없는 카드", &[], &[""]).await;
         }
     }
-    // 카드 10을 마지막에 고친다.
     h.clock.advance(chrono::TimeDelta::minutes(1));
     let tenth = &cards[9];
     let saved = h
@@ -274,7 +263,6 @@ async fn 세_가지_정렬_모두_커서로_받은_다음_쪽도_정렬을_지�
     }
 }
 
-/// `GET /api/tags`의 태그들.
 async fn 태그_목록(h: &Harness, owner: &Session) -> Value {
     let reply = h.get("/api/tags").session(owner).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
@@ -282,7 +270,7 @@ async fn 태그_목록(h: &Harness, owner: &Session) -> Value {
 }
 
 #[sqlx::test]
-async fn 태그_목록은_지금_카드들이_가진_태그를_많이_쓴_것부터_하나씩_준다(
+async fn 태그_목록은_지금_카드들이_가진_태그를_많이_쓴_것부터_같은_수면_이름_차례로_하나씩_준다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -295,7 +283,6 @@ async fn 태그_목록은_지금_카드들이_가진_태그를_많이_쓴_것부
     카드를_만든다(&h, &owner, "라", &["Rust"], &[""]).await;
     카드를_만든다(&h, &owner, "마", &[], &[""]).await;
 
-    // 같은 수면 이름 차례(대문자, 소문자, 한글)
     assert_eq!(
         태그_목록(&h, &owner).await,
         json!(["rust", "블로그", "Rust", "글감"])

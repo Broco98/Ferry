@@ -1,5 +1,3 @@
-//! [`ApiError`]를 HTTP 응답으로 바꾼다.
-
 use axum::{
     Json,
     http::StatusCode,
@@ -8,7 +6,6 @@ use axum::{
 
 use crate::error::{ApiError, ErrorBody, ErrorCode, ErrorDetail};
 
-/// 오류 코드마다의 HTTP 상태. 코드를 더하면 여기에도 더한다.
 fn status(code: ErrorCode) -> StatusCode {
     match code {
         ErrorCode::Unauthorized => StatusCode::UNAUTHORIZED,
@@ -26,7 +23,6 @@ fn status(code: ErrorCode) -> StatusCode {
     }
 }
 
-/// 상태를 직접 정해 오류 응답을 만든다. 보통은 `ApiError`를 그대로 돌려주면 된다.
 pub fn error_response(status: StatusCode, error: ApiError) -> Response {
     let body = ErrorBody {
         error: ErrorDetail {

@@ -14,13 +14,8 @@ import { NEW_CARD } from '@/routes/card-edit'
 
 const SORTS: CardSort[] = ['created_desc', 'updated_desc', 'created_asc']
 
-/** 검색창에 치다 멈추면 이만큼 뒤에 찾는다(ms). */
-const SEARCH_DELAY = 300
+const SEARCH_DELAY_MS = 300
 
-/**
- * 카드 목록 주소의 search(`?q=&tags=&sort=`). 고른 것을 주소에 두어, 카드를 열었다가 뒤로 와도 그대로다.
- * router.tsx의 cardsRoute가 validateSearch로 쓴다. 읽지 못하는 값은 버린다.
- */
 export function cardsSearch(search: Record<string, unknown>): CardFilter {
   const q = typeof search.q === 'string' && search.q !== '' ? search.q : undefined
   const tags = Array.isArray(search.tags)
@@ -32,10 +27,6 @@ export function cardsSearch(search: Record<string, unknown>): CardFilter {
 
 const route = getRouteApi('/owner/cards')
 
-/**
- * 카드 목록: 영감 카드를 찾고(검색창), 태그로 거르고(여러 개 고르면 모두 가진 카드), 정렬을 바꾼다.
- * 50개씩 받고, 끝까지 스크롤하면 다음 쪽을 받는다. 새 카드를 연다.
- */
 export function CardsPage() {
   const { t } = useTranslation()
   const search = route.useSearch()
@@ -45,34 +36,31 @@ export function CardsPage() {
   const items = cards.data?.pages.flatMap((page) => page.cards) ?? []
   const filtered = filter.q !== undefined || filter.tags !== undefined
 
-  // 고를 때마다 방문 기록을 쌓지 않는다(뒤로 가기는 카드 목록 앞 화면으로).
-  function change(next: Partial<CardFilter>) {
+  function replaceFilterWithoutHistory(next: Partial<CardFilter>) {
     void navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })
   }
 
-  // 검색창: 치는 대로 보이고, 멈추면 찾는다.
-  const [text, setText] = useState(search.q ?? '')
+  const [searchText, setSearchText] = useState(search.q ?? '')
   useEffect(() => {
-    const q = text.trim() || undefined
+    const q = searchText.trim() || undefined
     if (q === search.q) return
     const timer = setTimeout(
       () => void navigate({ search: (prev) => ({ ...prev, q }), replace: true }),
-      SEARCH_DELAY,
+      SEARCH_DELAY_MS,
     )
     return () => clearTimeout(timer)
-  }, [text, search.q, navigate])
+  }, [searchText, search.q, navigate])
 
   function toggleTag(tag: string) {
     const tags = search.tags ?? []
     const next = tags.includes(tag) ? tags.filter((other) => other !== tag) : [...tags, tag]
-    change({ tags: next.length > 0 ? next : undefined })
+    replaceFilterWithoutHistory({ tags: next.length > 0 ? next : undefined })
   }
 
-  // "더 보기" 단추가 화면에 들어오면(끝까지 스크롤하면) 다음 쪽을 받는다. 단추는 눌러도 된다.
-  const more = useRef<HTMLButtonElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = cards
   useEffect(() => {
-    const button = more.current
+    const button = moreButton.current
     if (!button || !hasNextPage || isFetchingNextPage) return
     const observer = new IntersectionObserver(
       (entries) => {
@@ -111,8 +99,8 @@ export function CardsPage() {
             placeholder={t('cards.search.placeholder')}
             enterKeyHint="search"
             className="flex-1"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
           />
           <select
             aria-label={t('cards.sort.label')}
@@ -120,7 +108,7 @@ export function CardsPage() {
             value={search.sort ?? 'created_desc'}
             onChange={(e) => {
               const sort = e.target.value as CardSort
-              change({ sort: sort === 'created_desc' ? undefined : sort })
+              replaceFilterWithoutHistory({ sort: sort === 'created_desc' ? undefined : sort })
             }}
           >
             {SORTS.map((sort) => (
@@ -155,7 +143,7 @@ export function CardsPage() {
 
       {cards.hasNextPage && (
         <Button
-          ref={more}
+          ref={moreButton}
           variant="outline"
           className="self-center"
           onClick={() => void cards.fetchNextPage()}
@@ -168,12 +156,11 @@ export function CardsPage() {
   )
 }
 
-/** 태그로 거르기: 전에 쓴 태그를 눌러 고르고 다시 눌러 뺀다. 고른 태그를 모두 가진 카드만 보인다. */
 function TagFilter({ selected, onToggle }: { selected: string[]; onToggle: (tag: string) => void }) {
   const { t } = useTranslation()
   const tags = useQuery(tagsQuery()).data ?? []
-  // 고른 태그가 어느 카드에도 없게 되었어도 뺄 수 있게 보인다.
-  const shown = [...selected.filter((tag) => !tags.includes(tag)), ...tags]
+  const selectedButOnNoCard = selected.filter((tag) => !tags.includes(tag))
+  const shown = [...selectedButOnNoCard, ...tags]
   if (shown.length === 0) return null
 
   return (
@@ -196,7 +183,6 @@ function TagFilter({ selected, onToggle }: { selected: string[]; onToggle: (tag:
   )
 }
 
-/** 카드 목록의 한 줄: 제목, 메모 앞부분, 태그, 만든 때(최근 고친 순이면 고친 때). */
 function CardItem({ card, sort }: { card: CardSummary; sort: CardSort }) {
   const { t } = useTranslation()
   return (

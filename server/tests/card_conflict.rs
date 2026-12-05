@@ -1,5 +1,3 @@
-//! 영감 카드 충돌 알림: 마지막으로 받은 `version`이 서버의 것과 다르면 고치지 않고 409와 지금 카드를 준다.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -15,7 +13,6 @@ fn 주소(card: &Value) -> String {
     format!("/api/cards/{}", card["id"].as_str().expect("카드 id"))
 }
 
-/// 카드를 만들고 그 응답(JSON)을 돌려준다.
 async fn 카드를_만든다(h: &Harness, owner: &Session, title: &str, memo: &str) -> Value {
     let reply = h
         .post("/api/cards")
@@ -26,7 +23,6 @@ async fn 카드를_만든다(h: &Harness, owner: &Session, title: &str, memo: &s
     reply.json()
 }
 
-/// 카드를 `version`과 함께 저장하고 그 응답을 돌려준다.
 async fn 저장한다(
     h: &Harness,
     owner: &Session,
@@ -49,7 +45,6 @@ async fn 같은_version으로_두_번_고치면_두_번째는_version_conflict�
     let owner = h.log_in().await;
     let card = 카드를_만든다(&h, &owner, "처음 제목", "처음 메모").await;
 
-    // 휴대폰과 컴퓨터가 같은 카드(같은 version)를 열고, 휴대폰이 먼저 저장한다.
     let phone = 저장한다(
         &h,
         &owner,

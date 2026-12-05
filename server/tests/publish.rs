@@ -1,5 +1,3 @@
-//! 발행: 글 번호, 발행일, 발행본, 고친 내용.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -7,7 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 글 하나의 내용을 저장한다(자동 저장처럼). 저장한 글을 돌려준다.
 async fn 저장한다(
     h: &Harness,
     owner: &Session,
@@ -22,12 +19,10 @@ async fn 저장한다(
     reply.json()
 }
 
-/// 글자 하나만 든 본문.
 fn 본문(text: &str) -> Value {
     json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": text }] }] })
 }
 
-/// 지금 받은 `version`으로 글을 발행한다.
 async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Reply {
     h.post(&format!(
         "/api/posts/{}/publish",
@@ -38,7 +33,6 @@ async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Reply {
     .await
 }
 
-/// 제목과 카테고리를 넣고 저장한 초안.
 async fn 발행할_글(h: &Harness, owner: &Session, title: &str, category: &str) -> Value {
     let post = 새_초안(h, owner).await;
     저장한다(
@@ -52,7 +46,6 @@ async fn 발행할_글(h: &Harness, owner: &Session, title: &str, category: &str
     .await
 }
 
-/// 발행하고, 발행한 글을 돌려준다.
 async fn 발행했다(h: &Harness, owner: &Session, post: &Value) -> Value {
     let reply = 발행한다(h, owner, post).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
@@ -102,7 +95,6 @@ async fn 처음_발행하면_글_번호와_발행일이_생기고_독자는_글_
     assert_eq!(published["published_on"], "2026-12-04");
     assert_eq!(published["has_changes"], false);
 
-    // 독자는 로그인하지 않고 연다.
     let reply = h.get("/posts/1").await;
     assert_eq!(reply.status, StatusCode::OK);
     let page = reply.page();
@@ -255,8 +247,8 @@ async fn 발행일은_블로그_시간대인_한국의_날짜다(pool: PgPool) {
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
     let post = 발행할_글(&h, &owner, "아침 글", &category).await;
-    // 한국 12월 5일 아침 8시는 UTC로 아직 12월 4일이다.
-    h.clock.set("2026-12-04T23:00:00Z");
+    let 한국은_5일이고_utc는_4일인_때 = "2026-12-04T23:00:00Z";
+    h.clock.set(한국은_5일이고_utc는_4일인_때);
 
     let post = 발행했다(&h, &owner, &post).await;
 
@@ -269,7 +261,6 @@ async fn 주인이_본_것과_다른_내용은_발행하지_않는다(pool: PgPo
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
     let seen = 발행할_글(&h, &owner, "이 기기에서 본 글", &category).await;
-    // 다른 기기가 그사이에 고쳤다.
     저장한다(
         &h,
         &owner,
@@ -306,7 +297,9 @@ async fn 다른_블로그의_글은_발행할_수_없다(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn 공개_페이지는_요청의_블로그_글만_보인다(pool: PgPool) {
+async fn 다른_블로그에_같은_글_번호가_있어도_공개_페이지는_요청의_블로그_글만_보인다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let other = h.another_blog().await;
     let category = 카테고리(&h, &other.owner, "남의 카테고리").await;
@@ -314,7 +307,6 @@ async fn 공개_페이지는_요청의_블로그_글만_보인다(pool: PgPool) 
 
     let theirs = 발행했다(&h, &other.owner, &theirs).await;
 
-    // 글 번호는 블로그마다 1부터다.
     assert_eq!(theirs["number"], 1);
     let reply = h.get("/posts/1").await;
     assert_eq!(reply.status, StatusCode::NOT_FOUND);
@@ -342,7 +334,7 @@ async fn 공개_글은_지울_수_없다(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_지울_수_없다(
+async fn 지금_카테고리를_바꿔도_발행본의_카테고리인_공개_글이_있으면_카테고리를_지울_수_없다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -351,7 +343,6 @@ async fn 발행본의_카테고리인_공개_글이_있으면_카테고리를_�
     let life = 카테고리(&h, &owner, "일상").await;
     let post = 발행할_글(&h, &owner, "글", &dev).await;
     let post = 발행했다(&h, &owner, &post).await;
-    // 지금 카테고리는 바꿨지만 발행본의 카테고리는 아직 "개발"이다.
     저장한다(&h, &owner, &post, "글", 본문("글의 본문"), Some(&life)).await;
 
     let reply = h

@@ -3,19 +3,9 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import { XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { fetchLinkPreview } from '@/api/link-previews'
+import { fetchLinkPreviewOrUrlOnly } from '@/api/link-previews'
 import type { LinkPreview as Preview } from '@/api/types/LinkPreview'
 
-// 링크 미리보기(메모의 블록 노드 linkPreview). 속성 이름은 서버 POST /api/link-previews의 응답과 같다.
-// 서버 content/memo.rs가 같은 속성을 검사한다: url·image_url은 http·https 주소, title·site_name은 글자나 null.
-//
-// 메모에 주소 하나만 붙여 넣으면(붙여 넣은 글자 전체가 http·https 주소)
-//   1. 그 자리에 주소를 링크로 넣고(글자를 골라 두었으면 그 글자에 링크를 건다),
-//   2. 그 문단 바로 아래에 주소만 든 링크 미리보기를 넣고,
-//   3. 서버에서 미리보기를 한 번 가져와 그 노드에 채운다. 가져오지 못하면 주소만 남는다.
-// 미리보기는 카드에 남은 것을 보여 줄 뿐 다시 가져오지 않는다(원래 페이지가 바뀌거나 사라져도 그대로).
-
-/** 메모의 링크로 둘 수 있는 주소인가: http, https만(서버 content/memo.rs와 같다). */
 export function isWebLink(text: string): boolean {
   try {
     const url = new URL(text)
@@ -32,13 +22,11 @@ type LinkPreviewAttrs = {
   site_name: string | null
 }
 
-/** 아직 가져온 것이 없는(주소만 든) 미리보기인가 */
-function isBare(attrs: LinkPreviewAttrs): boolean {
+function isUrlOnly(attrs: LinkPreviewAttrs): boolean {
   return attrs.title === null && attrs.image_url === null && attrs.site_name === null
 }
 
-/** 가져온 미리보기를 이 주소의, 아직 주소만 든 미리보기 노드들에 채운다. 되돌리기(undo) 기록에는 넣지 않는다. */
-function fill(editor: Editor, preview: Preview) {
+function fillUrlOnlyPreviews(editor: Editor, preview: Preview) {
   if (editor.isDestroyed) return
   const found = {
     title: preview.title ?? null,
@@ -51,7 +39,7 @@ function fill(editor: Editor, preview: Preview) {
   state.doc.descendants((node, pos) => {
     if (node.type.name !== 'linkPreview') return true
     const attrs = node.attrs as LinkPreviewAttrs
-    if (attrs.url === preview.url && isBare(attrs)) tr.setNodeMarkup(pos, undefined, { ...attrs, ...found })
+    if (attrs.url === preview.url && isUrlOnly(attrs)) tr.setNodeMarkup(pos, undefined, { ...attrs, ...found })
     return false
   })
   if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false))
@@ -105,7 +93,6 @@ export const LinkPreview = Node.create({
     }
   },
 
-  // 메모끼리 복사해 붙여 넣을 때 쓰는 HTML. 화면에는 아래 React 뷰가 쓰인다.
   parseHTML() {
     return [
       {
@@ -159,20 +146,24 @@ export const LinkPreview = Node.create({
             const { from, to, empty } = tr.selection
             if (empty) tr.replaceSelectionWith(schema.text(url, [link]), false)
             else tr.addMark(from, to, link)
-            // 링크가 든 문단 아래(그 아래에 이미 있는 미리보기들 다음: 붙여 넣은 차례대로).
-            // 미리보기가 메모 끝이면 그 아래에 이어 칠 빈 문단도 둔다.
-            const $end = tr.selection.$to
-            let at = $end.depth > 0 ? $end.after(1) : $end.pos
-            for (let next = tr.doc.nodeAt(at); next?.type.name === 'linkPreview'; next = tr.doc.nodeAt(at)) {
-              at += next.nodeSize
+            const $linkEnd = tr.selection.$to
+            let previewPos = $linkEnd.depth > 0 ? $linkEnd.after(1) : $linkEnd.pos
+            for (
+              let earlierPreview = tr.doc.nodeAt(previewPos);
+              earlierPreview?.type.name === 'linkPreview';
+              earlierPreview = tr.doc.nodeAt(previewPos)
+            ) {
+              previewPos += earlierPreview.nodeSize
             }
             const preview = schema.nodes.linkPreview.create({ url })
-            tr.insert(at, preview)
-            if (at + preview.nodeSize === tr.doc.content.size) {
-              tr.insert(at + preview.nodeSize, schema.nodes.paragraph.create())
+            tr.insert(previewPos, preview)
+            const previewEnd = previewPos + preview.nodeSize
+            const previewEndsMemo = previewEnd === tr.doc.content.size
+            if (previewEndsMemo) {
+              tr.insert(previewEnd, schema.nodes.paragraph.create())
             }
             view.dispatch(tr.scrollIntoView())
-            void fetchLinkPreview(url).then((found) => fill(editor, { ...found, url }))
+            void fetchLinkPreviewOrUrlOnly(url).then((found) => fillUrlOnlyPreviews(editor, { ...found, url }))
             return true
           },
         },

@@ -1,7 +1,3 @@
-/* 관리 화면과 공개 페이지가 같이 쓰는 Tailwind 설정(ADR 0014): 색, 둥글기, 글꼴 토큰과 기본 모양.
- * 관리 화면은 index.css가, 공개 페이지는 public.css가 tailwindcss 다음에 가져온다.
- * 공개 페이지는 Geist 글꼴 파일을 내지 않으므로 기기의 sans-serif 글꼴로 보인다. */
-
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

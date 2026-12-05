@@ -28,27 +28,23 @@ import { deviceTimeTitle } from '@/lib/format'
 
 const route = getRouteApi('/owner/cards/$cardId')
 
-/** 새 카드 화면의 주소 값: `/admin/cards/new` */
 export const NEW_CARD = 'new'
 
-/**
- * 카드 화면: 새 카드(`/cards/new`)와 카드 열기(`/cards/<id>`). 제목, 태그, 메모를 적으면 저절로 저장된다.
- *
- * 새 카드는 첫 내용이 생길 때 만들고, 주소를 그 카드로 바꾼다. 같은 라우트라 화면(에디터와 커서)은 그대로 남는다.
- */
+const alwaysRefetchOnOpen = { refetchOnMount: 'always', refetchOnWindowFocus: false } as const
+
 export function CardEditPage() {
   const { cardId } = route.useParams()
   const navigate = useNavigate()
-  // 이 화면에서 새로 만든 카드. 주소가 그 카드로 바뀌어도 새 카드 화면을 그대로 둔다.
-  const [createdId, setCreatedId] = useState<string | null>(null)
+  const [createdOnThisScreen, setCreatedOnThisScreen] = useState<string | null>(null)
+  const keepNewCardFormMounted = cardId === NEW_CARD || cardId === createdOnThisScreen
 
-  if (cardId === NEW_CARD || cardId === createdId) {
+  if (keepNewCardFormMounted) {
     return (
       <CardForm
         key={NEW_CARD}
         card={null}
         onCreated={(id) => {
-          setCreatedId(id)
+          setCreatedOnThisScreen(id)
           void navigate({ to: '/cards/$cardId', params: { cardId: id }, replace: true })
         }}
       />
@@ -57,10 +53,9 @@ export function CardEditPage() {
   return <ExistingCard key={cardId} id={cardId} />
 }
 
-/** 있는 카드를 연다. 늘 서버에서 새로 받는다(다른 기기가 저장한 것을 놓치지 않으려는 것이다). */
 function ExistingCard({ id }: { id: string }) {
   const { t } = useTranslation()
-  const card = useQuery({ ...cardQuery(id), refetchOnMount: 'always', refetchOnWindowFocus: false })
+  const card = useQuery({ ...cardQuery(id), ...alwaysRefetchOnOpen })
 
   if (card.isError) {
     return (
@@ -91,48 +86,38 @@ interface Draft {
   memo: JSONContent
 }
 
-/**
- * 카드 하나를 적는다. `card`가 없으면 새 카드다.
- *
- * 버전 충돌에서 "다른 기기 내용 불러오기"를 고르면 받은 카드로 입력 칸을 새로 만든다(메모 에디터는 처음 내용만 읽는다).
- */
 function CardForm({ card, onCreated }: { card: Card | null; onCreated?: (id: string) => void }) {
   const reload = useReload(card)
-  return <CardFields key={reload.key} card={reload.value} onCreated={onCreated} onLoad={reload.load} />
+  return <CardFields key={reload.key} initialCard={reload.value} onCreated={onCreated} onLoad={reload.load} />
 }
 
-/**
- * 카드의 입력 칸들. `card`는 처음 값으로만 쓴다(그 뒤로는 이 화면의 내용이 원본이다).
- *
- * - 새 카드는 제목과 메모가 모두 비어 있으면 만들지 않는다. 제목 칸이 빈 채로 처음 저장하면 이 기기의 시각이 제목이 된다.
- * - 만든 뒤에 제목 칸을 비우면 서버의 제목을 그대로 두고(제목은 비면 안 된다), 칸을 떠날 때 그 제목을 다시 보인다.
- */
 function CardFields({
-  card,
+  initialCard,
   onCreated,
   onLoad,
 }: {
-  card: Card | null
+  initialCard: Card | null
   onCreated?: (id: string) => void
-  /** 다른 기기 내용 불러오기: 이 카드로 화면을 다시 만든다. */
   onLoad: (card: Card) => void
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [title, setTitle] = useState(card?.title ?? '')
-  const [tags, setTags] = useState(card?.tags ?? [])
-  const draft = useRef<Draft>({ title: card?.title ?? '', tags: card?.tags ?? [], memo: card?.memo ?? emptyMemo() })
-  // 서버의 카드: id, 마지막으로 받은 version과 제목. 새 카드는 만들 때 생긴다.
-  const id = useRef(card?.id ?? null)
-  const version = useRef(card?.version ?? 0)
-  const savedTitle = useRef(card?.title ?? null)
-  const [hasCard, setHasCard] = useState(card !== null)
-  // 화면을 떠난 뒤에 끝난 저장(언마운트 때의 저장)은 주소를 바꾸지 않는다.
-  const mounted = useRef(true)
+  const [title, setTitle] = useState(initialCard?.title ?? '')
+  const [tags, setTags] = useState(initialCard?.tags ?? [])
+  const draft = useRef<Draft>({
+    title: initialCard?.title ?? '',
+    tags: initialCard?.tags ?? [],
+    memo: initialCard?.memo ?? emptyMemo(),
+  })
+  const id = useRef(initialCard?.id ?? null)
+  const version = useRef(initialCard?.version ?? 0)
+  const savedTitle = useRef(initialCard?.title ?? null)
+  const [hasCard, setHasCard] = useState(initialCard !== null)
+  const stillOnThisScreen = useRef(true)
   useEffect(() => {
-    mounted.current = true
+    stillOnThisScreen.current = true
     return () => {
-      mounted.current = false
+      stillOnThisScreen.current = false
     }
   }, [])
 
@@ -143,17 +128,16 @@ function CardFields({
     void queryClient.invalidateQueries({ queryKey: [...cardsKey, 'list'] })
   }
 
-  /** 저장한다. 새 카드인데 아무것도 없으면 만들지 않고 null. */
   async function store(value: Draft, keepalive: boolean): Promise<Card | null> {
     const blankTitle = value.title.trim() === ''
     if (id.current === null) {
       if (blankTitle && isMemoEmpty(value.memo)) return null
       const title = blankTitle ? deviceTimeTitle() : value.title
-      if (blankTitle) fillTitle(title)
+      if (blankTitle) fillBlankTitle(title)
       const created = await createCard({ title, tags: value.tags, memo: value.memo }, { keepalive })
       id.current = created.id
       setHasCard(true)
-      if (mounted.current) onCreated?.(created.id)
+      if (stillOnThisScreen.current) onCreated?.(created.id)
       return created
     }
     const title = blankTitle ? (savedTitle.current ?? deviceTimeTitle()) : value.title
@@ -173,8 +157,7 @@ function CardFields({
     to: '/cards',
   })
 
-  /** 제목 칸이 아직 비어 있으면 이 제목을 넣는다(카드를 만들 때 이 기기의 시각). */
-  function fillTitle(value: string) {
+  function fillBlankTitle(value: string) {
     if (draft.current.title.trim() !== '') return
     draft.current = { ...draft.current, title: value }
     setTitle(value)
@@ -195,17 +178,16 @@ function CardFields({
     change({ tags: value })
   }
 
-  // 만든 카드의 제목 칸을 비운 채 떠나면 서버의 제목을 다시 보인다.
-  function leaveTitle() {
+  function restoreSavedTitleIfBlank() {
     if (title.trim() === '' && savedTitle.current !== null) {
       draft.current = { ...draft.current, title: savedTitle.current }
       setTitle(savedTitle.current)
     }
   }
 
-  // 새 카드는 만들기 전에는 저장 상태를 보이지 않는다(비어 있으면 저장하지 않으므로). 저장 중과 실패만 보인다.
+  const statusShownBeforeCreate = autosave.status === 'saving' || autosave.status === 'error'
   const status =
-    autosave.status === 'idle' || (!hasCard && autosave.status !== 'saving' && autosave.status !== 'error')
+    autosave.status === 'idle' || (!hasCard && !statusShownBeforeCreate)
       ? null
       : t(`cardEdit.save.${autosave.status}`)
 
@@ -219,7 +201,6 @@ function CardFields({
             <DeleteCard
               pending={remove.isPending}
               onConfirm={() => {
-                // 지울 카드를 저장하지 않는다.
                 autosave.discard()
                 remove.mutate()
               }}
@@ -240,18 +221,17 @@ function CardFields({
         className="w-full bg-transparent text-xl font-bold outline-none placeholder:text-muted-foreground"
         value={title}
         onChange={(e) => changeTitle(e.target.value)}
-        onBlur={leaveTitle}
+        onBlur={restoreSavedTitleIfBlank}
       />
       <TagInput tags={tags} onChange={changeTags} />
       <MemoEditor
         initialContent={draft.current.memo}
         onChange={(memo) => change({ memo })}
-        autoFocus={card === null}
+        autoFocus={initialCard === null}
       />
       <ConflictDialog
         open={autosave.conflict !== null}
         onOverwrite={() => {
-          // 서버의 지금 version으로 이 기기 내용을 다시 보낸다.
           if (autosave.conflict) received(autosave.conflict)
           void autosave.overwrite()
         }}
@@ -267,7 +247,6 @@ function CardFields({
   )
 }
 
-/** 지우기 단추. 확인을 거쳐 지운다(되돌릴 수 없다). */
 function DeleteCard({ pending, onConfirm }: { pending: boolean; onConfirm: () => void }) {
   const { t } = useTranslation()
   return (
