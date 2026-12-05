@@ -26,8 +26,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { errorMessage } from '@/lib/error-message'
-import { UnreadableImageError } from '@/lib/shrink-image'
+import { imageErrorMessage } from '@/lib/error-message'
 import './editor.css'
 import { fitsExtensions } from './fits-extensions'
 import { isAllowedLink, postExtensions } from './post-extensions'
@@ -49,7 +48,7 @@ interface PostEditorProps {
 export function PostEditor({ initialContent, onChange }: PostEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('postEdit.bodyPlaceholder')
-  const uploading = t('postEdit.image.uploading')
+  const uploading = t('image.uploading')
   const label = t('postEdit.body')
   // 넣지 못한 사진(마지막 것). 새 사진을 넣기 시작하면 지운다. setImageError는 바뀌지 않으므로 확장 목록을 다시 만들지 않는다.
   const [imageError, setImageError] = useState<unknown>(null)
@@ -101,12 +100,6 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
       <EditorContent editor={editor} className="relative" />
     </div>
   )
-
-  function imageErrorMessage(e: unknown): string {
-    if (e instanceof UnreadableImageError) return t('postEdit.image.unreadable')
-    const reason = errorMessage(e)
-    return t('postEdit.image.failed', { reason })
-  }
 }
 
 /** 블록(문단, 제목)과 글자 서식 단추. 그 밖의 블록은 `/` 메뉴(slash-command.tsx)로 넣는다. 표 안에서는 표 단추가 더 보인다. */

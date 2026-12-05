@@ -34,7 +34,7 @@ function memoImages(card: Card): MemoNode[] {
 
 const memo = (page: Page) => page.getByRole('textbox', { name: ko.cardEdit.memo })
 const memoImagesOnScreen = (page: Page) => memo(page).locator('img[src^="/media/"]')
-const uploading = (page: Page) => memo(page).getByText(ko.cardEdit.image.uploading)
+const uploading = (page: Page) => memo(page).getByText(ko.image.uploading)
 
 /** "사진 넣기"를 눌러 이 파일들을 고른다(휴대폰의 사진 찍기·사진 보관함과 같은 파일 고르기). */
 async function choosePhotos(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[]) {
@@ -126,7 +126,7 @@ test('그림으로 읽을 수 없는 파일을 고르면 알리고 메모는 그
 
   await choosePhotos(page, [{ name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('그림이 아니다') }])
 
-  await expect(page.getByRole('alert')).toHaveText(ko.cardEdit.image.unreadable)
+  await expect(page.getByRole('alert')).toHaveText(ko.image.unreadable)
   await expect(uploading(page)).toHaveCount(0)
   await expect(memoImagesOnScreen(page)).toHaveCount(0)
   await expect(memo(page)).toHaveText('그림이 아닌 파일')

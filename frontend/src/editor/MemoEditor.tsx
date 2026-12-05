@@ -4,8 +4,7 @@ import { ImagePlus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { errorMessage } from '@/lib/error-message'
-import { UnreadableImageError } from '@/lib/shrink-image'
+import { imageErrorMessage } from '@/lib/error-message'
 import { fitsExtensions } from './fits-extensions'
 import { imagePosition, uploadImages } from './image-upload'
 import './memo.css'
@@ -33,7 +32,7 @@ interface MemoEditorProps {
 export function MemoEditor({ initialContent, onChange, autoFocus = false }: MemoEditorProps) {
   const { t } = useTranslation()
   const placeholder = t('cardEdit.memoPlaceholder')
-  const uploading = t('cardEdit.image.uploading')
+  const uploading = t('image.uploading')
   const label = t('cardEdit.memo')
   const extensions = useMemo(() => memoExtensions({ placeholder, uploading }), [placeholder, uploading])
   // 처음 메모만 본다(에디터도 처음 메모만 읽는다).
@@ -75,12 +74,6 @@ export function MemoEditor({ initialContent, onChange, autoFocus = false }: Memo
       node: memoImage,
       onError: (e) => setImageError(imageErrorMessage(e)),
     })
-  }
-
-  function imageErrorMessage(e: unknown): string {
-    if (e instanceof UnreadableImageError) return t('cardEdit.image.unreadable')
-    const reason = errorMessage(e)
-    return t('cardEdit.image.failed', { reason })
   }
 
   return (

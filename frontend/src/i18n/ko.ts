@@ -69,11 +69,9 @@ export const ko = {
     memoPlaceholder: '떠오른 생각을 적어 보세요',
     // 메모에 이 화면(이전 Ferry)이 모르는 블록이 있을 때. 메모를 지키려고 고치지 못하게 한다.
     unknownContent: '메모에 이 화면이 모르는 블록이 있어 메모를 보이거나 고칠 수 없습니다. 페이지를 새로 고쳐 주세요.',
+    // 사진을 올리는 동안과 넣지 못했을 때의 문구는 image(메모와 글 본문이 같이 쓴다)에 있다.
     image: {
       add: '사진 넣기',
-      uploading: '사진을 올리는 중…',
-      unreadable: '이 파일은 그림으로 읽을 수 없습니다. JPEG, PNG, WebP, GIF 사진을 골라 주세요.',
-      failed: '사진을 넣지 못했습니다: {{reason}}',
     },
     notFound: '카드를 찾을 수 없습니다.',
     linkPreview: { label: '링크 미리보기', remove: '링크 미리보기 지우기' },
@@ -189,12 +187,6 @@ export const ko = {
       empty: '맞는 블록이 없습니다.',
     },
     dragHandle: '블록 옮기기',
-    // 본문에 사진 넣기(끌어다 놓기, 붙여 넣기, / 메뉴의 그림)
-    image: {
-      uploading: '사진을 올리는 중…',
-      unreadable: '이 파일은 그림으로 읽을 수 없습니다. JPEG, PNG, WebP, GIF 사진을 골라 주세요.',
-      failed: '사진을 넣지 못했습니다: {{reason}}',
-    },
     // 캡션 있는 그림
     figure: {
       caption: '그림 캡션',
@@ -276,6 +268,12 @@ export const ko = {
   },
   common: {
     networkError: '서버에 닿지 못했습니다. 연결을 확인해 주세요.',
+  },
+  // 사진 넣기(메모의 "사진 넣기", 글 본문의 끌어다 놓기·붙여 넣기·/ 메뉴의 그림이 같이 쓴다)
+  image: {
+    uploading: '사진을 올리는 중…',
+    unreadable: '이 파일은 그림으로 읽을 수 없습니다. JPEG, PNG, WebP, GIF 사진을 골라 주세요.',
+    failed: '사진을 넣지 못했습니다: {{reason}}',
   },
   // 버전 충돌 창(영감 카드와 글이 같이 쓴다)
   conflict: {
