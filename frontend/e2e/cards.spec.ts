@@ -93,6 +93,10 @@ test('아무것도 넣지 않으면 카드가 생기지 않는다', async ({ pag
   await expect(memo(page)).toBeFocused()
   await page.keyboard.type('가')
   await page.keyboard.press('Backspace')
+  // 지운 것이 메모에 보인 뒤에 제목 칸으로 간다. 휴대폰 Chrome에서 Backspace가 DOM을 바로 바꾸지 못하면
+  // ProseMirror가 50ms 뒤에 직접 지우며 메모에 포커스를 다시 준다(prosemirror-view의 Android 처리).
+  // 그 사이 제목 칸에 친 글자는 메모로 들어가 카드가 생긴다(사람은 그만큼 빨리 칸을 옮기지 못한다).
+  await expect(memo(page)).toHaveText('')
   await title(page).fill('제목')
   await title(page).fill('')
   // 입력이 멈추고 1초가 지나도, 탭을 숨겨도, 화면을 떠나도 만들지 않는다.
