@@ -40,7 +40,13 @@ fn 글_주소(post: &Value) -> String {
 
 /// 지금 받은 `version`으로 본문을 저장하고(자동 저장처럼), 저장한 글을 돌려준다.
 async fn 저장한다(h: &Harness, owner: &Session, post: &Value, body: Value) -> Value {
-    let reply = 글을_저장한다(h, owner, post, json!({ "title": "그림이 든 글", "body": body })).await;
+    let reply = 글을_저장한다(
+        h,
+        owner,
+        post,
+        json!({ "title": "그림이 든 글", "body": body }),
+    )
+    .await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     reply.json()
 }

@@ -54,10 +54,7 @@ async fn 읽을_수_없는_본문은_validation으로_거절한다(pool: PgPool)
         .post("/api/session")
         .body("application/json", "{\"password\":")
         .await;
-    let wrong_shape = h
-        .post("/api/session")
-        .json(json!({ "pw": PASSWORD }))
-        .await;
+    let wrong_shape = h.post("/api/session").json(json!({ "pw": PASSWORD })).await;
 
     for reply in [broken, wrong_shape] {
         assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{}", reply.text());

@@ -281,7 +281,11 @@ impl Call {
         }
         req.extensions_mut().insert(ConnectInfo(self.ip));
 
-        let res = self.app.oneshot(req).await.expect("Router는 실패하지 않는다");
+        let res = self
+            .app
+            .oneshot(req)
+            .await
+            .expect("Router는 실패하지 않는다");
         let status = res.status();
         let headers = res.headers().clone();
         let body = res.into_body().collect().await.unwrap().to_bytes();
