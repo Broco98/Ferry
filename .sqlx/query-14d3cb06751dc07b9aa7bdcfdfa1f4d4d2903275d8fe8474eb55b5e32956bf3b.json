@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, state AS \"state: PostState\", title, updated_at, number,\n                  (state = 'public' AND (title, body, category_id)\n                      IS DISTINCT FROM (published_title, published_body, published_category_id))\n                      AS \"has_changes!\"\n           FROM posts\n           WHERE blog_id = $1 AND ($2::post_state IS NULL OR state = $2)\n           ORDER BY updated_at DESC, id DESC",
+  "query": "SELECT id, state AS \"state: PostState\", title, updated_at, number,\n                  has_changes\n           FROM posts\n           WHERE blog_id = $1 AND ($2::post_state IS NULL OR state = $2)\n           ORDER BY updated_at DESC, id DESC",
   "describe": {
     "columns": [
       {
@@ -71,9 +71,14 @@
       },
       {
         "ordinal": 5,
-        "name": "has_changes!",
+        "name": "has_changes",
         "type_info": "Bool",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "has_changes"
+          }
+        }
       }
     ],
     "parameters": {
@@ -99,8 +104,8 @@
       false,
       false,
       true,
-      null
+      false
     ]
   },
-  "hash": "e09e65ed44fa81f14536a71f67621b0a4f69c8832c219c371105c4ac9f79022a"
+  "hash": "14d3cb06751dc07b9aa7bdcfdfa1f4d4d2903275d8fe8474eb55b5e32956bf3b"
 }
