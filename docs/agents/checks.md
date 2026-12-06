@@ -63,6 +63,7 @@ git config core.hooksPath .githooks
 `.github/workflows/ci.yml`이 PR과 `main` push마다 `scripts/check.sh`(모든 검사)를 돌린다.
 
 - DB는 로컬과 같게 `docker compose -p ferry up -d --wait`로 띄운다. E2E의 `start-server.sh`와 `teardown.ts`가 `docker compose -p ferry exec`로 DB를 만들고 지우기 때문이다.
+- E2E 포트는 CI에서 4100으로 고정한다. 무작위로 고르는 41000~48999는 리눅스의 임시 포트 범위(32768~60999)와 겹쳐서, 서버의 DB 연결 같은 바깥 연결이 쓰던 포트를 고르면 서버가 `Address already in use`로 뜨지 못한다. macOS의 임시 포트 범위는 49152~65535라 로컬은 무작위로 둔다.
 - Rust 툴체인은 CI에서 로컬과 같은 1.97.1로 고정한다. 새 stable의 clippy 린트가 CI에서만 실패하지 않게 하려는 것이다. 로컬 Rust를 올리면 `ci.yml`의 버전도 같이 올린다.
 
 ## 주석 금지
