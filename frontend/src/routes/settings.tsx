@@ -16,7 +16,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/error-message'
 
-/** 설정. 지금은 모든 기기 로그아웃뿐이다. */
 export function SettingsPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -25,14 +24,11 @@ export function SettingsPage() {
   const logout = useMutation({
     mutationFn: logOutEverywhere,
     onSuccess: async () => {
-      // 이 주인의 데이터를 화면에 남기지 않는다.
       queryClient.clear()
       await navigate({ to: '/login' })
     },
   })
 
-  // 다른 기기가 로그아웃되지 않았을 수 있으니, 실패하면 이 화면에 남아 알린다.
-  // 401(이미 로그아웃됨)은 router.tsx의 전역 처리기가 로그인 화면으로 보낸다.
   const message = logout.error ? errorMessage(logout.error) : null
 
   return (

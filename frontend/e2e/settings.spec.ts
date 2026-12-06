@@ -22,7 +22,6 @@ test('주인은 휴대폰을 잃어버리면 설정에서 모든 기기를 로�
   await phone.getByRole('link', { name: ko.admin.settings }).click()
   await expect(phone).toHaveURL(/\/admin\/settings$/)
 
-  // 확인 창에서 취소하면 아무 일도 없다.
   await phone.getByRole('button', { name: ko.settings.logOutEverywhere }).click()
   const confirm = phone.getByRole('alertdialog', { name: ko.settings.confirmTitle })
   await expect(confirm).toBeVisible()
@@ -30,12 +29,10 @@ test('주인은 휴대폰을 잃어버리면 설정에서 모든 기기를 로�
   await expect(confirm).toBeHidden()
   await expect(phone).toHaveURL(/\/admin\/settings$/)
 
-  // 확인하면 이 기기는 로그인 화면으로 간다.
   await phone.getByRole('button', { name: ko.settings.logOutEverywhere }).click()
   await confirm.getByRole('button', { name: ko.settings.confirm }).click()
   await expect(phone).toHaveURL(/\/admin\/login$/)
 
-  // 다른 기기도 로그아웃되었다.
   await laptop.goto('/admin/')
   await expect(laptop).toHaveURL(/\/admin\/login$/)
   await laptopContext.close()

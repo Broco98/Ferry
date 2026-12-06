@@ -13,6 +13,7 @@ This repo is **single-context**: one `GLOSSARY.md` and one `docs/adr/` at the ro
 Other design docs worth reading when the topic touches them:
 
 - `docs/user-stories.md`: what Ferry does, completion conditions, the tech layout, things to verify while building, and the build order
+- `docs/design/`: why the code is the way it is, and its traps, per area (code has no comments, so this is where that knowledge lives). Read the file for the area before changing it, and update it when the reason changes
 - `docs/research/`: findings on external APIs, Tistory automation, and Rust DB access, with sources
 - `docs/learning/`: notes on what would change if Ferry became a service (not to be built now)
 

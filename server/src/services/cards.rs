@@ -1,5 +1,3 @@
-//! 영감 카드: 만들기, 읽기, 고치기(자동 저장), 지우기, 카드 목록.
-
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -17,21 +15,17 @@ use crate::{
     storage::Storage,
 };
 
-/// 주인이 적은 카드 내용. 새 카드 화면과 자동 저장이 보낸다.
 pub struct CardEdit {
     pub title: String,
     pub tags: Vec<String>,
-    /// ProseMirror JSON
     pub memo: Value,
 }
 
-/// 검사하고 다듬은 카드 내용.
 struct Checked {
     title: String,
     tags: Vec<String>,
     memo: Value,
     search_text: String,
-    /// 메모가 쓰는 그림
     images: Vec<ImageFile>,
 }
 
@@ -46,7 +40,6 @@ impl Checked {
     }
 }
 
-/// 카드 내용을 검사하고 다듬는다. 만들기와 고치기가 같이 쓴다.
 fn check(edit: CardEdit) -> Result<Checked, ApiError> {
     if edit.title.trim().is_empty() {
         return Err(ApiError::validation("제목이 비었다"));
@@ -56,13 +49,11 @@ fn check(edit: CardEdit) -> Result<Checked, ApiError> {
         title: edit.title,
         tags: tidy_tags(edit.tags),
         memo: edit.memo,
-        search_text: memo.text,
+        search_text: memo.search_text,
         images: memo.images,
     })
 }
 
-/// 태그의 앞뒤 공백을 지우고, 빈 태그를 버리고, 겹치는 태그는 처음 것만 남긴다(붙인 차례는 그대로).
-/// 대소문자가 다르면 다른 태그다.
 fn tidy_tags(tags: Vec<String>) -> Vec<String> {
     let mut tidy: Vec<String> = Vec::with_capacity(tags.len());
     for tag in tags {
@@ -74,7 +65,6 @@ fn tidy_tags(tags: Vec<String>) -> Vec<String> {
     tidy
 }
 
-/// 카드를 만든다. 제목이 비었거나 메모에 허락하지 않는 것이 있으면 `validation`.
 pub async fn create(
     pool: &PgPool,
     clock: &dyn Clock,
@@ -89,17 +79,12 @@ pub async fn create(
     Ok(card)
 }
 
-/// 카드를 고친다(자동 저장). 카드가 이 블로그에 없으면 `not_found`.
-/// 제목이 비었거나 메모에 허락하지 않는 것이 있으면 `validation`이고 카드는 그대로다.
-///
-/// `version`은 이 기기가 마지막으로 받은 것이다. 지금 카드의 것과 다르면(그 사이 다른 기기가 고쳤으면)
-/// 고치지 않고 [`Edited::Conflict`]로 지금 카드를 준다. 같으면 고치고 `version`을 올린다.
 pub async fn update(
     pool: &PgPool,
     clock: &dyn Clock,
     blog: BlogId,
     id: Uuid,
-    version: i64,
+    seen_version: i64,
     edit: CardEdit,
 ) -> Result<Edited<CardRow>, ApiError> {
     let checked = check(edit)?;
@@ -107,45 +92,33 @@ pub async fn update(
     let current = repositories::cards::lock(&mut *tx, blog, id)
         .await?
         .ok_or_else(ApiError::not_found)?;
-    if current.version != version {
+    if current.version != seen_version {
         return Ok(Edited::Conflict(current));
     }
     let card = repositories::cards::update(&mut *tx, blog, id, checked.content(), clock.now())
         .await?
         .ok_or_else(ApiError::not_found)?;
-    // 메모에서 빠진 그림은 다른 카드나 글이 쓰지 않아도 지우지 않는다(스펙: 지울 때만 정리한다).
     services::images::record_uses(&mut tx, blog, ImageUser::Card(id), &checked.images).await?;
     tx.commit().await?;
     Ok(Edited::Saved(card))
 }
 
-/// 카드 목록 한 쪽의 카드 수.
 pub const PAGE_SIZE: usize = 50;
 
-/// 카드 목록을 어떻게 받을지.
 #[derive(Debug, Default)]
 pub struct ListQuery {
-    /// 검색어: 제목이나 메모에 이 글자가 든 카드만(대소문자 무시, 부분 일치). 앞뒤 공백은 지우고, 비면 거르지 않는다.
     pub search: Option<String>,
-    /// 고른 태그: 이 태그를 모두 가진 카드만. 카드의 태그처럼 앞뒤 공백을 지우고 빈 것은 버린다.
     pub tags: Vec<String>,
-    /// 차례. 기본은 최근 만든 순.
     pub order: CardSort,
-    /// 이 커서 다음부터. 없으면 처음부터. 앞 쪽과 같은 차례와 거르기로 받은 커서여야 한다.
     pub after: Option<CardCursor>,
 }
 
-/// 카드 목록 한 쪽.
 pub struct CardPage {
-    /// 고른 차례로 [`PAGE_SIZE`]개까지
     pub cards: Vec<CardSummaryRow>,
-    /// 다음 쪽을 받을 커서. 마지막 쪽이면 `None`.
     pub next: Option<CardCursor>,
 }
 
-/// 카드 목록: 검색과 태그로 거른 카드를 고른 차례로 [`PAGE_SIZE`]개씩.
 pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardPage, ApiError> {
-    // 하나 더 받아 보고 다음 쪽이 있는지 안다.
     let limit = i64::try_from(PAGE_SIZE + 1).expect("작은 수");
     let tags = tidy_tags(query.tags);
     let filter = CardFilter {
@@ -173,14 +146,10 @@ pub async fn list(pool: &PgPool, blog: BlogId, query: ListQuery) -> Result<CardP
     Ok(CardPage { cards, next })
 }
 
-/// 태그 목록: 지금 카드들이 가진 태그를 하나씩, 많이 쓴 것부터. 어느 카드에도 없는 태그는 없다.
 pub async fn tags(pool: &PgPool, blog: BlogId) -> Result<Vec<String>, ApiError> {
     Ok(repositories::cards::tags(pool, blog).await?)
 }
 
-/// 카드를 지운다. 되돌릴 수 없다. 이 블로그에 없으면 `not_found`.
-///
-/// 이 카드가 쓰던 그림 가운데 다른 카드나 글이 쓰지 않는 그림도 함께 지운다.
 pub async fn delete(
     pool: &PgPool,
     storage: &Storage,
@@ -188,8 +157,8 @@ pub async fn delete(
     id: Uuid,
 ) -> Result<(), ApiError> {
     let mut tx = pool.begin().await?;
-    // 카드 행을 지우면 사용 기록도 함께 지워지므로, 그림을 먼저 정리한다.
-    let released = services::images::release(&mut tx, blog, &[ImageUser::Card(id)]).await?;
+    let released =
+        services::images::release_before_delete(&mut tx, blog, &[ImageUser::Card(id)]).await?;
     if !repositories::cards::delete(&mut *tx, blog, id).await? {
         return Err(ApiError::not_found());
     }
@@ -198,7 +167,6 @@ pub async fn delete(
     Ok(())
 }
 
-/// 카드 하나. 이 블로그에 없으면 `not_found`.
 pub async fn get(pool: &PgPool, blog: BlogId, id: Uuid) -> Result<CardRow, ApiError> {
     repositories::cards::of_blog(pool, blog, id)
         .await?

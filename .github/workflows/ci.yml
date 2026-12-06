@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: scripts/check.sh
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      FERRY_DB_PORT: "5432"
+      DATABASE_URL: postgres://ferry:ferry@localhost:5432/ferry
+    steps:
+      - uses: actions/checkout@v7
+
+      # 로컬과 같은 DB. E2E(start-server.sh, teardown.ts)가 `docker compose -p ferry exec`로 DB를 만들고 지운다.
+      - name: PostgreSQL
+        run: docker compose -p ferry up -d --wait
+
+      # 로컬과 같은 버전으로 고정한다. 새 stable의 clippy 린트가 CI에서만 터지지 않게 한다.
+      - uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: sqlx-cli
+        run: cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres,rustls
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.15.0
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+
+      - name: 관리 화면 의존성
+        run: pnpm -C frontend install --frozen-lockfile
+
+      - name: Playwright Chromium
+        run: pnpm -C frontend exec playwright install --with-deps chromium
+
+      - name: 검사
+        run: scripts/check.sh

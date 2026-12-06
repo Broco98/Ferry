@@ -1,5 +1,3 @@
-//! 글 충돌 알림: 마지막으로 받은 `version`이 서버의 것과 다르면 고치지 않고 409와 지금 글을 준다.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -15,7 +13,6 @@ fn 주소(post: &Value) -> String {
     format!("/api/posts/{}", post["id"].as_str().expect("글 id"))
 }
 
-/// 글을 `version`과 함께 저장하고(자동 저장이 보내는 요청) 그 응답을 돌려준다.
 async fn 저장한다(
     h: &Harness,
     owner: &Session,
@@ -41,7 +38,6 @@ async fn 같은_version으로_두_번_고치면_두_번째는_version_conflict�
     let owner = h.log_in().await;
     let post = 새_초안(&h, &owner).await;
 
-    // 휴대폰과 컴퓨터가 같은 글(같은 version)을 열고, 휴대폰이 먼저 저장한다.
     let phone = 저장한다(&h, &owner, &post, "휴대폰 제목", None, &post["version"]).await;
     assert_eq!(phone.status, StatusCode::OK, "{}", phone.text());
     let phone = phone.json();
@@ -106,7 +102,6 @@ async fn 다른_기기가_고친_뒤에_마지막으로_받은_version으로_발
     )
     .await
     .json();
-    // 컴퓨터가 본 뒤에 휴대폰이 고쳤다.
     let phone = 저장한다(
         &h,
         &owner,

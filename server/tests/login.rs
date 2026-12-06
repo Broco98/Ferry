@@ -1,5 +1,3 @@
-//! 로그인, 로그인 확인, 로그아웃.
-
 mod support;
 
 use axum::http::StatusCode;

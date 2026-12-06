@@ -1,5 +1,3 @@
-//! 비공개로 바꾸기, 비공개 글 다시 발행, 글 지우기.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -7,7 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 글자 하나만 든 본문.
 fn 본문(text: &str) -> Value {
     json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": text }] }] })
 }
@@ -16,7 +13,6 @@ fn 글_id(post: &Value) -> &str {
     post["id"].as_str().unwrap()
 }
 
-/// 글 하나의 내용을 저장한다(자동 저장처럼). 저장한 글을 돌려준다.
 async fn 저장한다(
     h: &Harness,
     owner: &Session,
@@ -34,14 +30,12 @@ async fn 저장한다(
     reply.json()
 }
 
-/// 제목과 카테고리를 넣고 저장한 초안.
 async fn 초안(h: &Harness, owner: &Session, title: &str, category: &str) -> Value {
     let reply = h.post("/api/posts").session(owner).await;
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text());
     저장한다(h, owner, &reply.json(), title, Some(category)).await
 }
 
-/// 지금 받은 `version`으로 발행하고, 발행한 글을 돌려준다.
 async fn 발행했다(h: &Harness, owner: &Session, post: &Value) -> Value {
     let reply = h
         .post(&format!("/api/posts/{}/publish", 글_id(post)))
@@ -52,7 +46,6 @@ async fn 발행했다(h: &Harness, owner: &Session, post: &Value) -> Value {
     reply.json()
 }
 
-/// 발행한 공개 글.
 async fn 공개_글(h: &Harness, owner: &Session, title: &str, category: &str) -> Value {
     let post = 초안(h, owner, title, category).await;
     발행했다(h, owner, &post).await
@@ -103,7 +96,6 @@ async fn 비공개_글을_다시_발행하면_그때의_글이_같은_글_주소
     let reply = 비공개로_바꾼다(&h, &owner, &post).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
     h.clock.advance(chrono::TimeDelta::days(5));
-    // 비공개인 동안 고쳤다.
     let edited = 저장한다(&h, &owner, &reply.json(), "고친 제목", Some(&life)).await;
     assert_eq!(edited["state"], "private");
     assert_eq!(edited["has_changes"], false);
@@ -161,7 +153,6 @@ async fn 비공개_글을_지우면_글_주소는_404이고_지운_글_번호는
         never.text(),
         "지운 글과 없는 번호는 같은 404 페이지다"
     );
-    // 다음에 처음 발행하는 글은 지운 번호를 건너뛴다.
     let next = 공개_글(&h, &owner, "다음 글", &category).await;
     assert_eq!(next["number"], 3);
     assert_eq!(h.get("/posts/2").await.status, StatusCode::NOT_FOUND);
@@ -170,7 +161,7 @@ async fn 비공개_글을_지우면_글_주소는_404이고_지운_글_번호는
 }
 
 #[sqlx::test]
-async fn 초안과_비공개_글과_지운_글과_없는_번호는_모두_같은_404_페이지다(
+async fn 초안과_비공개_글과_지운_글과_없는_번호는_로그인한_주인이_열어도_모두_같은_404_페이지다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -192,7 +183,6 @@ async fn 초안과_비공개_글과_지운_글과_없는_번호는_모두_같은
     let never = h.get("/posts/3").await;
     assert_eq!(never.status, StatusCode::NOT_FOUND);
     for number in [1, 2] {
-        // 로그인한 주인이 열어도 같다.
         for reply in [
             h.get(&format!("/posts/{number}")).await,
             h.get(&format!("/posts/{number}")).session(&owner).await,
@@ -252,7 +242,6 @@ async fn 비공개_글의_지금_카테고리를_바꿨어도_발행본의_카�
     let post = 공개_글(&h, &owner, "숨긴 글", &dev).await;
     let reply = 비공개로_바꾼다(&h, &owner, &post).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
-    // 지금 카테고리는 "일상"이고, 발행본의 카테고리만 "개발"이다.
     let post = 저장한다(&h, &owner, &reply.json(), "숨긴 글", Some(&life)).await;
 
     let reply = h

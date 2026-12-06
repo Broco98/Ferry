@@ -1,5 +1,3 @@
-//! 블로그와 주인 준비, 블로그 격리.
-
 mod support;
 
 use axum::http::StatusCode;

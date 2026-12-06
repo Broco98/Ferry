@@ -1,24 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { tagsQuery } from '@/api/cards'
 import { Button } from '@/components/ui/button'
 
-/** 전에 쓴 태그를 한 번에 이만큼까지 보인다(많이 쓴 것부터). */
 const MAX_SUGGESTIONS = 10
 
 interface TagInputProps {
-  /** 붙인 태그(붙인 차례) */
   tags: string[]
   onChange: (tags: string[]) => void
 }
 
-/**
- * 영감 카드의 태그 붙이기와 떼기. 태그를 치고 Enter(또는 쉼표, 붙이기 단추)로 붙이고, 태그 옆 X로 뗀다.
- * 서버처럼 앞뒤 공백을 지우고, 이미 붙은 태그는 다시 붙이지 않는다.
- * 태그 칸에 있는 동안 전에 쓴 태그(`GET /api/tags`) 가운데 친 글자가 든 것을 보이고, 누르면 붙인다.
- */
+function preventBlurCommit(e: MouseEvent) {
+  e.preventDefault()
+}
+
 export function TagInput({ tags, onChange }: TagInputProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -43,7 +40,6 @@ export function TagInput({ tags, onChange }: TagInputProps) {
     setText('')
   }
 
-  // 쉼표를 치면 그 앞까지를 붙인다(붙여 넣은 "a, b, c"도).
   function changeText(value: string) {
     if (!value.includes(',')) {
       setText(value)
@@ -56,8 +52,8 @@ export function TagInput({ tags, onChange }: TagInputProps) {
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    // 한글을 조합하는 중의 Enter는 조합을 끝내는 것이다. 태그는 조합이 끝난 뒤의 Enter로 붙인다.
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    const enterOnlyEndsComposition = e.nativeEvent.isComposing
+    if (e.key !== 'Enter' || enterOnlyEndsComposition) return
     e.preventDefault()
     commit()
   }
@@ -107,11 +103,10 @@ export function TagInput({ tags, onChange }: TagInputProps) {
         <ul aria-label={t('cardEdit.tags.used')} className="flex basis-full flex-wrap gap-1.5">
           {suggestions.map((tag) => (
             <li key={tag}>
-              {/* 누를 때 태그 칸이 포커스를 잃지 않게 한다(잃으면 치던 글자가 태그로 붙는다). */}
               <Button
                 variant="outline"
                 size="xs"
-                onMouseDown={(e) => e.preventDefault()}
+                onMouseDown={preventBlurCommit}
                 onClick={() => {
                   add([tag])
                   setText('')

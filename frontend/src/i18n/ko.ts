@@ -1,10 +1,5 @@
-// E2E 테스트(e2e/)도 이 파일을 가져다 쓴다. 그래서 경로 별칭(@/) 대신 확장자를 붙인 상대 경로로 가져온다.
 import type { ErrorCode } from '../api/types/ErrorCode.ts'
 
-// 관리 화면의 모든 문구. 화면 문구는 여기에만 둔다(나중에 번역은 이 파일 옆에 언어 파일을 더한다).
-// 화면마다 키 묶음 하나를 둔다. 서버 오류 문구는 `error.<code>`로 고른다.
-
-// 서버 오류 코드마다 문구. ErrorCode(ts-rs)에 코드가 생기면 여기서 타입 오류가 난다.
 const error: Record<ErrorCode, string> = {
   unauthorized: '로그인이 필요합니다.',
   not_found: '찾을 수 없습니다.',
@@ -31,7 +26,6 @@ export const ko = {
     submitting: '로그인하는 중…',
     wrongPassword: '비밀번호가 맞지 않습니다.',
   },
-  // 관리 화면(/admin/, routes/admin.tsx). 독자가 보는 블로그의 홈이 아니다.
   admin: {
     logout: '로그아웃',
     cards: '영감 카드',
@@ -53,7 +47,6 @@ export const ko = {
       placeholder: '제목이나 메모에서 찾기',
     },
     tagFilter: '태그로 거르기',
-    // 키는 CardSort 값이다.
     sort: {
       label: '정렬',
       created_desc: '최근 만든 순',
@@ -67,9 +60,7 @@ export const ko = {
     titlePlaceholder: '제목 (비워 두면 지금 시각)',
     memo: '메모',
     memoPlaceholder: '떠오른 생각을 적어 보세요',
-    // 메모에 이 화면(이전 Ferry)이 모르는 블록이 있을 때. 메모를 지키려고 고치지 못하게 한다.
     unknownContent: '메모에 이 화면이 모르는 블록이 있어 메모를 보이거나 고칠 수 없습니다. 페이지를 새로 고쳐 주세요.',
-    // 사진을 올리는 동안과 넣지 못했을 때의 문구는 image(메모와 글 본문이 같이 쓴다)에 있다.
     image: {
       add: '사진 넣기',
     },
@@ -119,7 +110,6 @@ export const ko = {
     titlePlaceholder: '제목',
     body: '본문',
     bodyPlaceholder: '여기에 글을 씁니다. /를 치면 블록을 고를 수 있습니다.',
-    // 본문에 이 화면(이전 Ferry)이 모르는 블록이 있을 때. 본문을 지키려고 고치지 못하게 한다.
     unknownContent: '본문에 이 화면이 모르는 블록이 있어 본문을 보이거나 고칠 수 없습니다. 페이지를 새로 고쳐 주세요.',
     notFound: '글을 찾을 수 없습니다.',
     category: {
@@ -152,7 +142,6 @@ export const ko = {
       remove: '링크 빼기',
       invalid: 'http, https, mailto 주소만 걸 수 있습니다.',
     },
-    // / 메뉴의 블록 이름. 메뉴에서 이 이름(띄어쓰기 없이), blockAliases, editor/slash-command.tsx의 영어 별명으로 거른다.
     blocks: {
       paragraph: '문단',
       heading1: '제목 1',
@@ -167,7 +156,6 @@ export const ko = {
       table: '표',
       figure: '그림',
     },
-    // / 메뉴에서 블록 이름 말고도 이 말로 거른다. 여럿이면 띄어쓰기로 나눈다.
     blockAliases: {
       paragraph: '글',
       heading1: '',
@@ -187,7 +175,6 @@ export const ko = {
       empty: '맞는 블록이 없습니다.',
     },
     dragHandle: '블록 옮기기',
-    // 캡션 있는 그림
     figure: {
       caption: '그림 캡션',
       captionPlaceholder: '캡션 (없어도 됩니다)',
@@ -226,7 +213,6 @@ export const ko = {
       description: '지운 글은 되돌릴 수 없습니다.',
       cancel: '취소',
       confirm: '지우기',
-      // 공개 글에서 지우기를 누르면
       publicTitle: '공개 글은 바로 지울 수 없습니다',
       publicDescription: '독자가 읽는 글을 실수로 지우지 않도록, 먼저 비공개로 바꾼 뒤에 지워 주세요.',
       close: '닫기',
@@ -269,13 +255,11 @@ export const ko = {
   common: {
     networkError: '서버에 닿지 못했습니다. 연결을 확인해 주세요.',
   },
-  // 사진 넣기(메모의 "사진 넣기", 글 본문의 끌어다 놓기·붙여 넣기·/ 메뉴의 그림이 같이 쓴다)
   image: {
     uploading: '사진을 올리는 중…',
     unreadable: '이 파일은 그림으로 읽을 수 없습니다. JPEG, PNG, WebP, GIF 사진을 골라 주세요.',
     failed: '사진을 넣지 못했습니다: {{reason}}',
   },
-  // 버전 충돌 창(영감 카드와 글이 같이 쓴다)
   conflict: {
     title: '다른 기기에서 먼저 고쳤습니다',
     description:

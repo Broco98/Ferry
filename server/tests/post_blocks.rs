@@ -1,7 +1,3 @@
-//! 글 본문의 블록: 서버가 아는 블록은 받고, 블록 안에 둘 수 없는 것은 거절한다.
-//!
-//! 지원 블록과 글자 서식이 모두 든 본문은 `tests/fixtures/all-blocks.json`이다.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -33,7 +29,6 @@ async fn 지원하는_모든_블록과_글자_서식이_든_글을_저장하면_
     assert_eq!(reopened["body"], body);
 }
 
-/// 본문을 저장하려다 `validation`으로 거절당하고, 글은 그대로인지 본다.
 async fn 저장하지_못한다(h: &Harness, owner: &Session, post: &Value, body: Value) {
     let reply = h
         .put(&글_주소(post))
@@ -248,15 +243,9 @@ async fn 지원하지_않는_블록은_여전히_거절한다(pool: PgPool) {
     let owner = h.log_in().await;
     let post = 새_초안(&h, &owner).await;
 
-    // 스펙의 "범위 밖": 토글, 할 일 목록, 수식, 임베드. 그리고 Tiptap에 있지만 켜지 않은 노드.
-    for kind in [
-        "details",
-        "taskList",
-        "mathematics",
-        "youtube",
-        "mention",
-        "emoji",
-    ] {
+    let 스펙_범위_밖의_블록 = ["details", "taskList", "mathematics", "youtube"];
+    let 켜지_않은_tiptap_노드 = ["mention", "emoji"];
+    for kind in 스펙_범위_밖의_블록.into_iter().chain(켜지_않은_tiptap_노드) {
         let body = 문서(json!([{ "type": kind, "content": [문단("안")] }]));
         저장하지_못한다(&h, &owner, &post, body).await;
     }

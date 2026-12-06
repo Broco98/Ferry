@@ -1,4 +1,7 @@
-// migration 파일만 더해도 `sqlx::migrate!()`가 다시 읽게 한다.
 fn main() {
+    rebuild_sqlx_migrate_when_migrations_change();
+}
+
+fn rebuild_sqlx_migrate_when_migrations_change() {
     println!("cargo:rerun-if-changed=migrations");
 }

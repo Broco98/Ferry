@@ -1,5 +1,7 @@
 # Ferry
 
+Run every check (fmt, clippy, tests, sqlx, typecheck, the no-comments lint, E2E) with `scripts/check.sh`; never retype the commands. Code has no comments. See `docs/agents/checks.md`.
+
 ## Agent skills
 
 ### Issue tracker

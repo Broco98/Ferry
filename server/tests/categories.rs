@@ -1,5 +1,3 @@
-//! 카테고리: 만들기, 트리, 이름 바꾸기, 지우기, 글의 카테고리.
-
 mod support;
 
 use axum::http::StatusCode;
@@ -7,7 +5,6 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::*;
 
-/// 카테고리를 만들고 그 응답(JSON)을 돌려준다. `parent`가 있으면 그 아래에 만든다.
 async fn 만든다(h: &Harness, owner: &Session, name: &str, parent: Option<&Value>) -> Value {
     let parent_id = parent.map(|p| p["id"].clone()).unwrap_or(Value::Null);
     let reply = h
@@ -24,7 +21,6 @@ async fn 만든다(h: &Harness, owner: &Session, name: &str, parent: Option<&Val
     reply.json()
 }
 
-/// 카테고리 트리를 받는다.
 async fn 트리(h: &Harness, owner: &Session) -> Value {
     let reply = h.get("/api/categories").session(owner).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
@@ -62,7 +58,6 @@ async fn 만든_카테고리는_트리에_보인다(pool: PgPool) {
     );
 }
 
-/// 트리를 (이름, 카테고리 번호, 하위)로 줄인다.
 fn 모양(tree: &Value) -> Value {
     Value::Array(
         tree.as_array()
@@ -124,7 +119,6 @@ async fn 하위_카테고리_아래에는_하위_카테고리를_둘_수_없다(
     assert_eq!(다음["number"], 3, "거절한 카테고리는 번호를 쓰지 않는다");
 }
 
-/// 카테고리를 만들려다 `validation`으로 거절당한다.
 async fn 만들지_못한다(h: &Harness, owner: &Session, body: Value) {
     let reply = h
         .post("/api/categories")
@@ -189,7 +183,6 @@ async fn 이름은_앞뒤_공백을_지우고_비어_있으면_안_된다(pool: 
     assert_eq!(created["number"], 1);
 }
 
-/// 카테고리 이름을 바꾼다.
 async fn 이름을_바꾼다(h: &Harness, owner: &Session, category: &Value, name: &str) -> Reply {
     h.patch(&format!(
         "/api/categories/{}",
@@ -269,7 +262,6 @@ async fn 같은_상위_카테고리_아래의_다른_이름으로는_바꿀_수_
     );
 }
 
-/// 카테고리를 지운다.
 async fn 지운다(h: &Harness, owner: &Session, category: &Value) -> Reply {
     h.delete(&format!(
         "/api/categories/{}",
@@ -315,7 +307,9 @@ async fn 지운_카테고리는_트리에서_사라지고_그_번호는_다시_�
 }
 
 #[sqlx::test]
-async fn 하위_카테고리가_있는_카테고리는_지울_수_없다(pool: PgPool) {
+async fn 하위_카테고리가_있는_카테고리는_지울_수_없고_하위부터_지우면_모두_지울_수_있다(
+    pool: PgPool,
+) {
     let h = Harness::new(pool).await;
     let owner = h.log_in().await;
     let 개발 = 만든다(&h, &owner, "개발", None).await;
@@ -329,7 +323,6 @@ async fn 하위_카테고리가_있는_카테고리는_지울_수_없다(pool: P
         json!([["개발", 1, [["Rust", 2, []]]]])
     );
 
-    // 아래부터 지우면 모두 지울 수 있다.
     for category in [&rust, &개발] {
         let reply = 지운다(&h, &owner, category).await;
         assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
@@ -337,14 +330,10 @@ async fn 하위_카테고리가_있는_카테고리는_지울_수_없다(pool: P
     assert_eq!(트리(&h, &owner).await, json!([]));
 }
 
-// 글의 카테고리
-
-/// 글의 제목, 본문, 카테고리를 저장한다(자동 저장이 보내는 요청).
 async fn 저장한다(h: &Harness, owner: &Session, post: &Value, category_id: Value) -> Reply {
     글을_저장한다(h, owner, post, json!({ "category_id": category_id })).await
 }
 
-/// 글을 다시 연다.
 async fn 다시_연다(h: &Harness, owner: &Session, post: &Value) -> Value {
     let reply = h
         .get(&format!("/api/posts/{}", post["id"].as_str().unwrap()))
@@ -380,7 +369,7 @@ async fn 쓰는_동안_글의_카테고리를_고르거나_비울_수_있다(poo
 }
 
 #[sqlx::test]
-async fn 카테고리를_지우면_그_카테고리에_있던_초안의_카테고리가_빈다(
+async fn 카테고리를_지우면_그_카테고리에_있던_초안의_카테고리가_비고_다시_고를_수_없다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -412,7 +401,6 @@ async fn 카테고리를_지우면_그_카테고리에_있던_초안의_카테�
         일상["id"]
     );
 
-    // 지운 카테고리는 글의 카테고리로 고를 수 없다(지운 뒤의 글을 다시 열어 그 version으로 보내도).
     let 다시_연_글 = 다시_연다(&h, &owner, &개발_글들[0]).await;
     let 지운_카테고리로 = 저장한다(&h, &owner, &다시_연_글, 개발["id"].clone()).await;
     assert_eq!(
@@ -423,8 +411,6 @@ async fn 카테고리를_지우면_그_카테고리에_있던_초안의_카테�
     );
     assert_eq!(지운_카테고리로.error_code(), "not_found");
 }
-
-// 블로그 격리
 
 #[sqlx::test]
 async fn 다른_블로그의_카테고리는_고치거나_지우거나_그_아래에_만들_수_없다(
