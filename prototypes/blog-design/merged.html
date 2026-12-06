@@ -55,7 +55,30 @@
     빈 화면: 막대 [공개 글 없음](?empty=1) = 공개 글이 하나도 없는 새 블로그. 홈·전체 글에 "아직 공개한 글이 없어요.", 첫 글은 "—", 나머지 0.
     없는 페이지: 막대 [없는 페이지]. 초안·비공개 글·지운 글·없는 번호가 모두 이 한 페이지라 문구도 하나("주소가 맞는지 확인해 주세요").
       [홈으로][전체 글 보기]와 최근 글 3편으로 다시 길을 찾게 한다.
-  주인 보기: 공개 페이지는 주인에게도 독자와 같고 고치는 일은 관리 화면에서만 한다(broco). 그래서 막대에서 [독자/주인]을 뺐다. 예전 주인 보기는 ?owner=1.
+  주인 보기 (broco, 2026-12-06: 공간을 하나로. 관리 화면을 따로 두지 않는다): 같은 블로그를 보는 사람마다 다르게 보여 준다.
+    주인(로그인한 나)은 모든 글(초안, 비공개), 아이디어, 공개 글이 없는 카테고리까지 본다. 손님은 공개한 카테고리와 글만 본다.
+    막대 [보는 사람] 손님/주인(?owner=1). 손님이 초안·비공개 글·아이디어·숨은 카테고리 주소를 열면 "없는 페이지".
+    주인 화면: 사이드바에 [새 글], 아이디어, 초안. 목록 줄에 초안·비공개 표시. 전체 글은 모두/공개/비공개/초안으로 거른다.
+      홈 맨 위에 "이어 쓰기"(초안)와 "아이디어". 글 머리에 공개 상태 줄([공개하기], [비공개로 돌리기]). 숨은 카테고리엔 눈 감은 표시.
+    (예전 결정 "공개 페이지는 주인에게도 독자와 같고, 고치는 일은 관리 화면에서만"을 이걸로 바꿔 본다.)
+  주인 트리 (broco, 2차: 트리엔 카테고리만, 글쓰기와 카테고리 더하기는 따로):
+    - 트리는 손님처럼 카테고리만 보인다. 글은 목록에서 본다. (1차엔 옵시디언처럼 글도 트리에 넣었다가 뺐다)
+    - "내 글" 옆 + 는 새 글, 폴더+ 는 새 카테고리. 위의 큰 [새 글] 단추와 트리 맨 아래 "새 글·새 카테고리" 줄은 겹쳐서 뺐다.
+    - 카테고리 줄에 마우스를 올리면 + (그 카테고리에 새 글), ⋯ (하위 카테고리, 이름 바꾸기, 지우기).
+    - 새 카테고리는 이름 칸이 그 자리에 바로 뜬다(Enter로 만들고 Esc로 그만).
+    - 카테고리 없는 글이 있으면 트리 맨 아래에 "카테고리 없음"(주인만). 글을 목록에서 끌어 사이드바 카테고리에 놓으면 옮겨진다.
+      글 머리의 카테고리 단추로도 고른다. 카테고리 없이도 공개할 수 있게 해 두었다(손님에겐 홈과 전체 글에만).
+  떠 있는 단추 (broco: 페이지마다 하나. + 를 띄워서 누르면 글쓰기 화면):
+    아이디어 페이지가 아닌 주인 화면 오른쪽 아래에 + (새 글). 지금 보는 카테고리(글을 보고 있으면 그 글의 카테고리)에 "제목 없음" 초안을 만들고 글쓰기 화면을 연다.
+    글쓰기 화면: 발행본과 같은 모양(ADR 0015)에 제목·본문을 바로 적는다. 위에 "자동 저장됨", 머리 줄에 카테고리 고르기와 [공개하기].
+  카테고리 페이지 (broco: "글 17개 · 손님에게 보이는 글 10개 · 하위 카테고리 3개" 같은 줄글은 계층이 안 보인다):
+    줄글을 없애고 구역으로 나눴다. "하위 카테고리 3" 구역(카드) → "글 17" 구역(목록). 주인은 글 구역에 모두/공개/비공개/초안 칩으로 거른다.
+    전체 글도 같은 모양: 제목 옆에 수, 주인은 칩.
+  아이디어 (broco: 카드가 낫다, 적는 칸은 아래에 떠 있게, 채팅처럼):
+    카드 격자. 적는 칸은 화면 아래에 떠 있다. Enter로 적고 Shift+Enter로 줄바꿈. #낱말은 태그, 주소는 링크 카드가 된다.
+    아이디어 페이지에만 전구 단추가 떠 있고, 누르면 적는 칸이 펼쳐지고 다시 누르면(또는 Esc) 닫힌다 (broco: + 단추처럼, 펼치고 닫는 용도).
+    위에 찾기, 정렬(최신순/오래된순), 태그 칩으로 거르기 (예전 관리 화면 시안에 있던 것을 되살렸다).
+  로그아웃: 아직 로그인이 없어서 뺐다(broco). 사이드바 아래는 손님과 같다.
   전체 톤: 글꼴 후보는 docs/research/korean-fonts.md의 추천(고딕 Pretendard, 명조 마루 부리 또는 Noto Serif KR, 코드 JetBrains Mono + 한글 대체).
     결정 (broco, 2026-12-05): 본문도 고딕(Pretendard), 간격은 보통(본문 17px). 그래서 막대에서 [글꼴]과 [간격]을 뺐다.
     다른 쪽은 주소에 ?font=serif|maru (명조), ?space=roomy (넉넉: 본문 18px, 줄·문단·구역 사이를 넓게)를 붙이면 아직 볼 수 있다.
@@ -857,6 +880,152 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .nf-recent a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
 .nf-recent a b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nf-recent a span{flex:none;color:var(--fg3);font-size:13.5px}
+/* ───────────── 주인 보기 (broco: 공간은 하나, 주인은 모두 / 손님은 공개한 것만) ───────────── */
+.st{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;line-height:1;padding:3px 7px;border-radius:999px;flex:none;margin-right:2px}
+.st.draft{background:#fff1cc;color:#7a4f00}
+.st.priv{background:var(--soft);color:var(--fg2);box-shadow:inset 0 0 0 1px var(--line)}
+[data-theme=dark] .st.draft{background:#3a2e10;color:#f5c75b}
+.hid{display:inline-grid;place-items:center;color:var(--fg3);margin-left:5px;flex:none}
+.sub .hid{margin-left:0}
+.own-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:9px 10px 9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--side);font-size:14px;color:var(--fg2);margin:0 0 30px}
+.own-bar>span:first-child{display:flex;align-items:center;gap:7px;min-width:0}
+.own-bar>span:first-child>svg{color:var(--fg3);flex:none}
+.own-bar b{color:var(--fg);font-weight:700}
+.own-bar .ob-t::before{content:"·";margin-right:7px;color:var(--fg3)}
+.own-bar .ob-act{display:flex;gap:6px;margin-left:auto}
+.own-bar.draft{background:#fffaeb;border-color:#f3e0a6}
+.own-bar.draft>span:first-child>svg{color:#a16207}
+[data-theme=dark] .own-bar.draft{background:#241e10;border-color:#4a3c15}
+.own-note{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg2);background:var(--side);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:20px 0 0}
+.own-note svg{color:var(--fg3);flex:none}
+.vis-row{margin:22px 0 10px}
+.own-home{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 40px}
+.oh{border:1px solid var(--line);border-radius:14px;padding:12px 10px 8px;background:var(--bg);min-width:0}
+.oh-h{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
+.oh-h h2{font-size:15px;font-weight:700;margin:0;display:flex;align-items:center;gap:7px}
+.oh-h h2 svg{color:var(--fg3)}
+.oh-h .more-link{font-size:13px}
+.oh-row{display:block;padding:8px 6px;border-radius:8px}
+.oh-row:hover{background:var(--hover)}
+.oh-row b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oh-row small{display:block;font-size:12.5px;color:var(--fg3);margin-top:3px}
+.oh-in{display:flex;align-items:center;gap:8px;height:36px;margin:2px 0 4px;padding:0 10px;border:1px solid var(--line);border-radius:9px;color:var(--fg3);cursor:text}
+.oh-in:focus-within{border-color:color-mix(in srgb,var(--fg3) 60%,var(--line))}
+.oh-in input{all:unset;flex:1;min-width:0;font-size:14px;color:var(--fg)}
+.oh-in input::placeholder{color:var(--fg3)}
+.oh-empty{margin:6px;color:var(--fg3);font-size:14px}
+.oh-note{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--fg3)}
+.idea-in{display:flex;gap:10px;align-items:flex-end;border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 16px;margin:26px 0 6px;max-width:880px}
+.idea-in:focus-within{border-color:color-mix(in srgb,var(--fg3) 60%,var(--line))}
+.idea-in textarea{all:unset;flex:1;font-size:15px;line-height:1.6;min-height:48px;white-space:pre-wrap;color:var(--fg)}
+.idea-in textarea::placeholder{color:var(--fg3)}
+.idea{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:28px;padding:24px 0;border-bottom:1px solid var(--line);align-items:center}
+.idea.noimg{grid-template-columns:minmax(0,1fr)}
+.idea-only{margin:0;font-size:16.5px;line-height:1.65;color:var(--fg);word-break:keep-all}
+.idea-img{width:120px;height:84px;border-radius:10px}
+.idea-lk{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:13px;color:var(--fg2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;max-width:100%}
+.idea-lk svg{color:var(--fg3);flex:none}
+.idea-lk b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idea-lk span{color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.idea-lk{overflow:hidden}
+.idea-act{margin-top:12px}
+.idea-act .btn{height:30px;font-size:13px}
+/* 주인 트리 */
+.side .tree-row.folder.nocat .t{color:var(--fg2)}
+.dragging{opacity:.45}
+.sub.drop-on{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+/* 구역 머리 (카테고리 페이지, 전체 글): 이름 옆에 수, 오른쪽에 정렬·보기 */
+.sec-h{display:flex;align-items:center;gap:8px;margin:34px 0 12px;min-height:36px}
+.sec-h h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.sec-h .n{font-size:14px;font-weight:600;color:var(--fg3);font-variant-numeric:tabular-nums}
+.sec-h .sec-tools{margin-left:auto}
+.home-h1 + .sec-h,.own-note + .sec-h{margin-top:26px}
+.sec-h + .subs{margin:0 0 6px}
+.sec-h + .vis-row{margin:0 0 6px}
+.chips-h .vis-row{margin:0;flex:1;min-width:0}
+@media (max-width:860px){ .chips-h{flex-wrap:wrap;row-gap:12px} .chips-h .vis-row{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .chips-h .vis-row .tchip{flex:none} }
+.sec-h + .list-wrap,.sec-h + .grid{margin-top:4px}
+.saved{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--fg3);padding:0 8px}
+.prose[data-body]{outline:none;min-height:240px;white-space:pre-wrap;cursor:text}
+.prose[data-body]:empty::before{content:attr(data-ph);color:var(--fg3)}
+/* 떠 있는 단추: + 새 글(크게), 전구 아이디어(작게, 위) */
+.fabs{position:absolute;right:28px;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.fab{all:unset;pointer-events:auto;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .12s}
+.fab:hover{transform:translateY(-1px)}
+.fab-new{width:54px;height:54px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.fab-idea{width:44px;height:44px;background:var(--bg);color:var(--fg2);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.fab-idea:hover{color:var(--fg)}
+.qc-b.qc-close{display:none}
+.v-meta[hidden]{display:none}
+.i-tools{display:flex;align-items:center;gap:10px;margin:26px 0 12px}
+.i-search{flex:1;max-width:420px;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--fg3);cursor:text}
+.i-search:focus-within{border-color:color-mix(in srgb,var(--fg3) 60%,var(--line))}
+.i-search input{all:unset;flex:1;min-width:0;font-size:14px;color:var(--fg)}
+.i-search input::placeholder{color:var(--fg3)}
+.i-tools .sortb{margin-left:auto}
+.i-tags{margin:0}
+.ideas .igrid{margin-top:20px}
+.i-empty{grid-column:1/-1;margin:20px 0}
+@media (max-width:860px){ .fabs{right:16px} .qc-dock.open .fabs{display:none} .qc-b.qc-close{display:grid} .sec-h{margin-top:28px} .i-tools{flex-wrap:wrap} .i-search{max-width:none} .i-tags{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:0 20px 2px;scrollbar-width:none} .i-tags .tchip{flex:none} }
+.side .own-lbl{border-radius:7px}
+.side .own-lbl .lbl-tools{display:flex;gap:1px;margin-right:-2px}
+.side .tree-row.page{color:var(--fg2);gap:4px}
+.side .tree-row.page .tw.pg{color:var(--fg3)}
+.side .tree-row.page.draft .tw.pg{color:#b7791f}
+.side .tree-row.page.on{color:var(--fg)}
+.side .tree-row.page .t.untitled,.v-title[data-title]:empty::before{color:var(--fg3)}
+.v-title[data-title]{outline:none;cursor:text}
+.v-title[data-title]:empty::before{content:attr(data-ph)}
+.ph-body{color:var(--fg3)}
+.side .tree-row.empty{color:var(--fg3);font-size:13px;cursor:default}
+.side .tree-row.empty:hover{background:none}
+.side .tree-row.newcat{background:var(--bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg3) 60%,var(--line));gap:4px}
+.side .tree-row.newcat .tw{color:var(--fg3)}
+.side .tree-row.newcat input{all:unset;flex:1;min-width:0;font-size:14px;color:var(--fg)}
+.side .tree-row.newcat input::placeholder{color:var(--fg3)}
+.side .tree-row.dragging{opacity:.45}
+.side .drop-on{background:color-mix(in srgb,var(--accent) 14%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent)}
+.cat-pick{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px 0 10px;border-radius:8px;font-size:13.5px;color:var(--fg2);cursor:pointer;max-width:260px;border:1px solid var(--line);background:var(--bg)}
+.cat-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-pick svg{color:var(--fg3);flex:none}
+.cat-pick:hover{color:var(--fg);background:var(--hover)}
+#cmenu .mi.cur{font-weight:600}
+#cmenu .mi .ck{margin-left:auto;color:var(--accent)}
+/* 아이디어 카드 */
+.ideas{padding-bottom:150px}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start;margin-top:28px}
+.icard{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.icard:hover{border-color:color-mix(in srgb,var(--fg3) 45%,var(--line));box-shadow:0 4px 16px rgba(0,0,0,.05)}
+.icard.new{animation:icnew 1.4s ease}
+@keyframes icnew{0%{transform:translateY(8px);opacity:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}25%{transform:none;opacity:1}100%{box-shadow:0 0 0 0 transparent}}
+.ic-img{height:112px}
+.ic-b{padding:14px 16px 13px}
+.icard h3{margin:0 0 5px;font-size:15.5px;font-weight:700;letter-spacing:-.02em;line-height:1.45;word-break:keep-all;padding-right:22px}
+.icard p{margin:0;font-size:14.5px;line-height:1.62;color:var(--fg2);white-space:pre-wrap;word-break:keep-all}
+.icard p.only{color:var(--fg);font-size:15px;padding-right:22px}
+.icard .idea-lk{margin-top:10px}
+.ic-f{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:12px;font-size:12.5px;color:var(--fg3)}
+.ic-tag{color:var(--fg2);font-weight:600}
+.ic-act{all:unset;position:absolute;top:9px;right:9px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--fg3);background:var(--bg);opacity:0;cursor:pointer;transition:opacity .12s}
+.icard:hover .ic-act,.ic-act:focus-visible{opacity:1}
+.ic-act:hover{background:var(--hover);color:var(--fg)}
+.ic-img + .ic-b + .ic-act,.icard:has(.ic-img) .ic-act{box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* 아래에 떠 있는 적는 칸. --pt-gap: 시안 막대(#pt) 높이만큼 띄운다. 실제 화면엔 막대가 없다 */
+.qc-dock{position:sticky;bottom:calc(16px + var(--pt-gap,60px));z-index:15;display:flex;justify-content:center;padding:0 16px;margin-top:-80px;height:80px;align-items:flex-end;pointer-events:none}
+.qc-dock>*{pointer-events:auto}
+.qc{display:none;width:min(680px,100%);border:1px solid var(--line);border-radius:22px;background:var(--bg);box-shadow:0 10px 32px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.02);padding:12px 12px 8px 18px}
+.qc:focus-within{border-color:color-mix(in srgb,var(--fg3) 55%,var(--line))}
+.qc textarea{all:unset;display:block;width:100%;box-sizing:border-box;font-size:15.5px;line-height:1.55;min-height:24px;max-height:168px;overflow-y:auto;white-space:pre-wrap;color:var(--fg);padding:2px 0 6px}
+.qc textarea::placeholder{color:var(--fg3)}
+.qc-bar{display:flex;align-items:center;gap:8px;margin-left:-8px}
+.qc-b{all:unset;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--fg2);cursor:pointer}
+.qc-b:hover{background:var(--hover);color:var(--fg)}
+.qc-hint{flex:1;min-width:0;font-size:12px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qc-send{all:unset;margin-left:auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--fg);color:var(--bg);cursor:pointer;flex:none}
+.qc-send:disabled{background:var(--soft);color:var(--fg3);cursor:default}
+.qc-dock.open .qc{display:block}
+@media (max-width:860px){ .shell:not(.closed) .qc-dock{display:none} .qc-dock{padding:0 10px} .qc{border-radius:20px} .qc-hint{display:none} .igrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px} .ic-b{padding:12px 13px 11px} .icard p{font-size:14px} }
+@media (max-width:860px){ .own-home{grid-template-columns:1fr} .idea{grid-template-columns:minmax(0,1fr) 84px;gap:16px} .idea.noimg{grid-template-columns:minmax(0,1fr)} .idea-img{width:84px;height:64px} .own-bar .ob-act{margin-left:0} }
 </style>
 </head>
 <body>
@@ -897,6 +1066,12 @@ const I = (n, s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill
 
 /* 더한 아이콘 */
 Object.assign(ICONS, {
+  x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  folderPlus:'<path d="M3.5 7.5a2 2 0 0 1 2-2H9l2 2h7.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
+  chevD:'<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.5 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.5-3.5-8.5s1.1-6 3.5-8.5z"/>',
+  eyeOff:'<path d="m3.5 3.5 17 17"/><path d="M10.4 5.7A9 9 0 0 1 12 5.5c5 0 8.4 4.4 9 6.5-.3 1-1 2.2-2 3.3M6.7 6.8C4.7 8.1 3.4 10.2 3 12c.6 2.1 4 6.5 9 6.5 1.6 0 3-.4 4.2-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   dots:'<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   draft:'<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" stroke-dasharray="2.6 2.4"/><path d="M14 3.5V8h4.5"/>',
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7"/>',
@@ -919,6 +1094,7 @@ const TREE3 = [
   {id:'ferry', name:'Ferry 만들기', color:['#e8f0fe','#1e40af'], kids:[{id:'ferry-research', name:'조사'}, {id:'ferry-build', name:'구현'}]},
   {id:'books', name:'책', color:['#f1ecfb','#5b21b6']},
   {id:'retro', name:'회고', color:['#fbecf1','#9d174d']},
+  {id:'study', name:'공부 노트', color:['#eef6e4','#3f6212']},
 ];
 let TREE = TREE3;          // 지금 쓰는 트리: 아래 "카테고리 방식"이 바꾼다
 const CAT = {};
@@ -953,15 +1129,44 @@ POSTS.push(
   {id:'rust-async', title:'tokio 없이 async 이해하기', cat:'rust', date:'2026-08-01', read:12, links:['rust-trait'], intro:'Future를 직접 poll 해 보면 async가 왜 그렇게 생겼는지 보인다.'},
   {id:'db-index', title:'인덱스를 타지 않는 쿼리 다섯 가지', cat:'db', date:'2026-09-05', read:6, links:['isolation'], intro:'함수로 감싼 컬럼, 앞에 %가 붙은 LIKE, 암묵적 형 변환. 실행 계획으로 하나씩 확인했다.'},
 );
+/* 주인만 보는 글 (broco: 개인용이 먼저, 그중에서 골라 공개한다). 손님에게는 없는 글이다.
+   state: draft 초안(한 번도 공개하지 않음, date는 마지막으로 고친 날) / private 비공개(공개했다가 숨김, 글 번호는 그대로)
+   '공부 노트'는 초안뿐이라 손님 사이드바에 없다. 'Go'도 비공개 글 하나뿐이라 손님에겐 없다. */
+POSTS.push(
+  {id:'d-lifetime', state:'draft', title:'수명(lifetime) 표기, 다시 정리', cat:'rust', date:'2026-12-02', read:4, intro:'처음 읽기 글에서 틀린 설명 두 곳. 고쳐 쓰다 보니 새 글이 되어 가는 중.'},
+  {id:'d-os3', state:'draft', title:'운영체제 강의 3주차: 스케줄링', cat:'study', date:'2026-12-01', read:6, intro:'라운드 로빈, MLFQ. 강의 듣고 적은 것. 아직 남에게 보여 줄 정도는 아니다.'},
+  {id:'d-freeze', state:'draft', title:'발행본은 언제 굳혀야 할까', cat:'ferry-build', date:'2026-11-27', read:3, intro:'고쳐도 공개본은 그대로 두고, 다시 발행할 때만 바꾸는 이유.'},
+  {id:'d-graph', state:'draft', title:'알고리즘 풀이 모음: 그래프', cat:'study', date:'2026-11-24', read:5, intro:'BFS, 다익스트라, 위상 정렬. 푼 문제와 막힌 곳.'},
+  {id:'p-go-chan', state:'private', title:'Go 채널 처음 써 보기', cat:'go', date:'2026-11-02', read:6, intro:'버퍼 없는 채널과 있는 채널. 다시 읽으니 틀린 데가 있어 잠시 숨겼다.'},
+  // 카테고리 없는 글 (맨 위). 초안 하나, 공개 글 하나
+  {id:'d-reading', state:'draft', title:'이번 주에 읽을 것', cat:null, date:'2026-12-02', read:2, intro:'탭에 쌓인 글들. 읽고 나면 아이디어로 옮기거나 지운다.'},
+  {id:'now', title:'요즘 하는 일', cat:null, date:'2026-11-20', read:2, intro:'요즘 붙잡고 있는 것들. 한 달에 한 번 고친다.'},
+);
+/* 아이디어 (예전 이름 영감 카드): 주인만 본다. 키워서 글로 쓴다 */
+const IDEAS = [
+  {t:'에러 메시지는 사용자 말로 쓰기', tags:['Ferry','글쓰기'], when:'2026-12-05 08:40', memo:'로그인 실패를 "인증 오류"가 아니라 "비밀번호가 맞지 않아요"로. 다른 서비스 문구를 모아서 한 편으로.'},
+  {t:'', tags:['Rust'], when:'2026-12-04 21:13', memo:'Arc<Mutex<T>> 대신 채널로 바꾸면 테스트가 쉬워질까? 퇴근길에 든 생각.'},
+  {t:'Threads 링크 미리보기 실험', tags:['Ferry','Threads'], when:'2026-12-03 19:02', memo:'공개 글 주소를 붙이면 어떤 제목과 그림이 나오는지 직접 확인하기.', link:{host:'developers.facebook.com', title:'Threads API · Posts'}},
+  {t:'카페 칠판 메뉴판', tags:['디자인'], when:'2026-12-02 14:20', memo:'손글씨인데 글자 크기 대비가 좋았다. 블로그 제목 크기 정할 때 다시 보기.', img:'linear-gradient(135deg,#d6c7b0,#8a6d4f)'},
+  {t:'sqlx 컴파일 타임 검사', tags:['Rust','DB'], when:'2026-12-01 22:48', memo:'DATABASE_URL 없이 CI에서 돌리려면 offline 모드. .sqlx 폴더를 커밋해야 하나?', link:{host:'docs.rs', title:'sqlx::query! — offline mode'}},
+  {t:'글쓰기 기록 칸 나누기', tags:['Ferry'], when:'2026-11-30 10:05', memo:'300 / 1,500 / 5,000자가 실제 느낌과 맞을까. 한 달 쌓이고 다시 보기.'},
+  {t:'', tags:[], when:'2026-11-28 07:55', memo:'출근길: 발행과 나르기를 왜 나눴는지 한 문장으로 말할 수 있어야 한다.'},
+  {t:'Kafka 리밸런싱 후속', tags:['Kafka'], when:'2026-11-26 23:11', memo:'cooperative-sticky로 바꾼 뒤 멈춤이 얼마나 줄었는지 숫자로.', link:{host:'kafka.apache.org', title:'Consumer Configs'}},
+  {t:'HTTP 캐시를 그림 한 장으로', tags:['HTTP','글쓰기'], when:'2026-11-22 16:40', memo:'화이트보드에 그린 흐름. 글에 넣을 그림으로 다시 그리기.', img:'linear-gradient(135deg,#c7d7f0,#4b6cb7)'},
+  {t:'『소프트웨어 장인』 밑줄', tags:['책'], when:'2026-11-18 21:30', memo:'"일을 잘한다는 건…" 3장 밑줄 친 곳 정리. 회고 글에 섞을 수도.'},
+  {t:'Pretendard와 본명조 견주기', tags:['디자인','Ferry'], when:'2026-11-12 13:15', memo:'같은 글을 두 글꼴로. 긴 글에서 눈이 덜 피곤한 쪽.'},
+  {t:'혼자 하는 코드 리뷰', tags:['글쓰기'], when:'2026-11-05 22:02', memo:'PR을 하루 묵혔다가 내가 리뷰어가 되어 읽기. 이걸로 글 하나.'},
+];
+IDEAS.forEach((c,i)=>c.id='i'+i);
 /* ───────────── 카테고리 방식 비교 (S.cm) ─────────────
    docs/research/blog-category-handling.md의 네 갈래를 화면으로 본다.
    now: 지금 (3단계, 트리 안에 글) / a: 2단계 + 트리엔 카테고리만 / b: 1단계 + 시리즈
    c: 데이터는 3단계, 사이드바엔 맨 위만 / d: 카테고리 없이 태그 + 시리즈
    글은 원래 자리(cat0)를 기억하고, 방식마다 map으로 옮겨 앉힌다. */
-const COL = {rust:['#fdf0e6','#9a3412'], go:['#e6f6fb','#0e7490'], backend:['#e7f6ee','#166534'], ferry:['#e8f0fe','#1e40af'], books:['#f1ecfb','#5b21b6'], retro:['#fbecf1','#9d174d']};
+const COL = {rust:['#fdf0e6','#9a3412'], go:['#e6f6fb','#0e7490'], backend:['#e7f6ee','#166534'], ferry:['#e8f0fe','#1e40af'], books:['#f1ecfb','#5b21b6'], retro:['#fbecf1','#9d174d'], study:['#eef6e4','#3f6212']};
 const cn = (id, name, kids) => ({id, name, ...(COL[id]?{color:COL[id]}:{}), ...(kids?{kids}:{})});
-const TREE2 = [ cn('dev','개발',[cn('rust','Rust'), cn('go','Go'), cn('backend','백엔드')]), cn('ferry','Ferry 만들기',[cn('ferry-research','조사'), cn('ferry-build','구현')]), cn('books','책'), cn('retro','회고') ];
-const TREE1 = [ cn('rust','Rust'), cn('go','Go'), cn('backend','백엔드'), cn('ferry','Ferry 만들기'), cn('books','책'), cn('retro','회고') ];
+const TREE2 = [ cn('dev','개발',[cn('rust','Rust'), cn('go','Go'), cn('backend','백엔드')]), cn('ferry','Ferry 만들기',[cn('ferry-research','조사'), cn('ferry-build','구현')]), cn('books','책'), cn('retro','회고'), cn('study','공부 노트') ];
+const TREE1 = [ cn('rust','Rust'), cn('go','Go'), cn('backend','백엔드'), cn('ferry','Ferry 만들기'), cn('books','책'), cn('retro','회고'), cn('study','공부 노트') ];
 const FLAT = {db:'backend', msg:'backend', web:'backend', 'ferry-research':'ferry', 'ferry-build':'ferry'};
 const SCHEMES = {
   now:{name:'지금', note:'3단계 트리, 트리 안에 글도', tree:TREE3, max:3, map:{}},
@@ -987,7 +1192,6 @@ const tagsOf = p => TAGS[p.id] || [];
 const allTags = () => { const m=new Map(); POSTS.forEach(p=>tagsOf(p).forEach(t=>m.set(t,(m.get(t)||0)+1))); return [...m].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])); };
 applyScheme('now');
 
-const DRAFTS = [{title:'수명(lifetime) 표기, 다시 정리'}, {title:'발행본은 언제 굳혀야 할까'}];
 
 const OWN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" font-family="-apple-system,Pretendard,sans-serif" font-size="14">
 <rect width="680" height="260" fill="#fafaf8"/>
@@ -1102,8 +1306,13 @@ ${rel.length?`<p>같이 읽으면 좋은 글: ${rel.map(r=>`<a href="#" data-pos
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 function byId(id){ return POSTS.find(p=>p.id===id) || POSTS[1]; }
-const PUB = () => S.empty==='1' ? [] : POSTS;   // 시안: ?empty=1 이면 공개 글이 하나도 없는 새 블로그
-const sorted = () => [...PUB()].sort((a,b)=>b.date.localeCompare(a.date));
+const PUB = () => S.empty==='1' ? [] : POSTS.filter(p=>!p.state);   // 손님이 보는 글: 공개 글만. 시안: ?empty=1 이면 공개 글이 하나도 없는 새 블로그
+const MINE = () => !isOwner() ? PUB() : S.empty==='1' ? POSTS.filter(p=>p.state==='draft') : POSTS;   // 지금 보는 사람에게 보이는 글: 주인은 모두
+const byDate = xs => [...xs].sort((a,b)=>b.date.localeCompare(a.date));
+const sorted = () => byDate(MINE());
+const pubSorted = () => byDate(PUB());
+const DRAFTS = () => sorted().filter(p=>p.state==='draft');
+const noOf = p => byDate(POSTS.filter(x=>x.state!=='draft')).reverse().indexOf(p) + 1;   // 글 번호: 처음 공개한 차례. 비공개로 돌려도 그대로
 const bodyOf = p => BODIES[p.id] || genericBody(p);
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function fmt(d){ const [y,m,dd]=d.split('-'); return `${y}년 ${+m}월 ${+dd}일`; }
@@ -1112,11 +1321,13 @@ const isOwner = () => S.owner==='1';
 const pathOf = id => { const out=[]; for(let n=CAT[id]; n; n=n.parent) out.unshift(n); return out; };
 const colorOf = id => { for(let n=CAT[id]; n; n=n.parent) if(n.color) return n.color; return ['#f1f1f3','#3f3f46']; };
 const subtreeIds = id => [id, ...CAT[id].kids.flatMap(k=>subtreeIds(k.id))];
-const postsIn = id => { const ids=new Set(subtreeIds(id)); return sorted().filter(p=>ids.has(p.cat)); };
+const postsIn = id => { if(!CAT[id]) return []; const ids=new Set(subtreeIds(id)); return sorted().filter(p=>ids.has(p.cat)); };
+const pubIn = id => { if(!CAT[id]) return []; const ids=new Set(subtreeIds(id)); return pubSorted().filter(p=>ids.has(p.cat)); };   // 손님에게 보이는 글
+const hidMark = id => isOwner() && !pubIn(id).length ? `<span class="hid" title="공개한 글이 없어 손님에게는 안 보여요">${I('eyeOff',14)}</span>` : '';
 const directPosts = id => sorted().filter(p=>p.cat===id);
 const pathText = id => pathOf(id).map(n=>n.name).join(' › ');
 /* 글에 붙는 분류 이름: D(태그)면 첫 태그, 아니면 카테고리 */
-const catLabel = p => SC().tags ? '#'+(tagsOf(p)[0]||'') : CAT[p.cat].name;
+const catLabel = p => SC().tags ? '#'+(tagsOf(p)[0]||'') : (CAT[p.cat]?.name || '');   // 카테고리 없는 글은 빈칸
 const catPathText = p => SC().tags ? tagsOf(p).map(t=>'#'+t).join(' ') : pathText(p.cat);
 function cover(p){
   if(p.img) return `<div class="cover img" style="background-image:url(&quot;${imgOf(p)}&quot;)" role="img" aria-label="${esc(p.title)}"></div>`;
@@ -1169,7 +1380,7 @@ function flatRow(n){
   const inIt = id => id && subtreeIds(n.id).includes(id);
   const curPost = S.view==='post' ? byId(S.post) : null;
   const cls = (S.view==='cat'&&S.cat===n.id) ? 'on' : ((S.view==='cat'&&inIt(S.cat)) || (curPost&&inIt(curPost.cat))) ? 'here' : '';
-  return `<div class="tree-row ${cls}" style="padding-left:${padOf(1)}px"><span class="tw none"></span><a class="tree-link" href="#" data-cat="${n.id}" title="${n.name}"><span class="t">${n.name}</span><span class="count">${postsIn(n.id).length}</span></a>${rowTools(n, 1)}</div>`;
+  return `<div class="tree-row ${cls}" style="padding-left:${padOf(1)}px"><span class="tw none"></span><a class="tree-link" href="#" data-cat="${n.id}" title="${n.name}"><span class="t">${n.name}</span>${hidMark(n.id)}<span class="count">${postsIn(n.id).length}</span></a>${rowTools(n, 1)}</div>`;
 }
 const seriesRows = () => `<div class="side-label"><span>시리즈</span></div>` + SERIES.map(se=>{
   const cls = (S.view==='series'&&S.series===se.id) ? 'on' : (S.view==='post'&&se.posts.includes(S.post)) ? 'here' : '';
@@ -1179,9 +1390,71 @@ function tagRows(){
   return top.map(([t,n])=>`<a class="tree-row ${S.view==='tag'&&S.tag===t?'on':''}" href="#" data-tag="${t}" style="padding-left:${padOf(1)}px"><span class="tw hash">#</span><span class="t">${t}</span><span class="count">${n}</span></a>`).join('')
     + `<a class="tree-row more" href="#" data-tag="${top[0][0]}" style="padding-left:${padOf(1)}px"><span class="tw none"></span>태그 ${all.length}개 모두 보기</a>`;
 }
+/* ───────────── 주인 트리 (broco 2차: 카테고리만, 글쓰기·카테고리 더하기는 따로) ─────────────
+   카테고리 줄: 펼치기 화살표 + 이름 + (공개 글이 없으면 눈 감은 표시) + 글 수. 마우스를 올리면 + (그 카테고리에 새 글), ⋯
+   글은 목록(전체 글, 카테고리 페이지)에서 끌어 카테고리 줄에 놓으면 옮겨진다 */
+let NEWCAT = null;   // 이름을 적는 중인 새 카테고리 자리: {parent: null|카테고리 id}
+let DRAG = null;
+const newCatRow = d => `<div class="tree-row newcat" style="padding-left:${padOf(d)}px"><span class="tw">${I('folder',15)}</span><input data-ncin placeholder="카테고리 이름" aria-label="새 카테고리 이름" maxlength="40" autocomplete="off"></div>`;
+const ownTools = n => `<span class="row-tools"><button class="rt" data-newpage="${n.id}" title="‘${n.name}’에 새 글">${I('plus',15)}</button><button class="rt" data-cmenu="${n.id}" title="하위 카테고리, 이름 바꾸기, 지우기">${I('dots',16)}</button></span>`;
+const noCatPosts = () => sorted().filter(p=>!p.cat || !CAT[p.cat]);
+function ownNode(n, d, open){
+  const making = NEWCAT && NEWCAT.parent===n.id;
+  const kids = n.kids.map(k=>ownNode(k, d+1, open)).join('') + (making ? newCatRow(d+1) : '');
+  const curPost = S.view==='post' ? byId(S.post) : null;
+  const cls = S.view==='cat' && S.cat===n.id ? 'on' : curPost && curPost.cat===n.id ? 'here' : '';
+  const link = `<a class="tree-link" href="#" data-cat="${n.id}" title="${n.name}"><span class="t">${n.name}</span>${hidMark(n.id)}<span class="count">${postsIn(n.id).length}</span></a>${ownTools(n)}`;
+  if(!kids) return `<div class="tree-row folder ${cls}" data-drop="${n.id}" style="padding-left:${padOf(d)}px"><span class="tw none"></span>${link}</div>`;
+  return `<details class="tree-node" data-node="${n.id}" ${open.has(n.id)||making?'open':''}>
+    <summary class="tree-row folder ${cls}" data-drop="${n.id}" style="padding-left:${padOf(d)}px"><span class="tw" title="펼치기/접기">${I('chevR',14)}</span>${link}</summary>
+    <div class="tree-kids" style="--g:${padOf(d)+10}px">${kids}</div></details>`;
+}
+function ownTree(open){
+  const nc = noCatPosts(), ncOn = S.view==='cat' && S.cat==='none' ? 'on' : (S.view==='post' && !byId(S.post).cat ? 'here' : '');
+  return `<div class="side-label own-lbl"><span>내 글</span><span class="lbl-tools"><button class="rt" data-newpage="ctx" title="새 글 (지금 보는 카테고리에)">${I('plus',15)}</button><button class="rt" data-newcat="" title="새 카테고리">${I('folderPlus',15)}</button></span></div>
+    ${TREE.map(n=>ownNode(n, 1, open)).join('')}
+    ${NEWCAT && NEWCAT.parent==null ? newCatRow(1) : ''}
+    ${nc.length ? `<div class="tree-row folder nocat ${ncOn}" data-drop="" style="padding-left:${padOf(1)}px"><span class="tw none"></span><a class="tree-link" href="#" data-cat="none" title="카테고리를 고르지 않은 글 (나만 봐요)"><span class="t">카테고리 없음</span><span class="count">${nc.length}</span></a></div>` : ''}`;
+}
+const contextCat = () => S.view==='cat' && CAT[S.cat] ? S.cat : S.view==='post' ? (byId(S.post).cat || null) : null;
+function newPage(cat){
+  if(cat==='ctx') cat = contextCat();
+  const id = 'n'+Date.now();
+  POSTS.push({id, state:'draft', untitled:true, fresh:true, title:'제목 없음', cat:cat||null, cat0:cat||null, date:iso(TODAY), read:1, intro:''});
+  if(cat) pathOf(cat).forEach(n=>OPEN.add(n.id));
+  nav({view:'post', post:id}, true);
+  requestAnimationFrame(()=>$('[data-title]')?.focus());
+}
+function startNewCat(parent){ NEWCAT = {parent: parent||null}; if(parent) OPEN.add(parent); const y=scrollY; render(); window.scrollTo(0,y); }
+function makeCat(input){
+  if(!NEWCAT) return;
+  const name = input.value.trim(), parent = NEWCAT.parent; NEWCAT = null;
+  if(name){ const node = {id:'c'+Date.now(), name}; (parent ? CAT[parent].kids : TREE).push(node); toast(`카테고리 ‘${name}’을 만들었어요`); }
+  const y=scrollY; render(); window.scrollTo(0,y);
+}
+function movePage(id, cat){
+  const p = POSTS.find(x=>x.id===id); if(!p || (p.cat||null)===(cat||null)) return;
+  p.cat = p.cat0 = cat || null;
+  if(cat) pathOf(cat).forEach(n=>OPEN.add(n.id));
+  const y=scrollY; render(); window.scrollTo(0,y);
+  toast(`‘${p.title}’ → ${cat ? pathText(cat) : '카테고리 없음'}`);
+}
+/* 글 머리의 카테고리 단추: 고르면 옮겨진다 */
+function openCatPick(btn){
+  const p = byId(S.post), m = $('#cmenu');
+  if(!m.hidden && m.dataset.for==='pick'){ closeCMenu(); return; }
+  const item = (id, label, d) => `<button class="mi ${(p.cat||'')===id?'cur':''}" data-pickto="${id}" style="padding-left:${10+d*16}px">${id?I('folder',16):I('file',16)}${label}${(p.cat||'')===id?`<span class="ck">${I('check',15)}</span>`:''}</button>`;
+  const walk = (ns, d) => ns.map(n=>item(n.id, n.name, d) + walk(n.kids, d+1)).join('');
+  m.innerHTML = `<div class="mh">카테고리 고르기</div>${item('', '카테고리 없음', 0)}<hr>${walk(TREE, 0)}<hr><button class="mi" data-pickto="+">${I('folderPlus',16)}새 카테고리</button>`;
+  m.hidden = false; m.dataset.for = 'pick';
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.min(r.left, innerWidth - w - 8) + 'px';
+  m.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+}
+
 /* 홈·소개 아래 분류 영역: 방식마다 다르다 */
 function catBlock(open){
-  if(!PUB().length) return '';   // 공개 글이 없으면 독자의 카테고리 목록도 비어 있다
+  if(!isOwner() && !PUB().length) return '';   // 공개 글이 없으면 독자의 카테고리 목록도 비어 있다
   const sc = SC(), own = isOwner();
   const add = own && !sc.tags ? `<a class="tree-row add-cat" data-act="newcat" style="padding-left:${padOf(1)}px"><span class="tw">${I('plus',15)}</span><span class="t">카테고리 추가</span></a>` : '';
   const shownCats = TREE.filter(n=>own || postsIn(n.id).length);   // 독자에게는 공개 글이 있는 카테고리만 (#29)
@@ -1196,7 +1469,7 @@ function treeNode(n, d, open){
     + (more ? `<a class="tree-row more" href="#" data-cat="${n.id}" style="padding-left:${padOf(d+1)}px"><span class="tw none"></span>${more}개 더</a>` : '');
   const curPost = S.view==='post' ? byId(S.post) : null;
   const cls = (S.view==='cat'&&S.cat===n.id) ? 'on' : (curPost && curPost.cat===n.id && !shown.includes(curPost)) ? 'here' : '';
-  const link = `<a class="tree-link" href="#" data-cat="${n.id}" title="${n.name}"><span class="t">${n.name}</span><span class="count">${postsIn(n.id).length}</span></a>${rowTools(n, d)}`;
+  const link = `<a class="tree-link" href="#" data-cat="${n.id}" title="${n.name}"><span class="t">${n.name}</span>${hidMark(n.id)}<span class="count">${postsIn(n.id).length}</span></a>${rowTools(n, d)}`;
   if(!kidsHTML) return `<div class="tree-row ${cls}" style="padding-left:${pad}px"><span class="tw none"></span>${link}</div>`;
   return `<details class="tree-node" data-node="${n.id}" ${open.has(n.id)?'open':''}>
     <summary class="tree-row ${cls}" style="padding-left:${pad}px"><span class="tw" title="펼치기/접기">${I('chevR',14)}</span>${link}</summary>
@@ -1211,28 +1484,27 @@ function side(){
                     : `<div class="side-head"><a class="brand" data-home><span class="logo">b</span><span>broco</span></a>${collapse}</div>`;
   const profile = prof ? `<div class="profile"><a class="ava" data-home title="홈으로">b</a><div><a class="pf-name" data-home>broco</a></div><p>서버 개발을 공부하며 배운 것을 정리합니다.</p>
       <div class="links"><a class="ibtn" title="Threads">${I('at',17)}</a><a class="ibtn" title="RSS">${I('rss',17)}</a><a class="ibtn" title="GitHub">${I('code',17)}</a></div></div>` : '';
-  const foot = prof ? `<div class="foot-row">${own?`<a class="made" data-act="logout">로그아웃</a>`:`<a class="made" title="github.com/Broco98/Ferry">Ferry로 만든 블로그</a>`}<button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon',17)}</button></div>`
+  const foot = prof ? `<div class="foot-row"><a class="made" title="github.com/Broco98/Ferry">Ferry로 만든 블로그</a><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon',17)}</button></div>`
                     : `<div class="me-row"><a class="me" data-nav='{"view":"about"}'><span class="ava">b</span><div><b>broco</b><small>${own?'주인으로 보는 중':'서버 개발을 공부합니다'}</small></div></a><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon')}</button></div>`;
   return `<div class="full">${head}
     <div class="side-scroll">${profile}
-      ${own?`<a class="nav-item primary" data-act="new">${I('pen')}<span>새 글</span></a>`:''}
       <a class="nav-item ${S.view==='home'?'on':''}" data-home>${I('home')}<span>홈</span></a>
-      <a class="nav-item ${S.view==='all'?'on':''}" data-nav='{"view":"all"}'>${I('list')}<span>전체 글</span><span class="count">${PUB().length}</span></a>
-      ${own?`<a class="nav-item" data-act="cards">${I('bulb')}<span>영감 카드</span><span class="count">12</span></a>`:''}
-      ${catBlock(open)}
-      ${own?`<div class="side-label"><span>초안</span><span class="count">${DRAFTS.length}</span></div>${DRAFTS.map(d=>`<a class="hist draft" data-act="draft" title="${d.title}">${I('draft',17)}<span>${d.title}</span></a>`).join('')}`:''}
-      ${PUB().length?`<div class="side-label"><span>최근 글</span></div>
-      ${sorted().slice(0, RECENT_N).map(p=>`<a class="hist" href="#" data-post="${p.id}" title="${p.title}">${p.title}</a>`).join('')}`:''}
+      <a class="nav-item ${S.view==='all'?'on':''}" data-nav='{"view":"all"}'>${I('list')}<span>전체 글</span><span class="count">${MINE().length}</span></a>
+      ${own?`<a class="nav-item ${S.view==='ideas'?'on':''}" data-nav='{"view":"ideas"}'>${I('bulb')}<span>아이디어</span><span class="count">${IDEAS.length}</span></a>`:''}
+      ${own ? ownTree(open) : catBlock(open)}
+      ${false&&own&&DRAFTS().length?`<div class="side-label"><span>초안</span><span class="count">${DRAFTS().length}</span></div>${DRAFTS().map(d=>`<a class="hist draft ${S.view==='post'&&S.post===d.id?'on':''}" href="#" data-post="${d.id}" title="${d.title}">${I('draft',17)}<span>${d.title}</span></a>`).join('')}`:''}
+      ${!own&&PUB().length?`<div class="side-label"><span>최근 글</span></div>
+      ${sorted().filter(p=>p.state!=='draft').slice(0, RECENT_N).map(p=>`<a class="hist" href="#" data-post="${p.id}" title="${p.title}">${p.title}</a>`).join('')}`:''}
     </div>
     <div class="side-foot">${foot}</div>
   </div>
   <div class="rail">
     <button class="ibtn" data-side title="사이드바 열기 (⌘\\)">${I('panel')}</button>
-    ${own?`<button class="ibtn" data-act="new" title="새 글">${I('pen')}</button>`:''}
+    ${own?`<button class="ibtn" data-newpage="ctx" title="새 글">${I('plus')}</button>`:''}
     <button class="ibtn" data-home title="홈">${I('home')}</button>
     <button class="ibtn" data-nav='{"view":"all"}' title="전체 글">${I('list')}</button>
     <button class="ibtn" data-side title="카테고리 (사이드바 열기)">${I('folder')}</button>
-    ${own?`<button class="ibtn" data-act="cards" title="영감 카드">${I('bulb')}</button>`:''}
+    ${own?`<button class="ibtn" data-nav='{"view":"ideas"}' title="아이디어">${I('bulb')}</button>`:''}
     <div class="rail-gap"></div>
     <button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon')}</button>
     <a class="ava" data-home title="홈으로">b</a>
@@ -1250,12 +1522,14 @@ function topbar(){
     cr.push(`<span class="cur">${post.title}</span>`); }
   else if(S.view==='tag') cr.push(`<span class="cur">#${S.tag}</span>`);
   else if(S.view==='series') cr.push(`<span>시리즈</span>`, `<span class="cur">${(SERIES.find(s=>s.id===S.series)||SERIES[0]).name}</span>`);
+  else if(S.view==='cat' && S.cat==='none') cr.push(`<span class="cur">카테고리 없음</span>`);
   else if(S.view==='cat' && CAT[S.cat]){ const ps=pathOf(S.cat); ps.slice(0,-1).forEach(n=>cr.push(`<a data-cat="${n.id}">${n.name}</a>`)); cr.push(`<span class="cur">${ps[ps.length-1].name}</span>`); }
   else if(S.view==='about') cr.push(`<span class="cur">소개</span>`);
   else if(S.view==='all') cr.push(`<span class="cur">전체 글</span>`);
+  else if(S.view==='ideas') cr.push(`<span class="cur">아이디어</span>`);
   else if(S.view==='nf') cr.push(`<span class="cur">없는 페이지</span>`);
   left += `<nav class="crumb ${S.view!=='home'?'reveal':''}">${cr.join(I('chevR',14))}</nav>`;   // 화면 제목과 겹쳐서, 제목이 막대 뒤로 가려졌을 때만 보인다 (broco)
-  const right = `${post?`<button class="btn" data-copy>${I('link',16)}<span class="hide-m">링크 복사</span></button>`:''}${post&&isOwner()?`<button class="btn" data-act="edit">${I('pen',16)}<span>고치기</span></button>`:''}`;
+  const right = post?.fresh && isOwner() ? `<span class="saved">${I('check',15)}자동 저장됨</span>` : `${post?`<button class="btn" data-copy>${I('link',16)}<span class="hide-m">링크 복사</span></button>`:''}${post&&isOwner()?`<button class="btn" data-act="edit">${I('pen',16)}<span class="hide-m">${post.state==='draft'?'이어 쓰기':'고치기'}</span></button>`:''}`;
   return `<header class="top"><div class="top-l">${left}</div><div class="top-r">${right}</div></header>`;
 }
 
@@ -1270,15 +1544,18 @@ const listTools = () => `<div class="list-tools">${sortToggle()}${viewToggle()}<
    - 제목은 한 번만. 혼자 쓰는 블로그라 "by broco" 줄은 뺐다.
    - 날짜는 올해면 "11월 30일", 지난해면 "2025년 3월 2일". */
 const fmtCard = d => d.slice(0,4)===String(TODAY.getFullYear()) ? fmtShort(d) : fmt(d);
-const metaLine = p => `<span class="c">${catLabel(p)}</span><span class="dot">·</span><span>${fmtCard(p.date)}</span><span class="dot">·</span><span>${p.read}분</span>`;
+/* 주인에게만: 손님이 못 보는 글에 표시. 공개 글엔 표시가 없다 (블로그라 공개가 보통의 모양) */
+const stBadge = p => !isOwner() || !p.state ? '' : p.state==='draft' ? `<span class="st draft">초안</span>` : `<span class="st priv">${I('lock',12)}비공개</span>`;
+const metaLine = p => `${stBadge(p)}${catLabel(p)?`<span class="c">${catLabel(p)}</span><span class="dot">·</span>`:''}<span>${fmtCard(p.date)}</span><span class="dot">·</span><span>${p.read}분</span>`;
 const hasCover = p => !!p.img || S.cov==='type';
 function cardHTML(p){
   const typeCover = !p.img && S.cov==='type';
-  return `<article class="card ${hasCover(p)?'':'text'}" data-post="${p.id}">${hasCover(p)?cover(p):''}
+  return `<article class="card ${hasCover(p)?'':'text'}" data-post="${p.id}" ${dragAttr(p)}>${hasCover(p)?cover(p):''}
     <div class="card-b">${typeCover?'':`<h3>${p.title}</h3>`}<p>${p.intro}</p><div class="m">${metaLine(p)}</div></div></article>`;
 }
 /* 목록 보기: 제목이 바로 옆에 있으니 글자 표지는 겹친다. 대표 그림이 있을 때만 작은 그림 */
-const rowHTML = p => `<article class="row ${p.img?'':'nocover'}" data-post="${p.id}"><div><div class="row-meta">${metaLine(p)}</div><h2 class="row-title">${p.title}</h2><p class="row-intro">${p.intro}</p></div>${p.img?cover(p):''}</article>`;
+const dragAttr = p => isOwner() ? `draggable="true" data-drag="${p.id}"` : '';   // 주인: 목록의 글을 끌어 사이드바 카테고리에 놓는다
+const rowHTML = p => `<article class="row ${p.img?'':'nocover'}" data-post="${p.id}" ${dragAttr(p)}><div><div class="row-meta">${metaLine(p)}</div><h2 class="row-title">${p.title}</h2><p class="row-intro">${p.intro}</p></div>${p.img?cover(p):''}</article>`;
 /* 무한 스크롤 (broco: 페이지 말고 무한 스크롤). 실제는 20편씩, 시안은 가짜 글이 16편뿐이라 8편씩 이어 붙인다.
    목록 끝이 화면에 가까워지면 다음 묶음을 받아 붙이고, 다 받으면 "N편을 모두 봤어요".
    자바스크립트가 없으면 같은 자리에 "더 보기" 링크(?page=2)를 두어 다음 20편이 있는 페이지로 간다.
@@ -1378,28 +1655,132 @@ function homeView(){
       [st.count+'편','발행한 글'], [daysWritten()+'일','글 쓴 날 (1년)'], [st.read,'다 읽는 데'], [st.first?fmt(st.first).replace(/^\d+년 /,''):'—','첫 글'], [st.longest+'주','최장 연속 발행'], [st.now+'주','지금 연속 발행'],
     ].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</section>`;
   // 홈의 글은 최근 HOME_N개만. 모두는 전체 글 페이지에서 (broco)
-  return `<div class="wrap wide home">${S.side==='profile'?mhero:''}${intro}${stats}${grassHTML()}
-    <div class="home-bar flat"><h2 class="home-title">최근 글</h2>${PUB().length?`<a class="more-link" data-nav='{"view":"all"}'>전체 글 ${PUB().length}편 보기${I('chevR',15)}</a>`:''}</div>
-    ${PUB().length ? `<div class="grid">${sorted().slice(0, HOME_N).map(cardHTML).join('')}</div>` : emptyBox()}
+  const recent = sorted().filter(p=>p.state!=='draft');   // 홈의 최근 글은 공개했던 글. 초안은 위 "이어 쓰기"에
+  return `<div class="wrap wide home">${S.side==='profile'?mhero:''}${ownHome()}${intro}${stats}${grassHTML()}
+    <div class="home-bar flat"><h2 class="home-title">최근 글</h2>${recent.length?`<a class="more-link" data-nav='{"view":"all"}'>전체 글 ${MINE().length}편 보기${I('chevR',15)}</a>`:''}</div>
+    ${recent.length ? `<div class="grid">${recent.slice(0, HOME_N).map(cardHTML).join('')}</div>` : emptyBox()}
   </div>`;
 }
 const HOME_N = 6;
 let vtTimer;   // 보기 토글을 빨리 여러 번 누를 때 다시 그리기를 한 번으로
+/* 주인의 홈 맨 위: 나만 보는 것 두 칸. 이어 쓰기(초안) + 아이디어(바로 적는 칸과 최근 셋) */
+const whenOf = w => `${fmtShort(w.slice(0,10))} ${w.slice(11)}`;
+function ownHome(){
+  if(!isOwner()) return '';
+  const ds = DRAFTS();
+  return `<section class="own-home">
+    <div class="oh"><div class="oh-h"><h2>${I('pen',16)}이어 쓰기</h2>${ds.length?`<a class="more-link" data-nav='{"view":"all","vis":"draft"}'>초안 ${ds.length}편${I('chevR',14)}</a>`:''}</div>
+      ${ds.length ? ds.slice(0,3).map(d=>`<a class="oh-row" href="#" data-post="${d.id}"><b>${d.title}</b><small>${CAT[d.cat]?.name || '카테고리 없음'} · ${fmtCard(d.date)} 고침</small></a>`).join('') : '<p class="oh-empty">쓰다 만 글이 없어요.</p>'}</div>
+    <div class="oh"><div class="oh-h"><h2>${I('bulb',16)}아이디어</h2><a class="more-link" data-nav='{"view":"ideas"}'>${IDEAS.length}개${I('chevR',14)}</a></div>
+      ${IDEAS.slice(0,2).map(c=>`<a class="oh-row" href="#" data-nav='{"view":"ideas"}'><b>${esc(c.t||c.memo)}</b><small>${whenOf(c.when)}${c.tags.length?' · '+c.tags.map(t=>'#'+t).join(' '):''}</small></a>`).join('')}</div>
+    <p class="oh-note">${I('eyeOff',14)}이 두 칸은 나만 봐요. 손님의 홈은 아래부터예요.</p>
+  </section>`;
+}
+/* 아이디어 페이지 (주인만, broco: 카드가 낫다). 그림·링크·태그가 있으면 카드에. 연필 단추로 이 아이디어에서 글을 시작한다 */
+const ideaCard = c => `<article class="icard ${c.fresh?'new':''}" data-idea="${c.id}">
+    ${c.img?`<div class="ic-img" style="background:${c.img}"></div>`:''}
+    <div class="ic-b">${c.t?`<h3>${esc(c.t)}</h3>`:''}${c.memo?`<p class="${c.t?'':'only'}">${esc(c.memo)}</p>`:''}
+      ${c.link?`<span class="idea-lk">${I('link',13)}${c.link.title?`<b>${esc(c.link.title)}</b>`:''}<span>${esc(c.link.host)}</span></span>`:''}
+      <div class="ic-f"><span>${whenOf(c.when)}</span>${c.tags.map(t=>`<span class="ic-tag">#${esc(t)}</span>`).join('')}</div></div>
+    <button class="ic-act" data-act="ideapost" title="이 아이디어로 글 쓰기">${I('pen',15)}</button>
+  </article>`;
+let ISQ = '';   // 아이디어 찾기 글자
+const ideaTags = () => { const m=new Map(); IDEAS.forEach(c=>c.tags.forEach(t=>m.set(t,(m.get(t)||0)+1))); return [...m].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])); };
+function ideaShown(){
+  const q = ISQ.trim().toLowerCase();
+  const xs = IDEAS.filter(c=>(!S.itag || c.tags.includes(S.itag)) && (!q || (c.t+' '+c.memo+' '+c.tags.join(' ')).toLowerCase().includes(q)));
+  return S.sort==='old' ? xs.reverse() : xs;   // IDEAS는 최신이 앞
+}
+const ideaList = () => { const xs = ideaShown(); return xs.length ? xs.map(ideaCard).join('') : `<p class="home-sub i-empty">${ISQ.trim()?`‘${esc(ISQ.trim())}’에 맞는 아이디어가 없어요.`:'아이디어가 없어요.'}</p>`; };
+const ideaTagRow = () => `<div class="tag-row i-tags"><a class="tchip ${!S.itag?'on':''}" href="#" data-itag="">모두<span data-icount>${IDEAS.length}</span></a>${ideaTags().map(([t,n])=>`<a class="tchip ${S.itag===t?'on':''}" href="#" data-itag="${esc(t)}">#${esc(t)}<span>${n}</span></a>`).join('')}</div>`;
+function ideasView(){
+  return `<div class="wrap wide ideas">
+    <h1 class="home-h1">아이디어</h1>
+    <p class="home-sub" style="margin:0">나만 보는 메모예요. 키워서 글로 써요.</p>
+    <div class="i-tools"><label class="i-search">${I('search',16)}<input data-isearch placeholder="제목, 메모, 태그에서 찾기" value="${esc(ISQ)}" autocomplete="off"></label>${sortToggle()}</div>
+    ${ideaTagRow()}
+    <div class="igrid">${ideaList()}</div>
+  </div>`;
+}
+/* 아래에 떠 있는 것 (주인만). 페이지마다 단추 하나 (broco)
+   - 아이디어 페이지: 전구 단추. 누르면 채팅처럼 적는 칸이 펼쳐지고, 다시 누르면(또는 Esc) 닫힌다
+   - 다른 화면: + 단추. 지금 보는 카테고리에 새 글을 만들고 글쓰기 화면을 연다
+   글쓰기 화면에선 띄우지 않는다 */
+let IDEA_OPEN = false;
+const composer = () => {
+  if(!isOwner() || (S.view==='post' && byId(S.post).fresh)) return '';
+  if(S.view!=='ideas') return `<div class="qc-dock"><div class="fabs"><button class="fab fab-new" data-newpage="ctx" title="새 글${contextCat()?` (‘${CAT[contextCat()].name}’에)`:''}">${I('plus',24)}</button></div></div>`;
+  return `<div class="qc-dock ${IDEA_OPEN?'open':''}">
+    <form class="qc" data-qc><textarea rows="1" data-ideaq placeholder="떠오른 생각을 적어 두세요" aria-label="아이디어 적기"></textarea>
+      <div class="qc-bar"><button type="button" class="qc-b" data-act="attach" title="링크나 그림 붙이기">${I('plus',18)}</button><span class="qc-hint">#태그 · 주소를 붙이면 링크 카드 · Shift+Enter 줄바꿈 · Esc 닫기</span><button type="button" class="qc-b qc-close" data-qctoggle title="닫기">${I('chevD',18)}</button><button type="submit" class="qc-send" title="적어 두기 (Enter)" disabled>${I('arrowUp',17)}</button></div></form>
+    <div class="fabs"><button class="fab fab-new fab-idea" data-qctoggle title="${IDEA_OPEN?'적는 칸 닫기':'아이디어 적기'}" aria-expanded="${IDEA_OPEN}">${IDEA_OPEN?I('x',22):I('bulb',22)}</button></div>
+  </div>`;
+};
+function toggleIdea(open){
+  IDEA_OPEN = open ?? !IDEA_OPEN;
+  const dk = $('.qc-dock'); if(!dk) return;
+  dk.classList.toggle('open', IDEA_OPEN);
+  const fb = $('.fab-idea'); if(fb){ fb.innerHTML = IDEA_OPEN ? I('x',22) : I('bulb',22); fb.title = IDEA_OPEN ? '적는 칸 닫기' : '아이디어 적기'; fb.setAttribute('aria-expanded', IDEA_OPEN); }
+  if(IDEA_OPEN) dk.querySelector('textarea')?.focus();
+}
+function addIdea(ta){
+  const raw = ta.value.trim(); if(!raw) return;
+  const url = raw.match(/https?:\/\/[^\s]+/)?.[0];
+  const tags = [...raw.matchAll(/#([^\s#]+)/g)].map(m=>m[1]);
+  let text = raw.replace(/https?:\/\/[^\s]+/g,'').replace(/#[^\s#]+/g,'').replace(/[ \t]+\n/g,'\n').trim();
+  const lines = text.split('\n'), titled = lines.length>1 && lines[0].length<=40;
+  const now = new Date(), when = `${iso(now)} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  let host = ''; try{ host = url ? new URL(url).host : ''; }catch{}
+  const c = {id:'i'+Date.now(), t: titled ? lines[0] : '', memo: titled ? lines.slice(1).join('\n').trim() : text, tags, when, fresh:true, ...(host?{link:{host, title:''}}:{})};
+  IDEAS.unshift(c);
+  ta.value=''; ta.style.height=''; ta.closest('form').querySelector('.qc-send').disabled = true;
+  $$('[data-icount]').forEach(x=>x.textContent=IDEAS.length);
+  const sideCount = $('.nav-item[data-nav*=ideas] .count'); if(sideCount) sideCount.textContent = IDEAS.length;
+  const grid = $('.igrid');
+  const tr = $('.i-tags'); if(tr) tr.outerHTML = ideaTagRow();   // 태그 수를 다시
+  if(grid){ grid.innerHTML = ideaList(); const el = $(`[data-idea="${c.id}"]`); el?.scrollIntoView({block: S.sort==='old' ? 'end' : 'center', behavior:'smooth'}); setTimeout(()=>{ c.fresh=false; el?.classList.remove('new'); }, 1600); }
+  else { c.fresh=false; toast('아이디어에 적어 뒀어요'); ta.closest('.qc-dock').classList.remove('open'); }
+}
 /* 전체 글: 공개 글 모두, 최신순(정렬 단추로 오래된순). 카드와 목록을 바꿔 본다. 실제로는 한 페이지 20개씩(?page=) */
 function allView(){
-  const list = sorted();
+  const all = sorted(), {list, chips} = visSplit(all);
   return `<div class="wrap wide">
-    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">전체 글</h1><p class="home-sub" style="margin:0">발행한 글 ${list.length}편</p></div>${list.length?listTools():''}</div>
-    <div style="height:22px"></div>
+    <h1 class="home-h1">전체 글</h1>
+    ${listHead(all, chips, list.length?`<span class="sec-tools">${listTools()}</span>`:'')}
     ${list.length ? listBody(list) : emptyBox()}
   </div>`;
 }
+/* 글 구역 머리: "글 17" + (주인) 모두/공개/비공개/초안 칩 + 정렬·보기 */
+function visSplit(all){
+  const VIS = [['all','모두',all], ['pub','공개',all.filter(p=>!p.state)], ['priv','비공개',all.filter(p=>p.state==='private')], ['draft','초안',all.filter(p=>p.state==='draft')]];
+  const cur = VIS.find(v=>v[0]===S.vis && v[2].length) || VIS[0];
+  return {list: isOwner() ? cur[2] : all, chips: isOwner() && cur[2] !== all || VIS.slice(2).some(v=>v[2].length) ? `<div class="tag-row vis-row">${VIS.filter(v=>v[0]==='all'||v[2].length).map(([k,l,xs])=>`<a class="tchip ${cur[0]===k?'on':''}" href="#" data-vis="${k}">${l}<span>${xs.length}</span></a>`).join('')}</div>` : ''};
+}
+/* 글 구역 머리. 주인은 칩 줄이 곧 머리다("모두 24"가 수를 말해서 "글 24"는 겹친다, broco). 칩이 없는 손님만 "글 10" */
+const listHead = (all, chips, tools) => chips ? `<div class="sec-h chips-h">${chips}${tools}</div>` : secHead('글', all.length, tools);
+const secHead = (title, n, tools='') => `<div class="sec-h"><h2>${title}</h2><span class="n">${n}</span>${tools}</div>`;
 function catView(){
-  const n = CAT[S.cat] || CAT.backend, ps = pathOf(n.id), list = postsIn(n.id);
+  if(S.cat==='none'){   // 주인만: 카테고리를 고르지 않은 글
+    const all = noCatPosts(), {list, chips} = visSplit(all);
+    return `<div class="wrap wide">
+      <nav class="path"><a data-home>홈</a></nav>
+      <h1 class="home-h1">카테고리 없음</h1>
+      <p class="own-note">${I('eyeOff',15)}나만 보는 묶음이에요. 글을 끌어 왼쪽 카테고리에 놓거나, 글 머리에서 카테고리를 고르면 옮겨져요.</p>
+      ${listHead(all, chips, list.length?`<span class="sec-tools">${listTools()}</span>`:'')}
+      ${list.length ? listBody(list) : '<p class="home-sub">카테고리 없는 글이 없어요.</p>'}
+    </div>`;
+  }
+  const n = CAT[S.cat] || CAT.backend, ps = pathOf(n.id), all = postsIn(n.id), own = isOwner(), pubN = pubIn(n.id).length;
+  const kids = n.kids.filter(k=>own || postsIn(k.id).length);   // 손님에게는 공개 글이 있는 하위 카테고리만
+  const {list, chips} = visSplit(all);
+  /* 줄글("글 17개 · 손님에게 보이는 글 10개 · 하위 카테고리 3개")을 없앴다 (broco: 계층이 안 보인다).
+     위에서 아래로: 상위 경로 → 이름 → 하위 카테고리 구역 → 글 구역. 수는 구역 이름 옆에 */
   return `<div class="wrap wide">
     <nav class="path"><a data-home>홈</a>${ps.slice(0,-1).map(x=>I('chevR',13)+`<a data-cat="${x.id}">${x.name}</a>`).join('')}</nav>
-    <div class="home-bar" style="border:none;align-items:flex-end"><div><h1 class="home-h1">${n.name}</h1><p class="home-sub" style="margin:0">글 ${list.length}개${n.kids.length?` · 하위 카테고리 ${n.kids.length}개`:''}</p></div>${listTools()}</div>
-    ${n.kids.length?`<div class="subs">${n.kids.map(k=>`<a class="sub" data-cat="${k.id}">${I('folder',18)}<span>${k.name}</span><span class="count">${postsIn(k.id).length}</span></a>`).join('')}</div>`:'<div style="height:26px"></div>'}
+    <h1 class="home-h1">${n.name}</h1>
+    ${own&&!pubN?`<p class="own-note">${I('eyeOff',15)}공개한 글이 없어서 손님에게는 이 카테고리가 보이지 않아요. 글 하나를 공개하면 나타나요.</p>`:''}
+    ${kids.length?`${secHead('하위 카테고리', kids.length)}<div class="subs">${kids.map(k=>`<a class="sub" data-cat="${k.id}" ${own?`data-drop="${k.id}"`:''}>${I('folder',18)}<span>${k.name}</span>${hidMark(k.id)}<span class="count">${postsIn(k.id).length}</span></a>`).join('')}</div>`:''}
+    ${listHead(all, chips, all.length?`<span class="sec-tools">${listTools()}</span>`:'')}
     ${list.length ? listBody(list) : '<p class="home-sub">아직 글이 없어요.</p>'}
   </div>`;
 }
@@ -1435,7 +1816,7 @@ function seriesBox(p){
 }
 /* 없는 페이지: 초안, 비공개 글, 지운 글, 없는 번호가 모두 이 한 페이지다. 숨긴 글이 있다는 것도 드러나지 않게 문구는 하나 */
 function nfView(){
-  const recent = sorted().slice(0, 3);
+  const recent = pubSorted().slice(0, 3);
   return `<div class="wrap nf">
     <p class="nf-code">404</p>
     <h1 class="home-h1">없는 페이지예요</h1>
@@ -1453,25 +1834,26 @@ function aboutView(){
 
 /* ───────────── 글: C의 velog식 / Notion식 ───────────── */
 function postView(p){
-  const notion = S.page==='notion', list=sorted(), i=list.indexOf(p), prev=list[i+1], next=list[i-1];
+  // 글 끝(다른 글, 이전·다음)은 주인에게도 손님이 보는 그대로: 공개 글만
+  const notion = S.page==='notion', list=pubSorted(), i=list.indexOf(p), prev=i<0?null:list[i+1], next=i<0?null:list[i-1];
   const [c1,c2] = colorOf(p.cat);
-  const hs=[...bodyOf(p).matchAll(/<h([23])>(.*?)<\/h\1>/g)].map((m,k)=>({lv:+m[1], text:m[2].replace(/<[^>]+>/g,''), k}));
+  const hs=p.fresh ? [] : [...bodyOf(p).matchAll(/<h([23])>(.*?)<\/h\1>/g)].map((m,k)=>({lv:+m[1], text:m[2].replace(/<[^>]+>/g,''), k}));
   const pathLinks = pathOf(p.cat).map(n=>`<a data-cat="${n.id}">${n.name}</a>`).join(I('chevR',13));
   const head = notion
-    ? `<div class="n-icon" style="--c1:${c1};--c2:${c2}">${CAT[p.cat].name.slice(0,1)}</div><h1 class="n-title">${p.title}</h1>
+    ? `<div class="n-icon" style="--c1:${c1};--c2:${c2}">${(CAT[p.cat]?.name || p.title).slice(0,1)}</div><h1 class="n-title">${p.title}</h1>
        <div class="n-props">
          <div class="n-prop"><span class="k">${I('folder',16)}카테고리</span><span class="n-path">${pathLinks}</span></div>
          <div class="n-prop"><span class="k">${I('clock',16)}발행일</span><span>${fmt(p.date)}</span></div>
          <div class="n-prop"><span class="k">${I('file',16)}읽는 시간</span><span>${p.read}분</span></div>
        </div>`
     : `${SC().tags ? '' : `<nav class="v-cat">${pathOf(p.cat).map(n=>`<a data-cat="${n.id}">${n.name}</a>`).join('<span>›</span>')}</nav>`}
-       <h1 class="v-title">${p.title}</h1>
-       <div class="v-meta"><time>${fmt(p.date)}</time><i class="dot"></i><span>${p.read}분 읽기</span>${p.edited?`<i class="dot"></i><span title="발행한 뒤 고쳐서 다시 발행한 날">${fmtCard(p.edited)} 고침</span>`:''}</div>
+       ${p.untitled||p.fresh ? `<h1 class="v-title" contenteditable="plaintext-only" spellcheck="false" data-title data-ph="제목 없음">${p.untitled?'':esc(p.title)}</h1>` : `<h1 class="v-title">${p.title}</h1>`}
+       ${p.fresh ? `<div class="v-meta"><span>방금 만든 초안</span></div>` : ''}<div class="v-meta" ${p.fresh?'hidden':''}><time>${fmt(p.date)}${p.state==='draft'?' 고침':''}</time><i class="dot"></i><span>${p.read}분 읽기</span>${p.edited?`<i class="dot"></i><span title="발행한 뒤 고쳐서 다시 발행한 날">${fmtCard(p.edited)} 고침</span>`:''}</div>
        ${SC().tags ? `<div class="v-tags">${tagsOf(p).map(t=>`<a class="v-tag" data-tag="${t}">#${t}</a>`).join('')}</div>` : ''}
        ${seriesBox(p)}`;
   const pn = `<nav class="pn">${prev?`<a data-post="${prev.id}"><small>${I('chevL',14)}이전 글</small><b>${prev.title}</b></a>`:'<span></span>'}${next?`<a class="nx" data-post="${next.id}"><small>다음 글${I('chevR',14)}</small><b>${next.title}</b></a>`:'<span></span>'}</nav>`;
   const t0 = tagsOf(p)[0];
-  const sameAll = (SC().tags ? sorted().filter(x=>tagsOf(x).includes(t0)) : postsIn(p.cat)).filter(x=>x!==p), same = sameAll.slice(0,4);
+  const sameAll = (SC().tags ? pubSorted().filter(x=>tagsOf(x).includes(t0)) : pubIn(p.cat)).filter(x=>x!==p), same = sameAll.slice(0,4);
   const more = SC().tags ? `data-tag="${t0}"` : `data-cat="${p.cat}"`;
   const relNow = same.length?`<section class="related"><div class="rel-h"><h4><a ${more}>${catLabel(p)}</a>의 다른 글</h4>${sameAll.length>same.length?`<a class="rel-all" ${more}>${sameAll.length+1}개 모두 보기</a>`:''}</div>${same.map(x=>`<a data-post="${x.id}"><b>${x.title}</b><span>${fmtCard(x.date)}</span></a>`).join('')}</section>`:'';
   /* 글 끝 "다른 글" 갈래 (broco: 계층이 잘 안 보인다). 예전은 구역 이름과 항목이 같은 15px이라 이름이 항목 한 줄처럼 보였다.
@@ -1479,7 +1861,7 @@ function postView(p){
      카드: 다른 글을 작은 카드 넷으로. 첫 문단까지 보여 고르기 쉽게
      상자: 카테고리를 상자 하나로 두고, 그 안 글 목록에서 지금 읽는 글의 자리를 표시 */
   const END = SC().tags ? 'now' : (S.end || 'head');
-  const parents = SC().tags ? [] : pathOf(p.cat).slice(0, -1), cname = SC().tags ? '' : CAT[p.cat].name, total = sameAll.length + 1;
+  const parents = SC().tags ? [] : pathOf(p.cat).slice(0, -1), cname = SC().tags ? '' : (CAT[p.cat]?.name || ''), total = sameAll.length + 1;
   const allBtn = cls => sameAll.length>same.length ? `<a class="${cls}" data-cat="${p.cat}">${total}편 모두 보기${I('chevR',14)}</a>` : '';
   /* 머리 다듬기 (broco: 머리로 간다, 읽는 시간은 뺀다, 더 다듬자). 제목 줄(?hd=)과 목록(?hl=)을 따로 견준다
      hd side 나란히: 안내 + "개발 › Rust"(상위는 작게, 지금 카테고리는 크게)
@@ -1498,7 +1880,7 @@ function postView(p){
     : relHeadOf(HD);
   const relCard = `<section class="rel-c"><div class="rc-head"><h3><a data-cat="${p.cat}">${cname}</a>의 다른 글</h3>${allBtn('rb-all')}</div>
     <div class="rc-grid">${same.map(x=>{ const [k1,k2]=colorOf(x.cat); return `<a class="rc" data-post="${x.id}" style="--c1:${k1};--c2:${k2}">${x.cat!==p.cat?`<span class="rc-cat">${CAT[x.cat].name}</span>`:''}<b>${x.title}</b><p>${x.intro||''}</p><small>${fmtCard(x.date)} · ${x.read}분</small></a>`; }).join('')}</div></section>`;
-  const inCat = SC().tags ? [] : postsIn(p.cat), at = inCat.indexOf(p);
+  const inCat = SC().tags ? [] : pubIn(p.cat), at = inCat.indexOf(p);
   let win = inCat.slice(Math.max(0, at-2), Math.max(0, at-2) + 5); if(win.length < 5) win = inCat.slice(Math.max(0, inCat.length-5));
   const relBox = `<section class="rel-d"><div class="rd-top">${I('folder',18)}<div class="rd-name">${parents.map(n=>`<a data-cat="${n.id}">${n.name}</a><span>›</span>`).join('')}<a data-cat="${p.cat}"><b>${cname}</b></a></div><span class="rd-n">${inCat.length}편</span></div>
     <ol class="rd-list">${win.map(x=> x===p ? `<li class="cur" aria-current="page"><span class="rd-t">${x.title}</span><span class="rd-here">지금 읽는 글</span></li>` : `<li><a data-post="${x.id}"><span class="rd-t">${x.title}</span><span class="rd-d">${fmtCard(x.date)}</span></a></li>`).join('')}</ol>
@@ -1511,9 +1893,18 @@ function postView(p){
      같은 카테고리의 다른 글을 먼저, 그다음 발행일 순 이전·다음 글. 떠 있는 링크 복사 단추도 위쪽 막대와 겹쳐서 뺐다. */
   return `<div class="progress"><i></i></div>${coverBanner}
   <div class="post-wrap ${notion?'nt':''}">
-    <article class="post">${head}<div class="prose ${S.code==='color'?'':'mono-code'}">${bodyOf(p)}</div>${notion ? pn + related : `<footer class="post-end">${related}${pn}</footer>`}</article>
+    <article class="post">${ownBar(p)}${head}<div class="prose ${S.code==='color'?'':'mono-code'}" ${p.fresh?'contenteditable="plaintext-only" data-body data-ph="여기에 써요. 시안이라 글자만 적혀요 (블록 편집은 글쓰기 화면 몫)"':''}>${p.fresh ? '' : bodyOf(p)}</div>${p.fresh ? '' : notion ? pn + related : `<footer class="post-end">${related}${pn}</footer>`}</article>
     ${hs.length?`<aside class="toc"><nav class="toc-in" style="${notion?'top:70px':''}"><b class="toc-h">차례</b>${hs.map(h=>`<a href="#h-${h.k}" data-scroll="${h.k}" class="${h.lv===3?'lv3':''}">${h.text}</a>`).join('')}</nav></aside>`:''}
   </div>`;
+}
+
+/* 주인에게만: 글 머리의 공개 상태 줄. 여기서 공개하고 숨긴다 */
+function ownBar(p){
+  if(!isOwner()) return '';
+  const pick = `<button class="cat-pick" data-catpick title="카테고리 고르기">${I('folder',15)}<span>${p.cat&&CAT[p.cat] ? pathText(p.cat) : '카테고리 없음'}</span>${I('chevD',13)}</button>`;
+  if(p.state==='draft') return `<div class="own-bar draft"><span>${I('pen',15)}<b>초안</b><span class="ob-t">아직 아무에게도 보이지 않아요</span></span><span class="ob-act">${pick}<button class="btn solid" data-act="publish">공개하기</button></span></div>`;
+  if(p.state==='private') return `<div class="own-bar priv"><span>${I('lock',15)}<b>비공개</b><span class="ob-t">${noOf(p)}번 · 손님에게는 ‘없는 페이지’로 보여요</span></span><span class="ob-act">${pick}<button class="btn solid" data-act="republish">다시 공개하기</button></span></div>`;
+  return `<div class="own-bar pub"><span>${I('globe',15)}<b>공개</b><span class="ob-t">${noOf(p)}번 · 손님도 이 글을 봐요</span></span><span class="ob-act">${pick}<button class="btn" data-act="hide">${I('lock',15)}비공개로 돌리기</button></span></div>`;
 }
 
 /* ───────────── 상태, 그리기 ───────────── */
@@ -1535,7 +1926,7 @@ function readURL(){
   return s;
 }
 function nav(patch, push=false, keepScroll=false){
-  if(['view','cat','tag','sort','empty'].some(k=>k in patch && patch[k]!==S[k])) LOADED = PER;   // 다른 목록이면 첫 묶음부터
+  if(['view','cat','tag','sort','empty','vis','owner','itag'].some(k=>k in patch && patch[k]!==S[k])) LOADED = PER;   // 다른 목록이면 첫 묶음부터
   Object.assign(S, patch);
   for(const k of Object.keys(S)) if(S[k]==null || S[k]==='') delete S[k];
   MOBILE_OPEN = false;
@@ -1551,18 +1942,23 @@ function render(){
   // 카테고리 방식에 맞춰 트리와 글 자리를 바꾸고, 그 방식에 없는 화면이면 맞는 화면으로 옮긴다
   applyScheme(S.cm);
   if(SC().tags && S.view==='cat'){ S.view='tag'; S.tag ||= 'Rust'; }
-  if(S.view==='cat' && !CAT[S.cat]) S.cat = CAT[SC().map[S.cat]] ? SC().map[S.cat] : 'backend';
+  if(S.view==='cat' && !CAT[S.cat] && S.cat!=='none') S.cat = CAT[SC().map[S.cat]] ? SC().map[S.cat] : 'backend';
   if((S.view==='series' && !SC().series) || (S.view==='tag' && !SC().tags) || S.view==='about') S.view='home';
-  if(!PUB().length && (S.view==='post' || S.view==='cat' || S.view==='tag')) S.view='nf';   // 새 블로그엔 글도 카테고리도 없다
-  const content = S.view==='nf' ? nfView() : S.view==='post' ? postView(byId(S.post)) : S.view==='all' ? allView() : S.view==='cat' ? catView() : S.view==='tag' ? tagView() : S.view==='series' ? seriesView() : S.view==='about' ? aboutView() : homeView();
+  if(!isOwner() && !PUB().length && (S.view==='post' || S.view==='cat' || S.view==='tag')) S.view='nf';   // 새 블로그엔 글도 카테고리도 없다
+  // 손님이 주인만 보는 것(초안, 비공개 글, 아이디어, 공개 글 없는 카테고리)의 주소를 열면 없는 페이지. 주소는 그대로 두어 [주인]으로 바꾸면 돌아온다
+  const realView = S.view;
+  if(!isOwner() && ((S.view==='post' && byId(S.post).state) || S.view==='ideas' || (S.view==='cat' && CAT[S.cat] && !postsIn(S.cat).length) || (S.view==='cat' && S.cat==='none'))) S.view='nf';
+  const content = S.view==='ideas' ? ideasView() : S.view==='nf' ? nfView() : S.view==='post' ? postView(byId(S.post)) : S.view==='all' ? allView() : S.view==='cat' ? catView() : S.view==='tag' ? tagView() : S.view==='series' ? seriesView() : S.view==='about' ? aboutView() : homeView();
   $('#app').innerHTML = `<div class="shell ${isClosed()?'closed':''}">
     <aside class="side" aria-label="사이드바">${side()}</aside>
-    <div class="main">${topbar()}<main class="content">${content}</main></div>
+    <div class="main">${topbar()}<main class="content">${content}</main>${composer()}</div>
     <div class="scrim" data-side></div>
   </div>`;
   const sc = $('.side-scroll'); if(sc) sc.scrollTop = sideY;
   enhance($('#app'));
   renderSwitcher();
+  S.view = realView;
+  const nc = $('[data-ncin]'); if(nc){ nc.focus(); nc.addEventListener('keydown', e=>{ if(e.isComposing || e.keyCode===229) return; if(e.key==='Enter'){ e.preventDefault(); makeCat(nc); } else if(e.key==='Escape'){ nc.value=''; makeCat(nc); } e.stopPropagation(); }); nc.addEventListener('blur', ()=>makeCat(nc)); }
 }
 function enhance(root){
   if(S.code==='color') highlight(root);   // 결정(broco): 코드에 색을 칠한다. 아래 막대에서 색 없는 것과 견줘 본다
@@ -1610,6 +2006,7 @@ function renderSwitcher(){
   $('#cmnote').hidden = S.cm==='a';
   $('#cmnote').innerHTML = `<b>${SC().name}</b>${SC().note}`;
   $('#pt').innerHTML =
+    `<div class="grp"><span class="gl">보는 사람</span>${b('data-sw-owner','0',isOwner()?'1':'0','손님','공개한 카테고리와 글만')}${b('data-sw-owner','1',isOwner()?'1':'0','주인','모든 글, 아이디어, 숨은 카테고리까지')}</div><span class="sep"></span>` +
     (S.view==='post'
       ? `<div class="grp"><span class="gl">코드</span>${b('data-sw-code','color',S.code,'색 칠하기','결정(broco): 색을 칠한다')}${b('data-sw-code','plain',S.code,'색 없음','예전 계획: 색 없이 언어 이름만')}</div><span class="sep"></span>
          <div class="grp"><span class="gl">글 끝</span>${b('data-sw-end','now',S.end||'head','예전','구역 이름과 항목이 같은 크기')}${b('data-sw-end','head',S.end||'head','머리','큰 카테고리 이름 + 항목 둘째 줄')}${b('data-sw-end','card',S.end||'head','카드','작은 카드 넷')}${b('data-sw-end','box',S.end||'head','상자','카테고리 상자 안에 지금 읽는 글 자리')}${b('data-sw-end','all',S.end||'head','넷 다','네 갈래를 위아래로 견주기')}</div><span class="sep"></span>
@@ -1619,9 +2016,9 @@ function renderSwitcher(){
     // 글꼴은 고딕, 간격은 보통으로 정해서 막대에서 뺐다 (?font=serif|maru, ?space=roomy 로 다른 쪽을 볼 수 있다)
     `
      ${S.cm==='now'?`<div class="grp"><span class="gl">트리 속 글</span>${b('data-sw-tp','all',S.tp,'모두','카테고리 안의 글을 모두')}${b('data-sw-tp','few',S.tp,'3개까지','최근 3개와 "N개 더"')}${b('data-sw-tp','none',S.tp,'숨김','카테고리만, 보고 있는 글은 보인다')}</div><span class="sep"></span>`:''}
-     <div class="grp">${b('data-sw-view','home',S.view,'홈')}${b('data-sw-view','all',S.view,'전체 글')}${b('data-sw-view','cat',S.view==='tag'?'cat':S.view,SC().tags?'태그':'카테고리')}${b('data-sw-view','post',S.view,'글')}${b('data-sw-view','nf',S.view,'없는 페이지','초안, 비공개 글, 지운 글, 없는 번호')}</div><span class="sep"></span>
+     <div class="grp">${b('data-sw-view','home',S.view,'홈')}${b('data-sw-view','all',S.view,'전체 글')}${b('data-sw-view','cat',S.view==='tag'?'cat':S.view,SC().tags?'태그':'카테고리')}${b('data-sw-view','post',S.view,'글')}${isOwner()?b('data-sw-view','ideas',S.view,'아이디어','주인만'):''}${b('data-sw-view','nf',S.view,'없는 페이지','초안, 비공개 글, 지운 글, 없는 번호')}</div><span class="sep"></span>
      <div class="grp"><span class="gl">공개 글</span>${b('data-sw-empty','0',S.empty==='1'?'1':'0','있음')}${b('data-sw-empty','1',S.empty==='1'?'1':'0','없음','공개 글이 하나도 없는 새 블로그')}</div>`;
-     // [독자/주인]은 막대에서 뺐다 (broco: 공개 페이지는 주인에게도 독자와 같고, 고치는 일은 관리 화면에서만). 예전 주인 보기는 ?owner=1
+     // [보는 사람]을 다시 넣었다 (broco, 2026-12-06: 공간은 하나, 보는 사람마다 다른 화면)
 }
 
 /* ───────────── 카테고리 메뉴 (주인) ─────────────
@@ -1630,10 +2027,11 @@ function openCMenu(btn){
   const n = CAT[btn.dataset.cmenu], m = $('#cmenu');
   if(!m.hidden && m.dataset.for===n.id){ closeCMenu(); return; }
   const direct = directPosts(n.id).length, kids = n.kids.length;
-  const why = [kids?`하위 카테고리 ${kids}개`:'', direct?`공개 글 ${direct}개`:''].filter(Boolean).join(', ');
+  const why = [kids?`하위 카테고리 ${kids}개`:'', direct?`${isOwner()?'':'공개 '}글 ${direct}개`:''].filter(Boolean).join(', ');
   m.innerHTML = `<div class="mh">${pathText(n.id)}</div>
+    ${isOwner()?`<button class="mi" data-newpage="${n.id}">${I('pen',16)}이 카테고리에 새 글</button>`:''}
     <button class="mi" data-msg="‘${n.name}’ 이름 바꾸기 (화면은 범위 밖)">${I('rename',16)}이름 바꾸기</button>
-    ${n.depth<SC().max?`<button class="mi" data-msg="‘${n.name}’ 아래에 ${n.depth+1}단계 카테고리를 만들어요 (화면은 범위 밖)">${I('plus',16)}하위 카테고리 만들기</button>`
+    ${n.depth<SC().max?`<button class="mi" ${isOwner()?`data-subcat="${n.id}"`:`data-msg="‘${n.name}’ 아래에 ${n.depth+1}단계 카테고리를 만들어요 (화면은 범위 밖)"`}>${I('plus',16)}하위 카테고리 만들기</button>`
               :`<button class="mi" aria-disabled="true">${I('plus',16)}하위 카테고리 만들기</button><div class="why">${SC().max===1?'이 방식엔 하위 카테고리가 없어요.':`카테고리는 ${SC().max}단계까지예요.`}</div>`}
     <hr>
     ${why?`<button class="mi danger" aria-disabled="true">${I('trash',16)}지우기</button><div class="why">${why}가 남아 있어요. 비어 있어야 지울 수 있어요.</div>`
@@ -1674,10 +2072,11 @@ function closeSearch(){ SEARCH_OPEN=false; $('#search').innerHTML=''; }
 /* ───────────── 입력 ───────────── */
 document.addEventListener('click', e=>{
   const t=e.target;
-  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-cm],[data-sw-cov],[data-sw-tp],[data-sw-view],[data-sw-owner],[data-sw-empty],[data-sw-end],[data-sw-hd],[data-sw-hl],[data-sw-code],[data-sw-font],[data-sw-space]');
+  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-cm],[data-sw-cov],[data-sw-tp],[data-sw-view],[data-sw-owner],[data-sw-empty],[data-sw-end],[data-sw-hd],[data-sw-hl],[data-sw-code],[data-sw-font],[data-sw-space],[data-sw-io]');
   if(sw){ const d=sw.dataset;
     if(d.swSide) nav({side:d.swSide}, false, true);
     else if(d.swCode) nav({code:d.swCode}, false, true);
+    else if(d.swIo) nav({io: d.swIo==='down'?'down':null}, false, false);
     else if(d.swFont) nav({font:d.swFont}, false, true);
     else if(d.swSpace) nav({space:d.swSpace}, false, true);
     else if(d.swCov) nav({cov:d.swCov, view: S.view==='post' ? 'home' : S.view}, false, S.view!=='post');
@@ -1695,6 +2094,13 @@ document.addEventListener('click', e=>{
   if(!t.closest('#cmenu')) closeCMenu();
   const ca2=t.closest('[data-cadd]'); if(ca2){ e.preventDefault(); const n=CAT[ca2.dataset.cadd]; toast(`‘${n.name}’ 아래에 ${n.depth+1}단계 카테고리를 만들어요 (화면은 범위 밖)`); return; }
   const cm=t.closest('[data-cmenu]'); if(cm){ e.preventDefault(); openCMenu(cm); return; }
+  const np=t.closest('[data-newpage]'); if(np){ e.preventDefault(); closeCMenu(); newPage(np.dataset.newpage); return; }
+  const nc=t.closest('[data-newcat]'); if(nc){ e.preventDefault(); startNewCat(nc.dataset.newcat); return; }
+  const sb=t.closest('[data-subcat]'); if(sb){ e.preventDefault(); closeCMenu(); startNewCat(sb.dataset.subcat); return; }
+  const pk=t.closest('[data-pickto]'); if(pk){ e.preventDefault(); closeCMenu(); if(pk.dataset.pickto==='+'){ startNewCat(null); } else movePage(S.post, pk.dataset.pickto); return; }
+  const cpk=t.closest('[data-catpick]'); if(cpk){ e.preventDefault(); openCatPick(cpk); return; }
+  if(t.closest('[data-qctoggle]')){ e.preventDefault(); toggleIdea(); return; }
+  const it=t.closest('[data-itag]'); if(it){ e.preventDefault(); nav({itag: it.dataset.itag || null}, false, true); return; }
   const mi=t.closest('#cmenu .mi'); if(mi){ e.preventDefault(); if(mi.getAttribute('aria-disabled')!=='true'){ closeCMenu(); toast(mi.dataset.msg); } return; }
   const sx=t.closest('[data-sx]'); if(sx){ closeSearch(); nav({view:'post', post:sx.dataset.sx}, true); return; }
   if(t.classList.contains('sx')){ closeSearch(); return; }
@@ -1704,25 +2110,42 @@ document.addEventListener('click', e=>{
   // 보기 토글: 손잡이를 먼저 옮기고(애니메이션), 다시 그리기는 잠깐 뒤에. 빨리 여러 번 눌러도 마지막 상태로 한 번만 그린다
   const vt=t.closest('.vt'); if(vt){ const l=vt.classList.toggle('is-list'); vt.setAttribute('aria-checked', l); clearTimeout(vtTimer); vtTimer=setTimeout(()=>nav({layout:l?'list':'card'}, false, true), 200); return; }
   if(t.closest('[data-sort]')){ nav({sort:S.sort==='old'?'new':'old'}, false, true); return; }
+  const vs=t.closest('[data-vis]'); if(vs){ e.preventDefault(); nav({vis: vs.dataset.vis==='all'?null:vs.dataset.vis}, false, true); return; }
   const gr=t.closest('[data-grass]'); if(gr){ nav({grass:gr.dataset.grass}, false, true); return; }
   if(t.closest('[data-copycode]')){ copyText(t.closest('.codeblock').querySelector('pre').textContent, '코드를 복사했어요'); return; }
   if(t.closest('[data-copy]')){ copyText(location.href, '글 주소를 복사했어요'); return; }
   if(t.closest('[data-top]')){ window.scrollTo({top:0, behavior:'smooth'}); return; }
   const sc=t.closest('[data-scroll]'); if(sc){ e.preventDefault(); TOC_PIN=+sc.dataset.scroll; TOC_SYNC?.(); document.getElementById('h-'+sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'}); return; }
-  const act=t.closest('[data-act]'); if(act){ e.preventDefault(); toast({new:'새 글 쓰기 화면은 이 시안의 범위 밖이에요', newcat:`카테고리는 ${SC().max}단계까지 만들 수 있어요 (화면은 범위 밖)`, editintro:'소개는 홈에서 바로 고쳐요 (화면은 범위 밖)', cards:'영감 카드 화면은 이 시안의 범위 밖이에요', draft:'초안은 주인만 봐요 (화면은 범위 밖)', logout:'로그아웃 (화면은 범위 밖)', edit:'글쓰기 화면은 이 시안의 범위 밖이에요'}[act.dataset.act]||'범위 밖이에요'); return; }
-  const nv=t.closest('[data-nav]'); if(nv){ e.preventDefault(); nav(JSON.parse(nv.dataset.nav), true); return; }
+  const act=t.closest('[data-act]'); if(act){ e.preventDefault(); toast({new:'새 글 쓰기 화면은 이 시안의 범위 밖이에요', newcat:`카테고리는 ${SC().max}단계까지 만들 수 있어요 (화면은 범위 밖)`, editintro:'소개는 홈에서 바로 고쳐요 (화면은 범위 밖)', publish:'공개하면 손님에게 보이고 글 번호가 붙어요. 카테고리가 있어야 공개할 수 있어요 (화면은 범위 밖)', republish:'다시 공개하면 같은 번호, 같은 주소로 돌아와요 (화면은 범위 밖)', hide:'비공개로 돌리면 손님에겐 없는 페이지로 보여요. 번호는 그대로예요 (화면은 범위 밖)', attach:'링크는 주소를 그대로 붙여 넣으면 돼요. 그림 붙이기는 범위 밖이에요', ideapost:'이 아이디어로 새 글을 시작해요. 글쓰기 화면은 범위 밖이에요', logout:'로그아웃 (화면은 범위 밖)', edit:'글쓰기 화면은 이 시안의 범위 밖이에요'}[act.dataset.act]||'범위 밖이에요'); return; }
+  const nv=t.closest('[data-nav]'); if(nv){ e.preventDefault(); const pt=JSON.parse(nv.dataset.nav); nav({vis:null, ...pt}, true); return; }
   const tg=t.closest('[data-tag]'); if(tg){ e.preventDefault(); nav({view:'tag', tag:tg.dataset.tag}, true); return; }
   const sr=t.closest('[data-series]'); if(sr){ e.preventDefault(); nav({view:'series', series:sr.dataset.series}, true); return; }
   const po=t.closest('[data-post]'); if(po){ e.preventDefault(); nav({view:'post', post:po.dataset.post}, true); return; }
-  const ca=t.closest('[data-cat]'); if(ca){ e.preventDefault(); nav({view:'cat', cat:ca.dataset.cat}, true); return; }
+  const ca=t.closest('[data-cat]'); if(ca){ e.preventDefault(); nav({view:'cat', cat:ca.dataset.cat, vis:null}, true); return; }
   if(t.closest('[data-home]')){ e.preventDefault(); nav({view:'home'}, true); return; }
   if(t.closest('a[href="#"]')) e.preventDefault();
 });
 document.addEventListener('keydown', e=>{
   const mod = e.metaKey || e.ctrlKey;
+  if(e.target.matches?.('[data-ideaq]')){ if(e.isComposing || e.keyCode===229) return; if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); addIdea(e.target); } else if(e.key==='Escape'){ e.preventDefault(); toggleIdea(false); } return; }
+  if(e.target.matches?.('[data-title]') && (e.key==='Enter' || e.key==='Escape') && !e.isComposing && e.keyCode!==229){ e.preventDefault(); if(e.key==='Enter') $('[data-body]')?.focus(); else e.target.blur(); return; }   // 제목은 한 줄, Enter는 본문으로
+  if(e.target.matches?.('input,textarea')) return;
   if(e.key==='Escape') closeCMenu();
   if(mod && (e.key==='\\' || e.key==='.')){ e.preventDefault(); toggleSide(); return; }
 });
+// 아이디어 적는 칸: 글자 수에 맞춰 늘어나고, 비어 있으면 보내기 단추가 꺼진다
+document.addEventListener('input', e=>{
+  const ta = e.target;
+  if(ta.matches?.('[data-ideaq]')){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight, 168)+'px'; ta.closest('form').querySelector('.qc-send').disabled = !ta.value.trim(); }
+  if(ta.matches?.('[data-title]')){ const p=byId(S.post), v=ta.textContent.trim(); p.title = v || '제목 없음'; p.untitled = !v; const row=$(`.side [data-post="${p.id}"] .t`); if(row){ row.textContent=p.title; row.classList.toggle('untitled', !v); } }
+});
+document.addEventListener('submit', e=>{ if(e.target.matches('[data-qc]')){ e.preventDefault(); addIdea(e.target.querySelector('textarea')); } });
+document.addEventListener('input', e=>{ if(e.target.matches?.('[data-isearch]')){ ISQ = e.target.value; const g=$('.igrid'); if(g) g.innerHTML = ideaList(); } });
+// 끌어 옮기기: 글 줄을 카테고리 줄(또는 그 안의 글 줄)에 놓는다. "내 글"에 놓으면 카테고리 없음
+document.addEventListener('dragstart', e=>{ const r=e.target.closest?.('[data-drag]'); if(!r) return; DRAG=r.dataset.drag; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', DRAG); r.classList.add('dragging'); });
+document.addEventListener('dragend', ()=>{ DRAG=null; $$('.dragging,.drop-on').forEach(x=>x.classList.remove('dragging','drop-on')); });
+document.addEventListener('dragover', e=>{ if(!DRAG) return; const z=e.target.closest?.('[data-drop]'); const box = z; $$('.drop-on').forEach(x=>x!==box&&x.classList.remove('drop-on')); if(!box) return; e.preventDefault(); e.dataTransfer.dropEffect='move'; box.classList.add('drop-on'); });
+document.addEventListener('drop', e=>{ if(!DRAG) return; const z=e.target.closest?.('[data-drop]'); if(!z) return; e.preventDefault(); const id=DRAG; DRAG=null; movePage(id, z.dataset.drop||null); });
 let wasMobile = mobile();
 document.addEventListener('scroll', ()=>closeCMenu(), true);
 document.addEventListener('toggle', e=>{ const d=e.target; if(d.matches?.('details.tree-node')) d.open?OPEN.add(d.dataset.node):OPEN.delete(d.dataset.node); }, true);
