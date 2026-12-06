@@ -5,6 +5,7 @@ pub mod images;
 pub mod owners;
 pub mod posts;
 pub mod sessions;
+pub mod writing_records;
 
 use uuid::Uuid;
 
