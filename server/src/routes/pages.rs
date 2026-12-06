@@ -13,11 +13,13 @@ use serde::Deserialize;
 
 use crate::{
     error::{ApiError, ErrorCode},
+    fonts,
     repositories::{BlogId, posts::PublishedSummaryRow},
     routes::{AppState, blog::RequestBlog},
     services::{self, reading::ReaderCategory},
     templates::{
-        self, CategoryNavItem, CategoryPage, HomePage, NotFoundPage, PostListItem, PostPage,
+        self, CategoryNavItem, CategoryPage, Crumb, Frame, HomePage, NotFoundPage, PostListItem,
+        PostPage, RecentPost,
     },
 };
 
@@ -27,17 +29,40 @@ pub fn router() -> Router<AppState> {
         .route("/posts/{number}", get(post))
         .route("/categories/{number}", get(category))
         .route("/assets/public.css", get(stylesheet))
+        .route("/assets/public.js", get(script))
+        .route("/fonts/{*path}", get(font))
+}
+
+const CACHE_FOR_A_YEAR: &str = "public, max-age=31536000, immutable";
+
+fn cached_for_a_year(content_type: &'static str, body: impl IntoResponse) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::CACHE_CONTROL, CACHE_FOR_A_YEAR),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 async fn stylesheet() -> Response {
-    (
-        [
-            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
-        ],
-        templates::PUBLIC_CSS,
-    )
-        .into_response()
+    cached_for_a_year("text/css; charset=utf-8", templates::PUBLIC_CSS)
+}
+
+async fn script() -> Response {
+    cached_for_a_year("text/javascript; charset=utf-8", templates::PUBLIC_JS)
+}
+
+async fn font(
+    State(state): State<AppState>,
+    RequestBlog(blog): RequestBlog,
+    path: Result<Path<String>, PathRejection>,
+) -> Response {
+    match path.ok().and_then(|Path(path)| fonts::find(&path)) {
+        Some(file) => cached_for_a_year(file.content_type, file.bytes),
+        None => not_found_page(&state, blog).await,
+    }
 }
 
 enum PageError {
@@ -88,6 +113,122 @@ fn page_href(base: &str, page: u32) -> String {
     }
 }
 
+enum Place<'a> {
+    Home,
+    Category {
+        number: i64,
+    },
+    Post {
+        category_number: i64,
+        title: &'a str,
+    },
+    NotFound,
+}
+
+async fn frame(
+    state: &AppState,
+    blog: BlogId,
+    categories: &[ReaderCategory],
+    place: Place<'_>,
+) -> Result<Frame, PageError> {
+    let profile = services::blogs::profile(&state.pool, blog).await?;
+    let today = state.clock.today();
+    let recent_posts = services::reading::recent_posts(&state.pool, blog)
+        .await?
+        .into_iter()
+        .map(|row| RecentPost {
+            number: row.number,
+            title: templates::post_title(&row.title).to_owned(),
+            published_on: row.published_on,
+            published_on_text: templates::list_date(row.published_on, today),
+        })
+        .collect();
+    Ok(Frame {
+        blog_name: profile.name,
+        tagline: profile.tagline,
+        threads_url: profile.threads_url,
+        github_url: profile.github_url,
+        at_home: matches!(place, Place::Home),
+        categories: category_nav(categories, &place),
+        recent_posts,
+        crumbs: crumbs(categories, &place),
+    })
+}
+
+fn category_nav(categories: &[ReaderCategory], place: &Place<'_>) -> Vec<CategoryNavItem> {
+    let (current, holding_current_post) = match *place {
+        Place::Category { number } => (Some(number), None),
+        Place::Post {
+            category_number, ..
+        } => (None, Some(category_number)),
+        Place::Home | Place::NotFound => (None, None),
+    };
+    let open: Vec<i64> = current
+        .or(holding_current_post)
+        .map(|number| {
+            services::reading::category_path(categories, number)
+                .iter()
+                .map(|c| c.number)
+                .collect()
+        })
+        .unwrap_or_default();
+    category_nav_items(categories, current, holding_current_post, &open)
+}
+
+fn category_nav_items(
+    categories: &[ReaderCategory],
+    current: Option<i64>,
+    holding_current_post: Option<i64>,
+    open: &[i64],
+) -> Vec<CategoryNavItem> {
+    categories
+        .iter()
+        .map(|c| CategoryNavItem {
+            number: c.number,
+            name: c.name.clone(),
+            post_count: c.post_count,
+            current: current == Some(c.number),
+            holds_current_post: holding_current_post == Some(c.number),
+            open: open.contains(&c.number),
+            children: category_nav_items(&c.children, current, holding_current_post, open),
+        })
+        .collect()
+}
+
+fn crumbs(categories: &[ReaderCategory], place: &Place<'_>) -> Vec<Crumb> {
+    let category_link = |c: &&ReaderCategory| Crumb {
+        name: c.name.clone(),
+        href: Some(format!("/categories/{}", c.number)),
+    };
+    let here = |name: &str| Crumb {
+        name: name.to_owned(),
+        href: None,
+    };
+    match *place {
+        Place::Home => Vec::new(),
+        Place::Category { number } => {
+            let path = services::reading::category_path(categories, number);
+            let Some((current, parents)) = path.split_last() else {
+                return Vec::new();
+            };
+            parents
+                .iter()
+                .map(category_link)
+                .chain([here(&current.name)])
+                .collect()
+        }
+        Place::Post {
+            category_number,
+            title,
+        } => services::reading::category_path(categories, category_number)
+            .iter()
+            .map(category_link)
+            .chain([here(title)])
+            .collect(),
+        Place::NotFound => vec![here("없는 페이지")],
+    }
+}
+
 async fn home(
     State(state): State<AppState>,
     RequestBlog(blog): RequestBlog,
@@ -100,13 +241,13 @@ async fn home(
             return Err(PageError::NotFound);
         }
         let profile = services::blogs::profile(&state.pool, blog).await?;
+        let categories = services::reading::categories(&state.pool, blog).await?;
         Ok(HomePage {
-            blog_name: &profile.name,
+            frame: frame(&state, blog, &categories, Place::Home).await?,
             blog_description: &profile.description,
             posts: list.posts.into_iter().map(list_item).collect(),
             newer_page: (number > 1).then(|| page_href("/", number - 1)),
             older_page: list.has_older.then(|| page_href("/", number + 1)),
-            categories: category_nav(&services::reading::categories(&state.pool, blog).await?),
         }
         .render()?)
     }
@@ -125,18 +266,6 @@ fn list_item(row: PublishedSummaryRow) -> PostListItem {
     }
 }
 
-fn category_nav(categories: &[ReaderCategory]) -> Vec<CategoryNavItem> {
-    categories
-        .iter()
-        .map(|c| CategoryNavItem {
-            number: c.number,
-            name: c.name.clone(),
-            post_count: c.post_count,
-            children: category_nav(&c.children),
-        })
-        .collect()
-}
-
 async fn post(
     State(state): State<AppState>,
     RequestBlog(blog): RequestBlog,
@@ -150,16 +279,20 @@ async fn post(
         let post = services::reading::post(&state.pool, blog, number)
             .await?
             .ok_or(PageError::NotFound)?;
-        let profile = services::blogs::profile(&state.pool, blog).await?;
+        let title = templates::post_title(&post.title);
+        let categories = services::reading::categories(&state.pool, blog).await?;
+        let place = Place::Post {
+            category_number: post.category_number,
+            title,
+        };
         Ok(PostPage {
-            blog_name: &profile.name,
-            title: templates::post_title(&post.title),
+            frame: frame(&state, blog, &categories, place).await?,
+            title,
             published_on: post.published_on,
             published_on_text: templates::korean_date(post.published_on),
             category_name: &post.category_name,
             category_number: post.category_number,
             safe_body_html: &post.safe_body_html,
-            categories: category_nav(&services::reading::categories(&state.pool, blog).await?),
         }
         .render()?)
     }
@@ -187,15 +320,13 @@ async fn category(
         if list.posts.is_empty() {
             return Err(PageError::NotFound);
         }
-        let profile = services::blogs::profile(&state.pool, blog).await?;
         let base = format!("/categories/{number}");
         Ok(CategoryPage {
-            blog_name: &profile.name,
+            frame: frame(&state, blog, &categories, Place::Category { number }).await?,
             category_name: &category.name,
             posts: list.posts.into_iter().map(list_item).collect(),
             newer_page: (page_no > 1).then(|| page_href(&base, page_no - 1)),
             older_page: list.has_older.then(|| page_href(&base, page_no + 1)),
-            categories: category_nav(&categories),
         }
         .render()?)
     }
@@ -215,10 +346,10 @@ pub async fn not_found(State(state): State<AppState>, RequestBlog(blog): Request
 
 async fn not_found_page(state: &AppState, blog: BlogId) -> Response {
     let page = async {
-        let profile = services::blogs::profile(&state.pool, blog).await?;
+        let categories = services::reading::categories(&state.pool, blog).await?;
         Ok::<_, PageError>(
             NotFoundPage {
-                blog_name: &profile.name,
+                frame: frame(state, blog, &categories, Place::NotFound).await?,
             }
             .render()?,
         )

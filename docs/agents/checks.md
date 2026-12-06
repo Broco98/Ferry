@@ -86,6 +86,7 @@ Ferry 코드에는 주석을 두지 않는다. 쓸모없는 주석만 골라 막
 검사하지 않는 것:
 
 - 생성물: `frontend/src/api/types/`(ts-rs), `server/static/`(공개 페이지 CSS 빌드 결과), `.sqlx/`
+- 받은 그대로 두는 글꼴 배포 파일: `server/fonts/`. 배포처의 CSS에 주석이 있다.
 - 이미 합친 마이그레이션: 고치면 sqlx 체크섬이 바뀐다. 목록은 `xtask/src/comments.rs`의 `MERGED_MIGRATIONS`다. 새로 더하는 마이그레이션은 검사한다.
 - TS의 지시 주석: `// @ts-expect-error`, `eslint-disable…`, `eslint-enable…`, `/// <reference …>`
 - Rust 파일 첫 줄의 `#!`

@@ -1,0 +1,68 @@
+{% import "icons.html" as icons -%}
+<aside id="sidebar" class="side" aria-label="사이드바">
+<div class="side-full">
+<div class="side-head">
+<button type="button" class="ibtn needs-js" aria-label="사이드바 접기" title="사이드바 접기 (⌘\)" aria-keyshortcuts="Meta+Backslash Control+Backslash" aria-controls="sidebar" data-sidebar-toggle>{% call icons::icon("panel", 18) %}{% endcall %}</button>
+</div>
+<div class="side-scroll">
+<div class="profile">
+<a class="avatar profile-avatar" href="/" tabindex="-1" aria-hidden="true">{{ frame.blog_initial() }}</a>
+<a class="profile-name hover-inline" href="/">{{ frame.blog_name }}</a>
+{% if !frame.tagline.is_empty() %}
+<p class="profile-tagline">{{ frame.tagline }}</p>
+{% endif %}
+{% if frame.has_links() %}
+<div class="profile-links">
+{% if !frame.threads_url.is_empty() %}<a class="ibtn" href="{{ frame.threads_url }}" aria-label="Threads" title="Threads">{% call icons::icon("at", 17) %}{% endcall %}</a>{% endif %}
+{% if !frame.github_url.is_empty() %}<a class="ibtn" href="{{ frame.github_url }}" aria-label="GitHub" title="GitHub">{% call icons::icon("code", 17) %}{% endcall %}</a>{% endif %}
+</div>
+{% endif %}
+</div>
+<nav class="side-nav" aria-label="블로그">
+<a class="nav-item{% if frame.at_home %} on{% endif %}" href="/"{% if frame.at_home %} aria-current="page"{% endif %}>{% call icons::icon("home", 18) %}{% endcall %}<span>홈</span></a>
+</nav>
+{% if !frame.categories.is_empty() %}
+<nav class="side-categories" aria-label="카테고리">
+<ul>
+{% for category in frame.categories %}
+<li>
+{% if category.children.is_empty() %}
+<div class="tree-row{% if category.current %} on{% else if category.holds_current_post %} here{% endif %}"><span class="tw none"></span><a class="tree-link" href="/categories/{{ category.number }}" title="{{ category.name }}"{% if category.current %} aria-current="page"{% else if category.holds_current_post %} aria-current="true"{% endif %}><span class="t">{{ category.name }}</span> <span class="count">{{ category.post_count }}</span></a></div>
+{% else %}
+<details class="tree-node"{% if category.open %} open{% endif %}>
+<summary class="tree-row{% if category.current %} on{% else if category.holds_current_post %} here{% endif %}"><span class="tw" title="펼치기/접기">{% call icons::icon("chevron-right", 14) %}{% endcall %}</span><a class="tree-link" href="/categories/{{ category.number }}" title="{{ category.name }}"{% if category.current %} aria-current="page"{% else if category.holds_current_post %} aria-current="true"{% endif %}><span class="t">{{ category.name }}</span> <span class="count">{{ category.post_count }}</span></a></summary>
+<ul class="tree-kids">
+{% for child in category.children %}
+<li><div class="tree-row{% if child.current %} on{% else if child.holds_current_post %} here{% endif %}"><span class="tw none"></span><a class="tree-link" href="/categories/{{ child.number }}" title="{{ child.name }}"{% if child.current %} aria-current="page"{% else if child.holds_current_post %} aria-current="true"{% endif %}><span class="t">{{ child.name }}</span> <span class="count">{{ child.post_count }}</span></a></div></li>
+{% endfor %}
+</ul>
+</details>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+</nav>
+{% endif %}
+{% if !frame.recent_posts.is_empty() %}
+<section class="side-recent" aria-labelledby="side-recent-title">
+<h2 id="side-recent-title" class="side-label">최근 글</h2>
+<ul>
+{% for post in frame.recent_posts %}
+<li><a class="recent-post" href="/posts/{{ post.number }}" title="{{ post.title }}">{{ post.title }}</a></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+</div>
+<div class="side-foot">
+<a class="made hover-inline" href="{{ crate::templates::FERRY_REPOSITORY }}">Ferry로 만든 블로그</a>
+</div>
+</div>
+<div class="side-rail needs-js">
+<button type="button" class="ibtn" aria-label="사이드바 펼치기" title="사이드바 펼치기 (⌘\)" aria-controls="sidebar" data-sidebar-toggle>{% call icons::icon("panel", 18) %}{% endcall %}</button>
+<a class="ibtn" href="/" aria-label="홈" title="홈">{% call icons::icon("home", 18) %}{% endcall %}</a>
+<button type="button" class="ibtn" aria-label="카테고리" title="카테고리 (사이드바 펼치기)" aria-controls="sidebar" data-sidebar-toggle>{% call icons::icon("folder", 18) %}{% endcall %}</button>
+<span class="rail-gap"></span>
+<a class="avatar" href="/" aria-label="{{ frame.blog_name }}" title="홈으로">{{ frame.blog_initial() }}</a>
+</div>
+</aside>

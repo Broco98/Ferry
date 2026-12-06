@@ -67,6 +67,23 @@ fn 배포_빌드는_e2e_전용인_링크_미리보기_사설_주소_허락이_�
     );
 }
 
+#[test]
+fn 사이드바_링크가_웹_주소가_아니면_어느_설정인지_알리고_뜨지_않는다() {
+    for (key, value) in [
+        ("FERRY_THREADS_URL", "javascript:alert(1)"),
+        ("FERRY_GITHUB_URL", "github.com/broco"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+
+        let output = ferry_in(dir.path()).env(key, value).output().unwrap();
+
+        assert!(!output.status.success(), "{key}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(key), "{stderr}");
+        assert!(!stderr.contains("DATABASE_URL"), "{stderr}");
+    }
+}
+
 #[sqlx::test]
 async fn 예시_설정을_그대로_복사하면_서버가_뜬다(pool: PgPool) {
     let dir = tempfile::tempdir().unwrap();
@@ -89,6 +106,7 @@ async fn 예시_설정을_그대로_복사하면_서버가_뜬다(pool: PgPool) 
 
     assert!(home.contains("내 블로그"), "{home}");
     assert!(home.contains("생각을 모으고 글을 씁니다"), "{home}");
+    assert!(home.contains("배운 것을 정리합니다"), "{home}");
 }
 
 fn free_port() -> u16 {

@@ -1,24 +1,34 @@
+{% import "icons.html" as icons -%}
 <!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{{ blog_name }}{% endblock %}</title>
+<title>{% block title %}{{ frame.blog_name }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ crate::templates::FONT_STYLESHEET }}">
 <link rel="stylesheet" href="{{ crate::templates::stylesheet_href() }}">
+<script src="{{ crate::templates::script_href() }}"></script>
 </head>
-<body class="bg-background text-foreground antialiased">
-<div class="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-5 py-8 sm:py-12 lg:max-w-4xl">
-{% block header %}
-<header class="mb-10">
-<a href="/" class="font-semibold tracking-tight hover:underline">{{ blog_name }}</a>
+<body>
+<div class="shell">
+{% include "sidebar.html" %}
+<div class="main">
+<header class="top" data-top-bar>
+<div class="top-start">
+<a class="ibtn only-mobile" href="#sidebar" role="button" aria-label="메뉴" title="메뉴" aria-controls="sidebar" aria-expanded="false" data-drawer-open>{% call icons::icon("menu", 18) %}{% endcall %}</a>
+{% if !frame.crumbs.is_empty() %}
+<nav class="crumb" aria-label="경로" data-crumb>
+{% for crumb in frame.crumbs %}{% if !loop.first %}{% call icons::icon("chevron-right", 14) %}{% endcall %}{% endif %}{% if let Some(href) = crumb.href %}<a class="hover-fill" href="{{ href }}">{{ crumb.name }}</a>{% else %}<span class="crumb-here" aria-current="page">{{ crumb.name }}</span>{% endif %}{% endfor %}
+</nav>
+{% endif %}
+</div>
+<div class="top-end">{% block top_bar_end %}{% endblock %}</div>
 </header>
-{% endblock %}
-<div class="flex flex-1 flex-col gap-16 lg:flex-row lg:gap-12">
-<main class="min-w-0 lg:flex-1">
+<main id="content" class="content">
 {% block content %}{% endblock %}
 </main>
-{% block aside %}{% endblock %}
 </div>
+<a id="menu-close" class="scrim" href="#menu-close" tabindex="-1" aria-hidden="true" data-drawer-close></a>
 </div>
 </body>
 </html>

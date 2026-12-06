@@ -12,6 +12,7 @@ use crate::{
 };
 
 pub const PAGE_SIZE: u32 = 20;
+pub const RECENT_POSTS: i64 = 3;
 
 pub struct PostListPage {
     pub posts: Vec<PublishedSummaryRow>,
@@ -35,6 +36,13 @@ pub async fn category_posts(
         repositories::posts::published_list_in_category(pool, blog, category_id, limit, offset)
             .await?;
     Ok(list_page(posts))
+}
+
+pub async fn recent_posts(
+    pool: &PgPool,
+    blog: BlogId,
+) -> Result<Vec<PublishedSummaryRow>, ApiError> {
+    Ok(repositories::posts::published_list(pool, blog, RECENT_POSTS, 0).await?)
 }
 
 fn limit_and_offset(page: u32) -> (i64, i64) {
@@ -93,6 +101,20 @@ pub fn find_category(categories: &[ReaderCategory], number: i64) -> Option<&Read
             find_category(&c.children, number)
         }
     })
+}
+
+pub fn category_path(categories: &[ReaderCategory], number: i64) -> Vec<&ReaderCategory> {
+    for category in categories {
+        if category.number == number {
+            return vec![category];
+        }
+        let mut path = category_path(&category.children, number);
+        if !path.is_empty() {
+            path.insert(0, category);
+            return path;
+        }
+    }
+    Vec::new()
 }
 
 pub struct PublishedPost {

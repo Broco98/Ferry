@@ -22,6 +22,7 @@
 - 이 화면이 모르는 블록(더 새 Ferry가 저장한 것)은 서버도 모르므로 API로 만들 수 없다. `page.route`로 카드 응답이나 409 응답의 지금 글에 블록을 넣어 흉내 낸다.
 - E2E의 사진은 ImageMagick이나 exiftool 없이 만든다. 브라우저 canvas로 JPEG를 그리고, Node에서 GPS가 든 EXIF APP1 세그먼트를 끼운다(`e2e/photo.ts`). 검사하는 컴퓨터에 그림 도구가 없어도 돌게 하려는 것이다.
 - E2E는 Pixel 7(Chromium) 하나로만 돈다. 그래서 그림을 WebP로 다시 인코딩하는 경로만 보고, WebP를 만들지 못하는 브라우저가 JPEG로 올리는 경로는 보지 않는다.
+- 넓은 화면과 자바스크립트를 끈 브라우저가 필요한 테스트(`blog-frame.spec.ts`)는 프로젝트를 늘리지 않고 그 테스트 안에서 `browser.newContext`로 따로 연다. 새 컨텍스트는 설정의 `use`를 물려받지 않으므로 `baseURL`을 넘긴다.
 
 ## E2E를 짤 때의 함정
 

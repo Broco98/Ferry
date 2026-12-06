@@ -1,13 +1,16 @@
 {% extends "layout.html" %}
-{% block header %}
-<header class="mb-12">
-<h1 class="text-2xl font-bold tracking-tight">{{ blog_name }}</h1>
-{% if !blog_description.is_empty() %}
-<p class="mt-2 text-muted-foreground break-keep">{{ blog_description }}</p>
-{% endif %}
-</header>
-{% endblock %}
 {% block content %}
+<div class="wrap wide">
+<section class="home-hero">
+<span class="avatar" aria-hidden="true">{{ frame.blog_initial() }}</span>
+<div>
+<h1>{{ frame.blog_name }}</h1>
+{% if !frame.tagline.is_empty() %}<p>{{ frame.tagline }}</p>{% endif %}
+</div>
+</section>
+{% if !blog_description.is_empty() %}
+<p class="mb-12 text-muted-foreground break-keep">{{ blog_description }}</p>
+{% endif %}
 {% include "post_list.html" %}
+</div>
 {% endblock %}
-{% block aside %}{% include "category_nav.html" %}{% endblock %}

@@ -4,11 +4,11 @@
 <ol class="flex flex-col divide-y divide-border">
 {% for post in posts %}
 <li class="py-5 first:pt-0">
-<a href="/posts/{{ post.number }}" class="text-lg font-semibold leading-snug break-keep hover:underline">{{ post.title }}</a>
+<a href="/posts/{{ post.number }}" class="hover-inline text-lg font-semibold leading-snug break-keep">{{ post.title }}</a>
 <p class="mt-1 text-sm text-muted-foreground">
 <time datetime="{{ post.published_on }}">{{ post.published_on_text }}</time>
 <span aria-hidden="true">·</span>
-<a href="/categories/{{ post.category_number }}" class="hover:text-foreground hover:underline">{{ post.category_name }}</a>
+<a href="/categories/{{ post.category_number }}" class="hover-inline">{{ post.category_name }}</a>
 </p>
 </li>
 {% endfor %}
@@ -16,7 +16,7 @@
 {% endif %}
 {% if newer_page.is_some() || older_page.is_some() %}
 <nav aria-label="페이지" class="mt-10 flex justify-between gap-4 text-sm">
-{% if let Some(href) = newer_page %}<a rel="prev" href="{{ href }}" class="hover:underline">← 최근 글</a>{% else %}<span></span>{% endif %}
-{% if let Some(href) = older_page %}<a rel="next" href="{{ href }}" class="hover:underline">이전 글 →</a>{% endif %}
+{% if let Some(href) = newer_page %}<a rel="prev" href="{{ href }}" class="hover-inline">← 최근 글</a>{% else %}<span></span>{% endif %}
+{% if let Some(href) = older_page %}<a rel="next" href="{{ href }}" class="hover-inline">이전 글 →</a>{% endif %}
 </nav>
 {% endif %}

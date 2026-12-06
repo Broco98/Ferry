@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, description, tagline, threads_url, github_url FROM blogs WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "blogs",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "blogs",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "tagline",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "blogs",
+            "name": "tagline"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "threads_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "blogs",
+            "name": "threads_url"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "github_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "blogs",
+            "name": "github_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c8ffdf459cfe028cce3950cdf689ce85ed124df71e578cac4bde3168439f1cb4"
+}

@@ -9,10 +9,13 @@ mod image;
 pub use card::{CardCursor, CardSort};
 pub use image::{ImageFile, ImageFormat, ImageUser};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BlogProfile {
     pub name: String,
     pub description: String,
+    pub tagline: String,
+    pub threads_url: String,
+    pub github_url: String,
 }
 
 #[derive(Debug, Clone)]
