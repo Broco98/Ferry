@@ -180,6 +180,14 @@ pub struct Session {
     pub cookie: String,
 }
 
+impl Session {
+    pub fn token(&self) -> &str {
+        self.cookie
+            .strip_prefix(&format!("{SESSION_COOKIE}="))
+            .expect("세션 쿠키는 이름=토큰이다")
+    }
+}
+
 pub struct Call {
     app: Router,
     method: Method,

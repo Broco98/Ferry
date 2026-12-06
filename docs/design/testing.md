@@ -6,7 +6,8 @@
 
 - 서버 HTTP 테스트는 `ferry::app(Config)`로 서버를 통째로 띄우고 응답만 본다. `Harness.pool`은 API로 할 수 없는 준비에만 쓰고, 결과를 확인할 때는 쓰지 않는다.
 - 서버 코드는 지금 시각을 `Clock`으로만 얻는다(`Utc::now()`를 직접 부르지 않는다). 테스트가 시계를 움직여 시간 규칙을 본다.
-- `ferry::test_support`는 통합 테스트가 API로 할 수 없는 준비만 한다. 서버 코드는 부르지 않는다. 로그인 API는 서버가 뜰 때 정한 블로그만 보므로, 둘째 블로그의 주인은 API로 로그인할 수 없다. 그래서 `Harness::another_blog`가 둘째 블로그와 그 주인의 세션을 DB에 바로 만든다(`another_blog_owner_session`).
+- `ferry::test_support`는 통합 테스트가 API로 할 수 없는 준비만 한다(읽기는 아래 글쓰기 기록 하나뿐이다). 서버 코드는 부르지 않는다. 로그인 API는 서버가 뜰 때 정한 블로그만 보므로, 둘째 블로그의 주인은 API로 로그인할 수 없다. 그래서 `Harness::another_blog`가 둘째 블로그와 그 주인의 세션을 DB에 바로 만든다(`another_blog_owner_session`).
+- 글쓰기 기록은 아직 읽는 API도 화면도 없다(홈은 #33). 그래서 `writing_records.rs`는 `ferry::test_support::writing_record`로 기록을 읽는다. 이 함수는 세션의 블로그를 찾아 홈이 쓸 저장소 함수(`repositories::writing_records::between`)를 부를 뿐 SQL을 따로 두지 않는다. 홈이 기록을 보이면 테스트를 홈 HTML로 옮기고 이 함수를 지운다.
 - `server/tests/fixtures/all-blocks.json`은 글쓰기 화면이 지원하는 모든 블록과 글자 서식을 Tiptap이 내놓는 모양 그대로 담는다. 블록을 더하면 이 파일에도 더한다.
 - `public_pages.rs`의 `ALL_BLOCKS_HTML`은 손으로 적은 기대값이다. 렌더 결과를 그대로 복사해 맞추지 않는다.
 - 그림 픽스처의 그림 주소 파일 이름은 그 파일 내용의 SHA-256(`shasum -a 256`)이다. 픽스처 그림을 바꾸면 `images.rs`의 `OWNERSHIP_PNG_SHA256_URL`, `all-blocks.json`, `ALL_BLOCKS_HTML`을 함께 고친다.

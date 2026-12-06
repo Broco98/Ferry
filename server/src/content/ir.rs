@@ -33,6 +33,44 @@ pub fn images(blocks: &[Block]) -> Vec<ImageFile> {
     files
 }
 
+pub fn characters(blocks: &[Block]) -> usize {
+    blocks.iter().map(block_characters).sum()
+}
+
+fn block_characters(block: &Block) -> usize {
+    match block {
+        Block::Paragraph(text) | Block::Heading(_, text) => inline_characters(text),
+        Block::List(list) => list_characters(list),
+        Block::Quote(paragraphs) | Block::Callout(paragraphs) => paragraphs_characters(paragraphs),
+        Block::Code(code) => code.text.chars().count(),
+        Block::Divider => 0,
+        Block::Table(table) => table
+            .rows
+            .iter()
+            .flatten()
+            .map(|cell| paragraphs_characters(&cell.paragraphs))
+            .sum(),
+        Block::Image(image) => image.caption.chars().count(),
+    }
+}
+
+fn list_characters(list: &List) -> usize {
+    list.items
+        .iter()
+        .map(|item| {
+            inline_characters(&item.text) + item.children.iter().map(list_characters).sum::<usize>()
+        })
+        .sum()
+}
+
+fn paragraphs_characters(paragraphs: &[Vec<Inline>]) -> usize {
+    paragraphs.iter().map(|text| inline_characters(text)).sum()
+}
+
+fn inline_characters(text: &[Inline]) -> usize {
+    text.iter().map(|inline| inline.text.chars().count()).sum()
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Table {
     pub rows: Vec<Vec<TableCell>>,
