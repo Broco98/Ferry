@@ -230,6 +230,10 @@ html:not([data-js]) .needs-js {
   font-variant-numeric: tabular-nums;
 }
 
+:is(.nav-item, .tree-row):is(.on, .here) .count {
+  color: var(--fg2);
+}
+
 .side-categories {
   margin-top: 10px;
 }

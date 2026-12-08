@@ -56,6 +56,7 @@
 </div>
 <div class="side-foot">
 <a class="made hover-inline" href="{{ crate::templates::FERRY_REPOSITORY }}">Ferry로 만든 블로그</a>
+<button type="button" class="ibtn theme-toggle needs-js" aria-label="다크 모드" title="다크 모드" data-theme-toggle><span class="to-dark">{% call icons::icon("moon", 17) %}{% endcall %}</span><span class="to-light">{% call icons::icon("sun", 17) %}{% endcall %}</span></button>
 </div>
 </div>
 <div class="side-rail needs-js">
@@ -63,6 +64,7 @@
 <a class="ibtn" href="/" aria-label="홈" title="홈">{% call icons::icon("home", 18) %}{% endcall %}</a>
 <button type="button" class="ibtn" aria-label="카테고리" title="카테고리 (사이드바 펼치기)" aria-controls="sidebar" data-sidebar-toggle>{% call icons::icon("folder", 18) %}{% endcall %}</button>
 <span class="rail-gap"></span>
+<button type="button" class="ibtn theme-toggle" aria-label="다크 모드" title="다크 모드" data-theme-toggle><span class="to-dark">{% call icons::icon("moon", 18) %}{% endcall %}</span><span class="to-light">{% call icons::icon("sun", 18) %}{% endcall %}</span></button>
 <a class="avatar" href="/" aria-label="{{ frame.blog_name }}" title="홈으로">{{ frame.blog_initial() }}</a>
 </div>
 </aside>

@@ -25,6 +25,45 @@
     },
   }
 
+  const THEME_MEMORY = 'ferry-theme'
+  const darkDevice = window.matchMedia('(prefers-color-scheme: dark)')
+
+  const theme = {
+    remembered() {
+      const value = browserMemory.read(THEME_MEMORY)
+      return value === 'light' || value === 'dark' ? value : null
+    },
+    wanted() {
+      return theme.remembered() ?? (darkDevice.matches ? 'dark' : 'light')
+    },
+    apply(name) {
+      root.dataset.theme = name
+      theme.showState()
+    },
+    showState() {
+      const label = root.dataset.theme === 'dark' ? '라이트 모드' : '다크 모드'
+      for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+        button.setAttribute('aria-label', label)
+        button.title = label
+      }
+    },
+    beforePaint() {
+      root.dataset.theme = theme.wanted()
+    },
+    ready() {
+      theme.showState()
+      for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+        button.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+          browserMemory.write(THEME_MEMORY, next)
+          theme.apply(next)
+        })
+      }
+      darkDevice.addEventListener('change', () => theme.apply(theme.wanted()))
+      window.addEventListener('pageshow', () => theme.apply(theme.wanted()))
+    },
+  }
+
   const drawer = {
     isOpen() {
       return root.dataset.drawer === 'open'
@@ -114,7 +153,7 @@
     },
   }
 
-  const features = [scripting, drawer, sidebar, crumbs]
+  const features = [scripting, theme, drawer, sidebar, crumbs]
 
   for (const feature of features) feature.beforePaint?.()
 

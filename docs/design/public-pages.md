@@ -30,8 +30,8 @@
 ## 자바스크립트
 
 - 공개 페이지의 자바스크립트는 `frontend/src/public.js` 하나다. 손으로 쓰는 파일이라 `frontend/`에 두어 주석 금지 린트가 보게 하고, 서버가 `include_str!`로 바이너리에 넣는다. CSS처럼 내용 해시를 붙인 주소(`/assets/public.js?v=<해시>`)로 1년 `immutable`로 낸다. 빌드 단계는 없다.
-- 기능마다 객체 하나(`drawer`, `sidebar`, `crumbs`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
-- 자바스크립트가 하는 일은 속성으로 드러나고 CSS가 그 속성을 본다: `html[data-js]`(스크립트가 돈다), `html[data-sidebar="closed"]`(넓은 화면에서 접음), `html[data-drawer="open"]`(휴대폰 서랍이 열림), `[data-top-bar][data-title-hidden]`(제목이 막대 뒤로 감).
+- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
+- 자바스크립트가 하는 일은 속성으로 드러나고 CSS가 그 속성을 본다: `html[data-js]`(스크립트가 돈다), `html[data-theme="light|dark"]`(고른 테마, 아래 "테마"), `html[data-sidebar="closed"]`(넓은 화면에서 접음), `html[data-drawer="open"]`(휴대폰 서랍이 열림), `[data-top-bar][data-title-hidden]`(제목이 막대 뒤로 감).
 - 사이드바를 접은 것은 브라우저마다 `localStorage`의 `ferry-sidebar`에 둔다. 단축키는 ⌘\ / Ctrl+\다.
 
 ### 자바스크립트가 없을 때
@@ -41,6 +41,7 @@
 - 사이드바는 늘 펼쳐져 있다. 접기 단추와 아이콘 레일은 `.needs-js`라 숨는다.
 - 휴대폰 메뉴 단추는 `href="#sidebar"` 링크다. 서랍은 `.side:target`으로 열린다. 바깥(`.scrim`)은 자기 자신(`#menu-close`)으로 가는 링크라, 누르면 `:target`이 풀려 서랍이 닫힌다. `#content`처럼 다른 요소로 가게 하면 그 요소로 스크롤이 튄다. 서랍과 바깥은 `position: fixed`라 열고 닫을 때 스크롤이 움직이지 않는다.
 - 위쪽 막대의 경로는 늘 보인다. 맨 위에서 경로를 숨기는 것은 `html[data-js]`일 때뿐이다.
+- 테마는 기기 설정만 따른다. 테마 바꾸기 단추는 `.needs-js`라 숨는다.
 
 ## 글꼴
 
@@ -54,9 +55,62 @@
 
 ## 색과 호버
 
-- 공개 페이지의 색은 `frontend/src/public/theme.css`의 테마 변수로만 쓴다. 어두운 테마는 변수 값만 바꾸면 되게 하려는 것이다. 작은 글자에 쓰는 `--fg3`, `--fg-label`은 흰 배경에서 대비 4.5:1을 넘긴다.
+- 공개 페이지의 색은 `frontend/src/public/theme.css`의 테마 변수로만 쓴다. 변수 하나에 밝은 값과 어두운 값이 함께 있다(아래 "테마").
 - 호버는 밑줄 대신 배경을 칠한다. 밑줄은 글 본문의 링크에만 쓴다. 클래스는 `frontend/src/public/hover.css`에 있다.
   - `.hover-fill`: 배경만 칠한다.
   - `.hover-inline`: 글자 링크. 바깥 여백을 음수로 주고 그만큼 안쪽 여백을 주어, 칠해도 글자가 움직이지 않는다.
   - `.hover-row`: 줄 목록. 배경을 `::before`로 칠해 줄 사이 선에 닿지 않는다.
   - `.hover-card`: 카드. 테두리가 진해지며 살짝 떠오른다.
+
+## 테마
+
+공개 페이지에는 밝은 테마와 어두운 테마가 있다. 처음에는 기기 설정(`prefers-color-scheme`)을 따르고, 독자가 사이드바의 단추로 바꾸면 그 브라우저의 `localStorage`(`ferry-theme`, 값 `light`/`dark`)가 기억한다. 관리 화면에는 아직 어두운 테마가 없다.
+
+### 색을 적는 법
+
+- 테마마다 다른 색은 `frontend/src/public/theme.css`의 `:root`에 변수로 두고, 값은 `light-dark(밝은 값, 어두운 값)`로 한 선언에 적는다. 화면 CSS는 변수만 쓰고 테마 선택자를 쓰지 않는다. 새 화면의 어두운 색도 이렇게 적는다.
+
+  ```css
+  :root {
+    --cover-bg: light-dark(#e7f6ee, #182921);
+  }
+
+  .cover {
+    background: var(--cover-bg);
+  }
+  ```
+
+- `light-dark()`는 색 자리에만 쓸 수 있다. 그라디언트와 그림자는 색 자리마다 `light-dark()`를 넣는다(`--avatar-bg`, `--shadow`). `color-mix()` 안에도 넣을 수 있다. 테마 변수로 섞은 색(`color-mix(in srgb, var(--accent) 28%, var(--bg))`)은 어두운 값을 따로 적지 않아도 테마를 따른다.
+- 변수는 쓰는 요소에서 풀린다. `light-dark()`는 그 요소의 `color-scheme`을 보고 값을 고르는데, `color-scheme`은 `html`에서 물려받는다. 그래서 `:root`에 한 번 적으면 어디서나 지금 테마의 값이 나온다. 어떤 요소만 늘 한 테마로 그리려면 그 요소에 `color-scheme: light`(또는 `dark`)를 준다.
+- 두 테마에서 같은 값(서랍 바깥 `--scrim`, 카드 호버 그림자 `--lift-shadow`)은 `light-dark()` 없이 적는다.
+- 작은 글자는 놓이는 바탕(`--bg`, `--side`, `--soft`, `--code`) 모두에서 대비 4.5:1 이상이어야 한다. `--fg3`, `--fg-label`은 두 테마 모두 이것을 넘긴다. 고른 줄(`--active`)이나 옅게 칠한 줄(`--hover`)의 바탕 위에서는 `--fg3`가 4.5:1에 못 미친다. 그래서 그런 줄 안의 작은 글자는 `--fg2`로 쓴다(사이드바 `.nav-item`, `.tree-row`의 `.on`, `.here` 줄의 `.count`).
+- `light-dark()`를 모르는 브라우저(Chrome 123, Safari 17.5, Firefox 120보다 옛 판)에서는 테마 변수를 쓴 색이 모두 무효가 되어 브라우저 기본색(흰 바탕에 검은 글자)으로 그린다. 읽을 수는 있다. 공개 CSS 빌드는 `light-dark()`를 다른 식으로 바꾸지 않는다.
+
+### 테마를 거는 법
+
+- `:root`의 `color-scheme`은 `light dark`다. 자바스크립트가 없으면 브라우저가 기기 설정으로 둘 가운데 하나를 고른다. `<head>`의 `<meta name="color-scheme" content="light dark">`는 CSS를 받기 전의 빈 바탕도 기기 설정을 따르게 한다.
+- 자바스크립트(`public.js`의 `theme`)는 첫 그림 전(`beforePaint`)에 `<html data-theme="light|dark">`를 단다. 기억한 값이 있으면 그것, 없으면 기기 설정이다. `html[data-theme]`가 `color-scheme`을 하나로 고정하므로 모든 `light-dark()`가 그 테마로 풀린다. 스크립트가 `<head>`에서 `defer` 없이 도는 까닭 가운데 하나다. 고른 테마로 화면을 그리기 전에 걸어야 새 화면을 열 때 반대 색으로 번쩍이지 않는다.
+- 기억한 값이 없으면, 페이지를 연 채 기기 설정이 바뀌어도 따라간다. 뒤로 가기로 돌아온 페이지(bfcache)에서도 기억한 값을 다시 건다. 다른 페이지에서 테마를 바꾸고 돌아왔을 때 옛 테마가 남지 않게 하려는 것이다.
+- 바꾸기 단추는 사이드바 맨 아래("Ferry로 만든 블로그" 오른쪽)와 접은 아이콘 줄에 있는 `button.theme-toggle[data-theme-toggle]`이다. 안에 달 아이콘(`.to-dark`, 밝을 때)과 해 아이콘(`.to-light`, 어두울 때)이 둘 다 있고, CSS가 `data-theme`을 보고 하나만 보인다. 이름(`aria-label`, `title`)은 누르면 될 테마로, 자바스크립트가 "다크 모드"/"라이트 모드"로 바꾼다. 서버는 "다크 모드"로 낸다. 단추는 `.needs-js`라 자바스크립트가 없으면 숨는다.
+
+### 색이 아닌 차이
+
+그림 표지의 `filter: brightness(.88)`처럼 색이 아닌 차이는 `light-dark()`로 적을 수 없다. 이런 값은 `theme.css`에 변수로 두고 아래 세 곳에 적는다. 화면 CSS는 그 변수만 쓴다. 지금은 이런 변수가 없다.
+
+```css
+:root {
+  --cover-image-filter: none;
+}
+
+html[data-theme="dark"] {
+  --cover-image-filter: brightness(0.88);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --cover-image-filter: brightness(0.88);
+  }
+}
+```
+
+`html[data-theme="dark"]`는 자바스크립트가 어두운 테마를 건 때이고, 아래 미디어 쿼리는 자바스크립트가 없고 기기가 어두울 때다. 둘 다 적어야 자바스크립트가 없을 때도 같은 모양이다.
