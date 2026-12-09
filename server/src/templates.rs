@@ -34,6 +34,8 @@ pub fn script_href() -> String {
     format!("/assets/public.js?v={PUBLIC_JS_HASH:016x}")
 }
 
+pub const FRAME_IDS: [&str; 4] = ["sidebar", "side-recent-title", "content", "menu-close"];
+
 pub struct Frame {
     pub blog_name: String,
     pub tagline: String,
@@ -246,11 +248,48 @@ pub struct AllPostsPage {
 pub struct PostPage<'a> {
     pub frame: Frame,
     pub title: &'a str,
+    pub category_path: Vec<CategoryLink>,
     pub published_on: NaiveDate,
     pub published_on_text: String,
-    pub category_name: &'a str,
-    pub category_number: i64,
+    pub reading_minutes: u32,
+    pub republished: Option<DateText>,
     pub safe_body_html: &'a str,
+    pub sections: Vec<TocItem>,
+    pub link_to_copy: String,
+    pub other_posts: Option<OtherPosts>,
+    pub previous: Option<PostLink>,
+    pub next: Option<PostLink>,
+}
+
+#[derive(Clone)]
+pub struct CategoryLink {
+    pub number: i64,
+    pub name: String,
+}
+
+pub struct DateText {
+    pub date: NaiveDate,
+    pub text: String,
+}
+
+pub struct TocItem {
+    pub id: String,
+    pub title: String,
+    pub indented: bool,
+}
+
+pub struct PostLink {
+    pub number: i64,
+    pub title: String,
+    pub published_on: NaiveDate,
+    pub published_on_text: String,
+}
+
+pub struct OtherPosts {
+    pub parents: Vec<CategoryLink>,
+    pub category: CategoryLink,
+    pub posts: Vec<PostLink>,
+    pub all_count: Option<i64>,
 }
 
 #[derive(Template)]

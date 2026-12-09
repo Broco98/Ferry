@@ -238,7 +238,10 @@ async fn 다시_발행하면_발행본만_바뀌고_글_번호와_발행일은_�
     let page = h.get("/posts/1").await.page();
     assert_eq!(page.texts("h1"), ["고친 제목"]);
     assert!(page.source.contains("<p>고친 본문</p>"), "{}", page.source);
-    assert_eq!(page.attrs("time", "datetime"), ["2026-12-04"]);
+    assert_eq!(
+        page.attrs("main .v-meta > time", "datetime"),
+        ["2026-12-04"]
+    );
 }
 
 #[sqlx::test]

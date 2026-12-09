@@ -4,7 +4,8 @@ Ferry 코드에는 주석을 두지 않는다(`docs/agents/checks.md`). 코드�
 
 - [api.md](api.md): 서버의 계층, 오류 응답, 추출기, 설정 읽기, 관리 화면이 API를 부르는 법
 - [content.md](content.md): 본문(ProseMirror JSON, IR, 본문 HTML), 블록 더하기
-- [public-pages.md](public-pages.md): 공개 페이지, 그 틀(사이드바, 위쪽 막대), CSS, 자바스크립트, 글꼴
+- [post-body.md](post-body.md): 공개 글 페이지와 글쓰기 화면이 같이 쓰는 본문 모양
+- [public-pages.md](public-pages.md): 공개 페이지, 그 틀(사이드바, 위쪽 막대), 글 목록, 글 페이지, CSS, 자바스크립트, 글꼴
 - [posts.md](posts.md): 글 번호, 카테고리, 고친 내용, 발행
 - [autosave-and-conflicts.md](autosave-and-conflicts.md): 자동 저장, `version`, 버전 충돌
 - [cards.md](cards.md): 영감 카드, 메모, 태그, 카드 목록

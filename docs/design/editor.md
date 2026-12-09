@@ -39,5 +39,6 @@ Tiptap은 스키마에 맞지 않는 문서(더 새 Ferry를 쓰는 다른 기�
 
 ## 모양
 
-- Tailwind preflight가 목록 모양(`list-style`, 왼쪽 여백)을 지우므로 `editor.css`가 목록 모양을 다시 단다.
+- 본문 블록의 모양(글꼴, 크기, 간격, 코드, 표, 그림, 인용, 콜아웃)은 공개 글 페이지와 같은 `frontend/src/post-body.css`다. 편집 요소에 `post-body` 클래스를 달아 그 규칙을 받는다. `editor.css`에는 에디터에만 있는 것(끌기 손잡이, 고른 블록과 칸의 표시, 언어 고르기, 캡션 입력칸의 테두리, 빈 문단 안내)과 본문 색 변수(`--body-*`)만 둔다. 까닭과 고치는 법은 [post-body.md](post-body.md).
+- Tailwind preflight가 목록 모양(`list-style`, 왼쪽 여백)을 지우므로 `post-body.css`가 목록 모양을 다시 단다.
 - 에디터 본문(`.tiptap`)의 왼쪽 음수 여백과 같은 크기의 안쪽 여백(1.25rem)은 블록 끌기 손잡이가 놓일 자리다.

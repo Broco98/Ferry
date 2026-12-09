@@ -12,18 +12,20 @@ use axum::{
 use serde::Deserialize;
 
 use crate::{
+    content::ir::HeadingLevel,
     error::{ApiError, ErrorCode},
     fonts,
     models::BlogProfile,
-    repositories::BlogId,
+    repositories::{BlogId, posts::PublishedSummaryRow},
     routes::{AppState, blog::RequestBlog},
     services::{
         self,
         reading::{Order, PageRange, PostCard, PostCardPage, ReaderCategory},
     },
     templates::{
-        self, AllPostsPage, CategoryNavItem, CategoryPage, Crumb, Frame, HomePage, NotFoundPage,
-        PostCardView, PostListView, PostPage, RecentPost, SubCategory, WritingRecordView,
+        self, AllPostsPage, CategoryLink, CategoryNavItem, CategoryPage, Crumb, DateText, Frame,
+        HomePage, NotFoundPage, OtherPosts, PostCardView, PostLink, PostListView, PostPage,
+        RecentPost, SubCategory, TocItem, WritingRecordView,
     },
 };
 
@@ -401,11 +403,20 @@ async fn post(
             .ok()
             .and_then(|Path(raw)| positive_number(&raw))
             .ok_or(PageError::NotFound)?;
-        let post = services::reading::post(&state.pool, blog, number)
+        let post = services::reading::post(&state.pool, blog, number, &templates::FRAME_IDS)
             .await?
             .ok_or(PageError::NotFound)?;
         let title = templates::post_title(&post.title);
         let categories = services::reading::categories(&state.pool, blog).await?;
+        let category = services::reading::find_category(&categories, post.category_number)
+            .ok_or(PageError::Internal)?;
+        let category_path: Vec<CategoryLink> =
+            services::reading::category_path(&categories, post.category_number)
+                .into_iter()
+                .map(category_link)
+                .collect();
+        let end = services::reading::post_end(&state.pool, blog, &post, category).await?;
+        let today = state.clock.today();
         let place = Place::Post {
             category_number: post.category_number,
             title,
@@ -415,14 +426,73 @@ async fn post(
             title,
             published_on: post.published_on,
             published_on_text: templates::korean_date(post.published_on),
-            category_name: &post.category_name,
-            category_number: post.category_number,
-            safe_body_html: &post.safe_body_html,
+            reading_minutes: post.reading_minutes,
+            republished: (post.last_published_on > post.published_on).then(|| DateText {
+                date: post.last_published_on,
+                text: templates::list_date(post.last_published_on, today),
+            }),
+            safe_body_html: &post.body.html,
+            sections: post
+                .body
+                .sections
+                .iter()
+                .map(|section| TocItem {
+                    id: section.id.clone(),
+                    title: section.title.clone(),
+                    indented: section.level == HeadingLevel::Two,
+                })
+                .collect(),
+            link_to_copy: format!(
+                "{}/posts/{number}",
+                state.public_url.as_str().trim_end_matches('/')
+            ),
+            other_posts: other_posts(category, &category_path, end.other_posts, today),
+            previous: end.previous.map(|row| post_link(row, today)),
+            next: end.next.map(|row| post_link(row, today)),
+            category_path,
         }
         .render()?)
     }
     .await;
     respond(&state, blog, page).await
+}
+
+fn category_link(category: &ReaderCategory) -> CategoryLink {
+    CategoryLink {
+        number: category.number,
+        name: category.name.clone(),
+    }
+}
+
+fn post_link(row: PublishedSummaryRow, today: chrono::NaiveDate) -> PostLink {
+    PostLink {
+        number: row.number,
+        title: templates::post_title(&row.title).to_owned(),
+        published_on: row.published_on,
+        published_on_text: templates::list_date(row.published_on, today),
+    }
+}
+
+fn other_posts(
+    category: &ReaderCategory,
+    category_path: &[CategoryLink],
+    rows: Vec<PublishedSummaryRow>,
+    today: chrono::NaiveDate,
+) -> Option<OtherPosts> {
+    if rows.is_empty() {
+        return None;
+    }
+    let shown = i64::try_from(rows.len()).unwrap_or(i64::MAX);
+    let parents = category_path
+        .split_last()
+        .map(|(_, parents)| parents)
+        .unwrap_or_default();
+    Some(OtherPosts {
+        parents: parents.to_vec(),
+        category: category_link(category),
+        posts: rows.into_iter().map(|row| post_link(row, today)).collect(),
+        all_count: (category.post_count - 1 > shown).then_some(category.post_count),
+    })
 }
 
 async fn category(

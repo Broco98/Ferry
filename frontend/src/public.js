@@ -249,7 +249,127 @@
     },
   }
 
-  const features = [scripting, theme, drawer, sidebar, crumbs, postList, writingRecord]
+  const onNextFrame = (draw) => {
+    let queued = false
+    return () => {
+      if (queued) return
+      queued = true
+      window.requestAnimationFrame(() => {
+        queued = false
+        draw()
+      })
+    }
+  }
+
+  const TOAST_SHOWN_MS = 1700
+
+  const toast = {
+    timer: 0,
+    show(message) {
+      const element = document.querySelector('[data-toast]')
+      if (!element) return
+      element.textContent = message
+      element.dataset.shown = ''
+      window.clearTimeout(toast.timer)
+      toast.timer = window.setTimeout(() => delete element.dataset.shown, TOAST_SHOWN_MS)
+    },
+  }
+
+  const copying = {
+    async copy(text, done) {
+      try {
+        await navigator.clipboard.writeText(text)
+        toast.show(done)
+      } catch {
+        toast.show('복사하지 못했어요')
+      }
+    },
+    ready() {
+      document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return
+        const link = event.target.closest('[data-copy-link]')
+        if (link) {
+          copying.copy(link.dataset.copyLink, '링크를 복사했어요')
+          return
+        }
+        const code = event.target.closest('[data-copy-code]')?.closest('[data-code-block]')?.querySelector('pre')
+        if (code) copying.copy(code.textContent, '코드를 복사했어요')
+      })
+    },
+  }
+
+  const readingBar = {
+    ready() {
+      const bar = document.querySelector('[data-reading-bar]')
+      if (!bar) return
+      const draw = () => {
+        const scrollable = root.scrollHeight - window.innerHeight
+        const read = scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0
+        bar.style.transform = `scaleX(${read})`
+      }
+      window.addEventListener('scroll', onNextFrame(draw), { passive: true })
+      window.addEventListener('resize', onNextFrame(draw))
+      draw()
+    },
+  }
+
+  const BOTTOM_SLACK_PX = 4
+  const PASSED_LINE_SLACK_PX = 8
+
+  const contents = {
+    entries: [],
+    pinned: null,
+    passedLine: 0,
+    reading() {
+      if (contents.pinned) return contents.pinned
+      const headings = contents.entries.map((entry) => entry.heading)
+      const scrollable = root.scrollHeight - window.innerHeight
+      const atBottom = scrollable > 0 && window.scrollY >= scrollable - BOTTOM_SLACK_PX
+      const line = atBottom ? window.innerHeight : contents.passedLine
+      return headings.filter((heading) => heading.getBoundingClientRect().top < line).at(-1) ?? null
+    },
+    show() {
+      const reading = contents.reading()
+      for (const { link, heading } of contents.entries) {
+        if (heading === reading) link.setAttribute('aria-current', 'location')
+        else link.removeAttribute('aria-current')
+      }
+    },
+    headingOf(link) {
+      const id = link.getAttribute('href')?.slice(1)
+      return id ? document.getElementById(id) : null
+    },
+    ready() {
+      const toc = document.querySelector('[data-toc]')
+      if (!toc) return
+      contents.entries = [...toc.querySelectorAll('a[href^="#"]')]
+        .map((link) => ({ link, heading: contents.headingOf(link) }))
+        .filter((entry) => entry.heading)
+      if (!contents.entries.length) return
+      const bar = document.querySelector('[data-top-bar]')
+      const scrollMargin = parseFloat(getComputedStyle(contents.entries[0].heading).scrollMarginTop) || 0
+      contents.passedLine = Math.max(bar?.offsetHeight ?? 0, scrollMargin) + PASSED_LINE_SLACK_PX
+      document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return
+        const link = event.target.closest('[data-toc] a[href^="#"], a[data-anchor]')
+        const heading = link && contents.headingOf(link)
+        if (!heading) return
+        contents.pinned = heading
+        contents.show()
+      })
+      const unpin = () => {
+        if (!contents.pinned) return
+        contents.pinned = null
+        contents.show()
+      }
+      for (const type of ['wheel', 'touchmove', 'keydown']) window.addEventListener(type, unpin, { passive: true })
+      window.addEventListener('scroll', onNextFrame(contents.show), { passive: true })
+      window.addEventListener('resize', onNextFrame(contents.show))
+      contents.show()
+    },
+  }
+
+  const features = [scripting, theme, drawer, sidebar, crumbs, postList, writingRecord, copying, readingBar, contents]
 
   for (const feature of features) feature.beforePaint?.()
 

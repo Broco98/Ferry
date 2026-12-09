@@ -13,8 +13,8 @@
 
 - 템플릿의 Tailwind 클래스나 `frontend/src/public.css`를 고치면 `pnpm -C frontend public-css`로 `server/static/public.css`를 다시 만들어 함께 커밋한다. `scripts/check.sh public-css`가 어긋남을 잡는다. 서버가 그 파일을 바이너리에 넣어 내므로 관리 화면을 빌드하지 않아도 공개 페이지에 모양이 있다.
 - 공개 CSS는 내용 해시를 붙인 주소(`/assets/public.css?v=<해시>`)로 걸고 1년 `immutable`로 캐시한다. CSS가 바뀌면 주소가 바뀌어서 괜찮다. 주소에서 해시를 빼면 독자 브라우저가 옛 CSS를 계속 쓴다.
-- `@tailwindcss/typography`(`prose`)는 인라인 코드에 백틱을, 인용 문단에 따옴표를 `::before`, `::after`로 붙이고 인용을 기울인다. `public.css`가 이것을 지워 글쓰기 화면과 같게 한다.
-- 공개 CSS의 원본은 `frontend/src/public.css`와 그것이 모으는 `frontend/src/public/`의 파일(테마 변수, 글꼴, 틀, 호버, 글 목록, 홈, 404, 본문)이다.
+- 공개 CSS의 원본은 `frontend/src/public.css`와 그것이 모으는 `frontend/src/public/`의 파일(테마 변수, 글꼴, 틀, 호버, 글 목록, 홈, 404, 글 페이지)과 본문 모양 `frontend/src/post-body.css`다. 본문 모양은 글쓰기 화면과 같이 쓰므로 `public/` 밖에 있다([post-body.md](post-body.md)).
+- 본문에는 `@tailwindcss/typography`(`prose`)를 쓰지 않는다. 시안의 본문 모양을 그대로 적으려면 그 플러그인의 값을 거의 다 덮어야 했고, 글쓰기 화면에는 그 플러그인이 없어 두 화면이 어긋났다.
 
 ## 틀
 
@@ -53,10 +53,39 @@
 - 칸 크기는 기록 자리의 폭(`container-type: inline-size`, `100cqi`)에 맞춰 10~18px 사이에서 늘고, 휴대폰에서는 11px다. 자리가 모자라면 `.record-scroll`만 옆으로 밀리고 페이지는 넘치지 않는다. 자바스크립트(`writingRecord`)는 처음에 맨 오른쪽(오늘 쪽)으로 밀어 둔다. 자바스크립트가 없으면 왼쪽부터 보인다.
 - 홈은 블로그 소개도 쓰므로 블로그 프로필을 한 번 읽어 `frame_with_profile()`에 넘긴다. 다른 화면은 `frame()`이 프로필을 읽는다.
 
+## 글 페이지
+
+`post.html`이다. 머리(카테고리 경로, 제목, 발행 정보), 본문, 글 끝(같은 카테고리의 다른 글, 이전·다음 글)이 한 칸이고, 넓은 화면에서는 오른쪽에 차례가 붙는다. 본문 모양은 [post-body.md](post-body.md), 본문 HTML은 [content.md](content.md)에 있다.
+
+- 머리의 발행일은 늘 연도까지 쓴다("2026년 11월 29일", `templates::korean_date`). 마지막으로 발행한 날(`published_at`을 블로그 시간대로 바꾼 날짜)이 발행일보다 뒤면 "· 12월 2일 고침"을 덧붙인다. 같은 날 다시 발행한 것은 덧붙이지 않는다. 고친 날은 올해면 연도를 뺀다(`templates::list_date`).
+- 읽는 시간은 글 목록과 같은 `content::ir::reading_minutes`다.
+- 머리의 카테고리 경로는 `nav`가 아니라 문단이다. 사이드바의 `nav[aria-label="카테고리"]`와 이름이 겹치지 않게 하려는 것이다(Playwright의 역할 찾기는 이름 일부만 맞아도 고른다).
+
+### 본문 제목 `id`와 차례
+
+- 본문 제목 1·2단계(`h2`, `h3`)에 `id`를 단다. `id`는 제목 글자로 만든다: 소문자로 바꾸고, 빈칸과 `-`는 `-` 하나로, 글자·숫자·`_`가 아닌 것은 뺀다("Rust 1.97의 `let` 체인!" → `rust-197의-let-체인`). 글자가 하나도 남지 않으면 "제목"이다. 앞 제목을 고치거나 더해도 뒤 제목의 주소(`#…`)가 바뀌지 않게 하려고 순서 번호 대신 제목 글자로 정했다.
+- 같은 `id`가 이미 있으면 `-2`, `-3`…을 붙인다. 틀(`layout.html`, `sidebar.html`)의 `id`도 이미 있는 것으로 친다. 그 목록이 `templates::FRAME_IDS`다. 틀에 `id`를 더하면 여기에도 더한다. 빠뜨리면 "sidebar" 같은 제목이 휴대폰 서랍(`#sidebar`)을 가로챈다. 글 페이지의 알림과 읽기 막대는 `id` 대신 `data-*` 속성으로 찾는다.
+- 제목 앞의 `#` 고리(`a[data-anchor]`)는 마우스로 쓰는 것이라 `aria-hidden`이고 Tab으로 가지 않는다. 키보드와 읽기 프로그램은 차례로 간다.
+- 차례는 그 `id`로 가는 링크라 자바스크립트 없이도 간다. 3단계 제목(`h4`)은 차례에 없다. 제목이 없으면 `aside.toc`도 없다.
+- 차례는 1181px부터 보인다. 사이드바를 연 채로는 1360px부터다(사이드바 300 + 여백 64 + 본문 720 + 칸 사이 96 + 차례 180). 모자라면 차례를 숨기고 본문을 가운데 둔다. 자바스크립트가 없으면 사이드바는 늘 펼쳐져 있으므로 1360px 규칙을 따른다(`html:not([data-sidebar="closed"])`).
+- 지금 읽는 제목(`aria-current="location"`)은 자바스크립트(`contents`)가 단다. 위쪽 막대 아래, 제목의 `scroll-margin-top`(72px)보다 8px 더 내려간 선을 지난 마지막 제목이다. 차례로 가면 제목이 72px에 서므로 그 제목이 바로 켜진다. 글 끝쪽 제목은 페이지가 끝나 그 선까지 못 올라오므로, 맨 아래까지 내렸으면 화면에 보이는 마지막 제목을 켜고, 차례나 `#` 고리로 누른 제목은 휠·터치·키 입력이 올 때까지 그대로 켠다.
+
+### 글 끝
+
+- "같은 카테고리의 다른 글"은 글의 카테고리(하위 포함)의 다른 공개 글 가운데 발행일 최신순 4편이다(`reading::OTHER_POSTS_IN_CATEGORY`). 다른 글이 4편보다 많으면 "N편 모두 보기"를 단다. N은 이 글까지 센 그 카테고리의 공개 글 수(`ReaderCategory::post_count`)다. 상위 카테고리가 있으면 그 경로를 제목 위에 작게 둔다.
+- 이전·다음 글은 모든 공개 글을 (발행일, 글 번호) 순으로 놓은 바로 앞과 뒤다. 글 목록의 정렬과 같다. 둘 다 없으면 그 줄이, 글 끝에 보일 것이 없으면 글 끝이 통째로 없다.
+
+### 링크 복사, 코드 복사, 읽기 막대
+
+- 위쪽 막대 오른쪽의 "링크 복사"는 `FERRY_PUBLIC_URL` 뒤에 `/posts/<글 번호>`를 붙인 주소를 복사한다(`data-copy-link`). 독자가 연 주소(쿼리, `#…`)가 아니라 늘 같은 글 주소를 나누게 하려는 것이다. 휴대폰에서는 아이콘만 보인다.
+- 코드 블록 머리의 "복사"(`data-copy-code`)는 그 블록 `pre`의 글자를 복사한다. 색칠(#42)의 표시가 있어도 `textContent`라 글자만 간다.
+- 두 단추 모두 `.needs-js`라 자바스크립트가 없으면 숨는다. 복사하면 `[data-toast]`(`role="status"`)에 잠깐 알린다.
+- 읽기 막대는 `.reading-bar`이고 자바스크립트가 `transform: scaleX(읽은 비율)`로 채운다.
+
 ## 자바스크립트
 
 - 공개 페이지의 자바스크립트는 `frontend/src/public.js` 하나다. 손으로 쓰는 파일이라 `frontend/`에 두어 주석 금지 린트가 보게 하고, 서버가 `include_str!`로 바이너리에 넣는다. CSS처럼 내용 해시를 붙인 주소(`/assets/public.js?v=<해시>`)로 1년 `immutable`로 낸다. 빌드 단계는 없다.
-- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`, `postList`, `writingRecord`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
+- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`, `postList`, `writingRecord`, `copying`, `readingBar`, `contents`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
 - 자바스크립트가 하는 일은 속성으로 드러나고 CSS가 그 속성을 본다: `html[data-js]`(스크립트가 돈다), `html[data-theme="light|dark"]`(고른 테마, 아래 "테마"), `html[data-sidebar="closed"]`(넓은 화면에서 접음), `html[data-drawer="open"]`(휴대폰 서랍이 열림), `[data-top-bar][data-title-hidden]`(제목이 막대 뒤로 감).
 - 사이드바를 접은 것은 브라우저마다 `localStorage`의 `ferry-sidebar`에 둔다. 단축키는 ⌘\ / Ctrl+\다.
 
@@ -77,7 +106,7 @@
 - Pretendard는 유니코드 범위마다 나눈 92개 파일이라, 브라우저는 페이지에 나온 글자가 든 파일만 받는다.
 - JetBrains Mono 2.304 릴리스에는 가변 WOFF2가 없다. 그래서 정적 WOFF2 4개(보통, 굵게, 기울임, 굵은 기울임)를 쓴다. 코드에는 이 넷이면 된다.
 - 코드 글꼴(`--font-mono`)은 JetBrains Mono 다음에 D2Coding, Pretendard를 둔다. JetBrains Mono에 없는 한글을 고정폭 한글 글꼴이나 본문 글꼴로 그리게 하려는 것이다.
-- 관리 화면은 서버의 `/fonts/`에서 같은 CSS를 받는다. `index.html`의 그 `<link>`에 `vite-ignore`를 달아 Vite가 번들에 넣지 않게 하고, Vite 개발 서버는 `/fonts`를 Rust 서버로 넘긴다.
+- 관리 화면은 서버의 `/fonts/`에서 같은 CSS를 받는다. `index.html`의 그 `<link>`에 `vite-ignore`를 달아 Vite가 번들에 넣지 않게 하고, Vite 개발 서버는 `/fonts`를 Rust 서버로 넘긴다. JetBrains Mono의 `@font-face`(`public/fonts.css`)는 관리 화면의 `index.css`도 가져온다. 글쓰기 화면의 코드 블록도 같은 글꼴로 그리려는 것이다. 그 안의 `/fonts/…` 주소는 Vite가 그대로 둔다.
 
 ## 색과 호버
 

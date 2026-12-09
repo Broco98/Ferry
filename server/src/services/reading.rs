@@ -5,7 +5,8 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    content,
+    clock::BLOG_TIME_ZONE,
+    content::{self, html::RenderedBody},
     error::ApiError,
     repositories::{
         self, BlogId,
@@ -230,17 +231,20 @@ pub fn category_path(categories: &[ReaderCategory], number: i64) -> Vec<&ReaderC
 }
 
 pub struct PublishedPost {
+    pub number: i64,
     pub title: String,
     pub published_on: NaiveDate,
-    pub category_name: String,
+    pub last_published_on: NaiveDate,
+    pub reading_minutes: u32,
     pub category_number: i64,
-    pub safe_body_html: String,
+    pub body: RenderedBody,
 }
 
 pub async fn post(
     pool: &PgPool,
     blog: BlogId,
     number: i64,
+    taken_ids: &[&str],
 ) -> Result<Option<PublishedPost>, ApiError> {
     let Some(row) = repositories::posts::published_by_number(pool, blog, number).await? else {
         return Ok(None);
@@ -248,10 +252,47 @@ pub async fn post(
     let blocks = content::from_prosemirror(&row.body)
         .map_err(|e| ApiError::internal(format!("글 {number}의 발행본: {e}")))?;
     Ok(Some(PublishedPost {
+        number,
         title: row.title,
         published_on: row.published_on,
-        category_name: row.category_name,
+        last_published_on: row.published_at.with_timezone(&BLOG_TIME_ZONE).date_naive(),
+        reading_minutes: content::ir::reading_minutes(&blocks),
         category_number: row.category_number,
-        safe_body_html: content::html::render(&blocks),
+        body: content::html::render(&blocks, taken_ids),
     }))
+}
+
+pub const OTHER_POSTS_IN_CATEGORY: i64 = 4;
+
+pub struct PostEnd {
+    pub other_posts: Vec<PublishedSummaryRow>,
+    pub previous: Option<PublishedSummaryRow>,
+    pub next: Option<PublishedSummaryRow>,
+}
+
+pub async fn post_end(
+    pool: &PgPool,
+    blog: BlogId,
+    post: &PublishedPost,
+    category: &ReaderCategory,
+) -> Result<PostEnd, ApiError> {
+    let other_posts = repositories::posts::published_list_in_category_except(
+        pool,
+        blog,
+        category.id,
+        post.number,
+        OTHER_POSTS_IN_CATEGORY,
+    )
+    .await?;
+    let previous =
+        repositories::posts::published_just_before(pool, blog, post.published_on, post.number)
+            .await?;
+    let next =
+        repositories::posts::published_just_after(pool, blog, post.published_on, post.number)
+            .await?;
+    Ok(PostEnd {
+        other_posts,
+        previous,
+        next,
+    })
 }

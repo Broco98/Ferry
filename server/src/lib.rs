@@ -43,6 +43,7 @@ pub async fn app(config: Config) -> anyhow::Result<Router> {
         clock: config.clock,
         blog,
         secure_cookies: config.public_url.scheme() == "https",
+        public_url: config.public_url,
         login_attempts: Default::default(),
         storage: storage::Storage::on_disk(config.media_dir),
         link_previews: Arc::new(services::link_previews::LinkPreviewer::new(

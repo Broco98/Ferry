@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @import "./theme.css";
+@import "./post-body.css";
 @import "./public/fonts.css";
 @import "./public/theme.css";
 @import "./public/frame.css";
@@ -7,10 +8,5 @@
 @import "./public/posts.css";
 @import "./public/home.css";
 @import "./public/not-found.css";
-@import "./public/post-body.css";
+@import "./public/post.css";
 @source "../../server/templates";
-@plugin "@tailwindcss/typography";
-
-@theme {
-  --font-mono: "JetBrains Mono", "D2Coding", "Pretendard Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-}

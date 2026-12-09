@@ -323,23 +323,31 @@ async fn 초안과_없는_번호는_로그인한_주인이_열어도_같은_404_
 }
 
 const ALL_BLOCKS_HTML: &str = concat!(
-    "<h2>제목 1단계</h2>\n",
+    "<h2 id=\"제목-1단계\"><a data-anchor href=\"#제목-1단계\" aria-hidden=\"true\" tabindex=\"-1\">#</a>",
+    "제목 1단계</h2>\n",
     "<p>보통 글자, <strong>굵게</strong>, <em>기울임</em>, <u>밑줄</u>, <s>취소선</s>, ",
     "<code>인라인 코드</code>, <strong><em>굵은 기울임</em></strong><br>줄바꿈 뒤 ",
     "<a href=\"https://example.com/글?a=1&amp;b=2\">링크<strong> 안의 굵은 글자</strong></a>, ",
     "<a href=\"mailto:broco@example.com\">메일</a></p>\n",
-    "<h3>제목 2단계</h3>\n",
+    "<h3 id=\"제목-2단계\"><a data-anchor href=\"#제목-2단계\" aria-hidden=\"true\" tabindex=\"-1\">#</a>",
+    "제목 2단계</h3>\n",
     "<h4>제목 3단계</h4>\n",
     "<ul><li>글머리 하나<ul><li>안의 글머리</li></ul><ol><li>안의 번호</li></ol></li>",
     "<li><strong>글머리 둘</strong></li></ul>\n",
     "<ol start=\"3\"><li>셋째부터 세는 번호</li><li></li></ol>\n",
     "<blockquote><p>인용 첫 문단</p><p>인용 둘째 문단, <em>기울임</em></p></blockquote>\n",
     "<aside data-callout><p><strong>콜아웃</strong>: 눈에 띄게 둘 말</p><p>콜아웃 둘째 문단</p></aside>\n",
-    "<div data-code-block><div data-code-language>rust</div><pre><code>fn main() {\n",
+    "<div data-code-block><div data-code-head><span data-code-language>rust</span>",
+    "<button type=\"button\" class=\"needs-js\" data-copy-code>복사</button></div>",
+    "<pre><code>fn main() {\n",
     "    println!(&quot;&lt;안녕&gt; &amp; &#39;ferry&#39;&quot;);\n",
     "}</code></pre></div>\n",
-    "<div data-code-block><pre><code>언어를 고르지 않은 코드</code></pre></div>\n",
-    "<div data-code-block><div data-code-language>plaintext</div><pre><code></code></pre></div>\n",
+    "<div data-code-block><div data-code-head><span>code</span>",
+    "<button type=\"button\" class=\"needs-js\" data-copy-code>복사</button></div>",
+    "<pre><code>언어를 고르지 않은 코드</code></pre></div>\n",
+    "<div data-code-block><div data-code-head><span data-code-language>plaintext</span>",
+    "<button type=\"button\" class=\"needs-js\" data-copy-code>복사</button></div>",
+    "<pre><code></code></pre></div>\n",
     "<hr>\n",
     "<div data-table><table>",
     "<thead><tr><th><p>머리글 칸</p></th><th><p>둘째 머리글</p></th></tr></thead>",
@@ -444,6 +452,6 @@ async fn 공개_페이지의_모양은_서버가_함께_낸다(pool: PgPool) {
     let content_type = reply.headers["content-type"].to_str().unwrap();
     assert!(content_type.starts_with("text/css"), "{content_type}");
     let css = reply.text();
-    assert!(css.contains(".prose"));
+    assert!(css.contains(".post-body"));
     assert!(css.contains("data-callout"));
 }

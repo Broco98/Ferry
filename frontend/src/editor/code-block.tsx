@@ -38,8 +38,8 @@ function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewProps) {
   const unlistedLanguage = language !== '' && !(CODE_LANGUAGES as readonly string[]).includes(language)
 
   return (
-    <NodeViewWrapper className="code-block">
-      <div contentEditable={false} className="code-block-language">
+    <NodeViewWrapper className="code-block" data-code-block="">
+      <div contentEditable={false} className="code-block-language" data-code-head="">
         <select
           aria-label={t('postEdit.code.language')}
           value={language}

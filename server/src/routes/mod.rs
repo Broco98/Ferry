@@ -36,6 +36,7 @@ pub struct AppState {
     pub clock: Arc<dyn Clock>,
     pub(crate) blog: BlogId,
     pub secure_cookies: bool,
+    pub public_url: url::Url,
     pub login_attempts: Arc<LoginAttempts>,
     pub storage: Storage,
     pub link_previews: Arc<crate::services::link_previews::LinkPreviewer>,

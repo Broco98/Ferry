@@ -54,12 +54,16 @@ pub fn first_image(blocks: &[Block]) -> Option<&Image> {
 pub fn first_paragraph_text(blocks: &[Block]) -> Option<String> {
     blocks.iter().find_map(|block| match block {
         Block::Paragraph(text) => {
-            let joined: String = text.iter().map(|inline| inline.text.as_str()).collect();
-            let flat = joined.split_whitespace().collect::<Vec<_>>().join(" ");
+            let flat = plain_text(text);
             (!flat.is_empty()).then_some(flat)
         }
         _ => None,
     })
+}
+
+pub fn plain_text(text: &[Inline]) -> String {
+    let joined: String = text.iter().map(|inline| inline.text.as_str()).collect();
+    joined.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn block_characters(block: &Block) -> usize {

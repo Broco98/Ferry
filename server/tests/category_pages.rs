@@ -211,8 +211,11 @@ async fn 글_페이지와_글_목록의_카테고리_이름은_카테고리_주�
 
     let post = h.get("/posts/1").await.page();
     let links = "main a[href^='/categories/']";
-    assert_eq!(post.texts(links), ["Rust"]);
-    assert_eq!(post.attrs(links, "href"), ["/categories/2"]);
+    assert_eq!(post.texts(links), ["개발", "Rust"]);
+    assert_eq!(
+        post.attrs(links, "href"),
+        ["/categories/1", "/categories/2"]
+    );
     let category = h.get("/categories/1").await.page();
     assert_eq!(category.texts("main a.sub"), ["Rust 1"]);
     assert_eq!(category.attrs("main a.sub", "href"), ["/categories/2"]);
