@@ -38,6 +38,8 @@ imagesize = { version = "0.15", default-features = false, features = ["jpeg", "p
 scraper = "0.29" # 라이선스 ISC
 dotenvy = "0.15.7"
 encoding_rs = "0.8" # 링크 미리보기: UTF-8이 아닌 페이지(EUC-KR 등). reqwest가 이미 쓰는 크레이트
+syntect = { version = "5.3", default-features = false, features = ["parsing"] }
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-onig"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

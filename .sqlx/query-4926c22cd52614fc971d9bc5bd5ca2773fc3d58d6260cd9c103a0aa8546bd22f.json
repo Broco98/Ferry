@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.number AS \"number!\", p.published_title AS \"title!\", p.published_body AS \"body!\",\n                  p.published_on AS \"published_on!\", c.name AS category_name, c.number AS category_number\n           FROM posts p\n           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id\n           WHERE p.blog_id = $1 AND p.state = 'public'\n           ORDER BY (CASE WHEN $2 THEN 1 ELSE -1 END) * (p.published_on - DATE '1970-01-01') DESC,\n                    (CASE WHEN $2 THEN 1 ELSE -1 END) * p.number DESC\n           LIMIT $3 OFFSET $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "body!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_body"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "published_on!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_on"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "category_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "category_number",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "4926c22cd52614fc971d9bc5bd5ca2773fc3d58d6260cd9c103a0aa8546bd22f"
+}

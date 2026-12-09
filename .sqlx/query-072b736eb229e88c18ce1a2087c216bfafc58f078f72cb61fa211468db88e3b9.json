@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.number AS \"number!\", p.published_title AS \"title!\",\n                  p.published_on AS \"published_on!\"\n           FROM posts p\n           WHERE p.blog_id = $1 AND p.state = 'public'\n             AND (p.published_on, p.number) < ($2::date, $3::bigint)\n           ORDER BY p.published_on DESC, p.number DESC\n           LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "published_on!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "072b736eb229e88c18ce1a2087c216bfafc58f078f72cb61fa211468db88e3b9"
+}

@@ -2,6 +2,7 @@ pub mod clock;
 pub mod config;
 pub mod content;
 pub mod error;
+mod fonts;
 mod models;
 mod repositories;
 mod routes;
@@ -26,6 +27,9 @@ pub async fn app(config: Config) -> anyhow::Result<Router> {
     let profile = BlogProfile {
         name: config.blog_name,
         description: config.blog_description,
+        tagline: config.blog_tagline,
+        threads_url: config.threads_url,
+        github_url: config.github_url,
     };
     let blog = services::blogs::prepare(
         &config.pool,
@@ -39,6 +43,7 @@ pub async fn app(config: Config) -> anyhow::Result<Router> {
         clock: config.clock,
         blog,
         secure_cookies: config.public_url.scheme() == "https",
+        public_url: config.public_url,
         login_attempts: Default::default(),
         storage: storage::Storage::on_disk(config.media_dir),
         link_previews: Arc::new(services::link_previews::LinkPreviewer::new(

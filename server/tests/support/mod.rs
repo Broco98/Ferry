@@ -38,6 +38,7 @@ pub use prepare::*;
 pub const PASSWORD: &str = "test-owner-password";
 pub const BLOG_NAME: &str = "broco의 블로그";
 pub const BLOG_DESCRIPTION: &str = "생각을 모으고 글을 씁니다";
+pub const BLOG_TAGLINE: &str = "서버 개발을 공부하며 배운 것을 정리합니다";
 pub const SESSION_COOKIE: &str = "ferry_session";
 pub const ADMIN_INDEX_MARK: &str = "ferry-admin-test-index";
 pub const CLOCK_START: &str = "2026-12-04T10:00:00+09:00";
@@ -47,6 +48,9 @@ pub struct Setup {
     pub password: String,
     pub blog_name: String,
     pub blog_description: String,
+    pub blog_tagline: String,
+    pub threads_url: String,
+    pub github_url: String,
     pub public_url: String,
     pub fake_pages: Vec<SocketAddr>,
 }
@@ -57,6 +61,9 @@ impl Default for Setup {
             password: PASSWORD.into(),
             blog_name: BLOG_NAME.into(),
             blog_description: BLOG_DESCRIPTION.into(),
+            blog_tagline: BLOG_TAGLINE.into(),
+            threads_url: String::new(),
+            github_url: String::new(),
             public_url: "http://localhost:3000".into(),
             fake_pages: Vec::new(),
         }
@@ -151,6 +158,7 @@ impl Harness {
         let profile = ferry::BlogProfile {
             name: "다른 블로그".to_owned(),
             description: "다른 주인의 블로그".to_owned(),
+            ..ferry::BlogProfile::default()
         };
         let token = ferry::test_support::another_blog_owner_session(
             &self.pool,
@@ -337,6 +345,9 @@ async fn start(
         owner_password: setup.password.clone(),
         blog_name: setup.blog_name.clone(),
         blog_description: setup.blog_description.clone(),
+        blog_tagline: setup.blog_tagline.clone(),
+        threads_url: setup.threads_url.clone(),
+        github_url: setup.github_url.clone(),
         public_url: setup.public_url.parse().expect("서버 주소"),
         media_dir: media.path().to_owned(),
         admin_dir: admin.path().to_owned(),

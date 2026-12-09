@@ -1,0 +1,75 @@
+.not-found {
+  padding-top: 12vh;
+  text-align: center;
+}
+
+.not-found-code {
+  margin: 0 0 10px;
+  color: var(--fg3);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.not-found h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.not-found-help {
+  margin: 0 0 24px;
+  color: var(--fg2);
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.not-found-actions .btn {
+  height: 38px;
+  padding: 0 15px;
+  font-size: 14px;
+}
+
+.not-found-recent {
+  max-width: 440px;
+  margin: 56px auto 0;
+  text-align: left;
+}
+
+.not-found-recent h2 {
+  margin: 0 0 4px;
+  color: var(--fg-label);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.not-found-recent a {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.not-found-recent .title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.not-found-recent time {
+  flex: none;
+  color: var(--fg3);
+  font-size: 13.5px;
+}

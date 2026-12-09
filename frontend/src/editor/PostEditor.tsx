@@ -58,7 +58,7 @@ export function PostEditor({ initialContent, onChange }: PostEditorProps) {
     onUpdate: ({ editor }) => {
       if (initialContentFits) onChange(editor.getJSON())
     },
-    editorProps: { attributes: { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox' } },
+    editorProps: { attributes: { 'aria-label': label, 'aria-multiline': 'true', role: 'textbox', class: 'post-body' } },
   })
 
   if (!initialContentFits) {

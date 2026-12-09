@@ -11,7 +11,7 @@ use crate::{
         self, BlogId,
         posts::{PostRow, PostSummaryRow},
     },
-    services,
+    services::{self, writing_records::PostText},
     storage::Storage,
 };
 
@@ -60,6 +60,8 @@ pub async fn update(
     if current.version != seen_version {
         return Ok(Edited::Conflict(current));
     }
+    let blocks_before = content::from_prosemirror(&current.body)
+        .map_err(|e| ApiError::internal(format!("글 {id}의 본문: {e}")))?;
     let post = repositories::posts::update(
         &mut *tx,
         blog,
@@ -83,6 +85,20 @@ pub async fn update(
         blog,
         ImageUser::PostBody(id),
         &content::ir::images(&blocks),
+    )
+    .await?;
+    services::writing_records::record_edit(
+        &mut tx,
+        clock,
+        blog,
+        PostText {
+            title: &current.title,
+            body: &blocks_before,
+        },
+        PostText {
+            title: &edit.title,
+            body: &blocks,
+        },
     )
     .await?;
     tx.commit().await?;
@@ -125,6 +141,7 @@ pub async fn publish(
         &content::ir::images(&blocks),
     )
     .await?;
+    services::writing_records::record_publish(&mut tx, clock, blog).await?;
     tx.commit().await?;
     Ok(Edited::Saved(post))
 }

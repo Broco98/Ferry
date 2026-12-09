@@ -1,3 +1,4 @@
+pub mod blog_info;
 pub mod blogs;
 pub mod cards;
 pub mod categories;
@@ -8,3 +9,4 @@ pub mod password;
 pub mod posts;
 pub mod reading;
 pub mod sessions;
+pub mod writing_records;

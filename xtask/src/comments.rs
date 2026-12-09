@@ -13,6 +13,8 @@ pub enum Language {
 
 const GENERATED: &[&str] = &["frontend/src/api/types/", "server/static/", ".sqlx/"];
 
+const VENDORED_FONTS: &str = "server/fonts/";
+
 const MERGED_MIGRATIONS: &[&str] = &[
     "20261204135305_blogs_owners_sessions.sql",
     "20261204141306_posts.sql",
@@ -27,7 +29,7 @@ const MERGED_MIGRATIONS: &[&str] = &[
 ];
 
 pub fn language_of(path: &str) -> Option<Language> {
-    if GENERATED.iter().any(|prefix| path.starts_with(prefix)) {
+    if GENERATED.iter().any(|prefix| path.starts_with(prefix)) || path.starts_with(VENDORED_FONTS) {
         return None;
     }
     if let Some(name) = path.strip_prefix("server/migrations/")
@@ -104,6 +106,14 @@ mod tests {
         ] {
             assert_eq!(language_of(path), None, "{path}");
         }
+    }
+
+    #[test]
+    fn 받은_그대로_두는_글꼴_배포_파일은_보지_않는다() {
+        assert_eq!(
+            language_of("server/fonts/pretendard-1.3.9/pretendardvariable-dynamic-subset.css"),
+            None
+        );
     }
 
     #[test]

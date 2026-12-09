@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO writing_records (blog_id, written_on, amount) VALUES ($1, $2, $3)\n         ON CONFLICT (blog_id, written_on)\n         DO UPDATE SET amount = writing_records.amount + EXCLUDED.amount",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b67bcd1f59defdbdc4ca64554cb309f6abfd96cb3c9174e2d685904be5a67e78"
+}

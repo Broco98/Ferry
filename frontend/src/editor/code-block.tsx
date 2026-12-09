@@ -1,34 +1,15 @@
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react'
 import { useTranslation } from 'react-i18next'
-
-export const CODE_LANGUAGES = [
-  'bash',
-  'c',
-  'cpp',
-  'csharp',
-  'css',
-  'diff',
-  'go',
-  'html',
-  'java',
-  'javascript',
-  'json',
-  'kotlin',
-  'markdown',
-  'python',
-  'ruby',
-  'rust',
-  'sql',
-  'swift',
-  'toml',
-  'typescript',
-  'yaml',
-] as const
+import { codeHighlight } from './code-highlight'
+import { CODE_LANGUAGES } from './code-languages'
 
 export const CodeBlockWithLanguage = CodeBlock.extend({
   addNodeView() {
     return ReactNodeViewRenderer(CodeBlockView)
+  },
+  addProseMirrorPlugins() {
+    return [...(this.parent?.() ?? []), codeHighlight(this.name)]
   },
 })
 
@@ -38,8 +19,8 @@ function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewProps) {
   const unlistedLanguage = language !== '' && !(CODE_LANGUAGES as readonly string[]).includes(language)
 
   return (
-    <NodeViewWrapper className="code-block">
-      <div contentEditable={false} className="code-block-language">
+    <NodeViewWrapper className="code-block" data-code-block="">
+      <div contentEditable={false} className="code-block-language" data-code-head="">
         <select
           aria-label={t('postEdit.code.language')}
           value={language}

@@ -1,0 +1,49 @@
+.hover-fill:hover {
+  background: var(--hover);
+}
+
+.hover-inline {
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: background 0.12s;
+}
+
+.hover-inline:hover {
+  background: var(--hover);
+}
+
+.hover-row {
+  position: relative;
+  isolation: isolate;
+}
+
+.hover-row::before {
+  content: "";
+  position: absolute;
+  inset: 5px -12px;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.hover-row:hover::before {
+  opacity: 1;
+}
+
+.hover-card {
+  border: 1px solid var(--line);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.hover-card:hover {
+  border-color: color-mix(in srgb, var(--fg3) 55%, var(--line));
+  box-shadow: var(--lift-shadow);
+  transform: translateY(-2px);
+}

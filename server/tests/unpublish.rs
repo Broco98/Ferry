@@ -109,7 +109,10 @@ async fn 비공개_글을_다시_발행하면_그때의_글이_같은_글_주소
     assert_eq!(reply.status, StatusCode::OK);
     let page = reply.page();
     assert_eq!(page.texts("h1"), ["고친 제목"]);
-    assert_eq!(page.attrs("time", "datetime"), ["2026-12-04"]);
+    assert_eq!(
+        page.attrs("main .v-meta > time", "datetime"),
+        ["2026-12-04"]
+    );
     assert!(
         page.source.contains("<p>고친 제목의 본문</p>"),
         "{}",

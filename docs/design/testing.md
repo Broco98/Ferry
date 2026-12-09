@@ -6,7 +6,8 @@
 
 - 서버 HTTP 테스트는 `ferry::app(Config)`로 서버를 통째로 띄우고 응답만 본다. `Harness.pool`은 API로 할 수 없는 준비에만 쓰고, 결과를 확인할 때는 쓰지 않는다.
 - 서버 코드는 지금 시각을 `Clock`으로만 얻는다(`Utc::now()`를 직접 부르지 않는다). 테스트가 시계를 움직여 시간 규칙을 본다.
-- `ferry::test_support`는 통합 테스트가 API로 할 수 없는 준비만 한다. 서버 코드는 부르지 않는다. 로그인 API는 서버가 뜰 때 정한 블로그만 보므로, 둘째 블로그의 주인은 API로 로그인할 수 없다. 그래서 `Harness::another_blog`가 둘째 블로그와 그 주인의 세션을 DB에 바로 만든다(`another_blog_owner_session`).
+- `ferry::test_support`는 통합 테스트가 API로 할 수 없는 준비만 한다. 결과를 읽지 않는다. 서버 코드는 부르지 않는다. 로그인 API는 서버가 뜰 때 정한 블로그만 보므로, 둘째 블로그의 주인은 API로 로그인할 수 없다. 그래서 `Harness::another_blog`가 둘째 블로그와 그 주인의 세션을 DB에 바로 만든다(`another_blog_owner_session`). 둘째 블로그의 홈은 열 수 없으므로, 블로그마다 따로인지는 첫 블로그의 홈에 둘째 블로그의 것이 없는 것으로 본다.
+- 글쓰기 기록은 홈의 칸으로만 읽는다(`writing_records.rs`). 칸에는 쓴 양이 아니라 단계(`level-0`~`level-4`)만 나오므로, 글자 수를 정확히 세는지는 단계가 바뀌는 경계(299자와 300자 등)에 맞춰 쓴 양을 만들어 본다.
 - `server/tests/fixtures/all-blocks.json`은 글쓰기 화면이 지원하는 모든 블록과 글자 서식을 Tiptap이 내놓는 모양 그대로 담는다. 블록을 더하면 이 파일에도 더한다.
 - `public_pages.rs`의 `ALL_BLOCKS_HTML`은 손으로 적은 기대값이다. 렌더 결과를 그대로 복사해 맞추지 않는다.
 - 그림 픽스처의 그림 주소 파일 이름은 그 파일 내용의 SHA-256(`shasum -a 256`)이다. 픽스처 그림을 바꾸면 `images.rs`의 `OWNERSHIP_PNG_SHA256_URL`, `all-blocks.json`, `ALL_BLOCKS_HTML`을 함께 고친다.
@@ -22,6 +23,7 @@
 - 이 화면이 모르는 블록(더 새 Ferry가 저장한 것)은 서버도 모르므로 API로 만들 수 없다. `page.route`로 카드 응답이나 409 응답의 지금 글에 블록을 넣어 흉내 낸다.
 - E2E의 사진은 ImageMagick이나 exiftool 없이 만든다. 브라우저 canvas로 JPEG를 그리고, Node에서 GPS가 든 EXIF APP1 세그먼트를 끼운다(`e2e/photo.ts`). 검사하는 컴퓨터에 그림 도구가 없어도 돌게 하려는 것이다.
 - E2E는 Pixel 7(Chromium) 하나로만 돈다. 그래서 그림을 WebP로 다시 인코딩하는 경로만 보고, WebP를 만들지 못하는 브라우저가 JPEG로 올리는 경로는 보지 않는다.
+- 넓은 화면과 자바스크립트를 끈 브라우저가 필요한 테스트(`blog-frame.spec.ts`)는 프로젝트를 늘리지 않고 그 테스트 안에서 `browser.newContext`로 따로 연다. 새 컨텍스트는 설정의 `use`를 물려받지 않으므로 `baseURL`을 넘긴다.
 
 ## E2E를 짤 때의 함정
 

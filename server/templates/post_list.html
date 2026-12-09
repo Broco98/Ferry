@@ -1,22 +1,12 @@
-{% if posts.is_empty() %}
-<p class="text-muted-foreground">아직 공개한 글이 없습니다.</p>
-{% else %}
-<ol class="flex flex-col divide-y divide-border">
-{% for post in posts %}
-<li class="py-5 first:pt-0">
-<a href="/posts/{{ post.number }}" class="text-lg font-semibold leading-snug break-keep hover:underline">{{ post.title }}</a>
-<p class="mt-1 text-sm text-muted-foreground">
-<time datetime="{{ post.published_on }}">{{ post.published_on_text }}</time>
-<span aria-hidden="true">·</span>
-<a href="/categories/{{ post.category_number }}" class="hover:text-foreground hover:underline">{{ post.category_name }}</a>
-</p>
-</li>
-{% endfor %}
-</ol>
+<ul class="post-list" data-post-list data-view="{{ list.view_name() }}" data-sort="{{ list.sort_name() }}" data-loaded="{{ list.loaded_pages }}">
+{% include "post_items.html" %}
+</ul>
+{% if list.more_href.is_some() || list.show_end %}
+<div class="more-zone" data-more-zone>
+{% if let Some(href) = list.more_href %}
+<a class="more-button" data-more-link href="{{ href }}">더 보기</a>
+<div class="more-mark" data-more-busy hidden aria-live="polite"><span class="spin" aria-hidden="true"></span>글을 더 불러오는 중이에요</div>
 {% endif %}
-{% if newer_page.is_some() || older_page.is_some() %}
-<nav aria-label="페이지" class="mt-10 flex justify-between gap-4 text-sm">
-{% if let Some(href) = newer_page %}<a rel="prev" href="{{ href }}" class="hover:underline">← 최근 글</a>{% else %}<span></span>{% endif %}
-{% if let Some(href) = older_page %}<a rel="next" href="{{ href }}" class="hover:underline">이전 글 →</a>{% endif %}
-</nav>
+{% if list.show_end %}<div class="end-mark">{{ list.total }}편을 모두 봤어요</div>{% endif %}
+</div>
 {% endif %}

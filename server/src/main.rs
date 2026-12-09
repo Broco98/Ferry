@@ -16,6 +16,8 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let link_preview = link_preview_config()?;
+    let threads_url = optional_web_address("FERRY_THREADS_URL")?;
+    let github_url = optional_web_address("FERRY_GITHUB_URL")?;
     let pool = PgPoolOptions::new()
         .max_connections(10)
         .connect(&required("DATABASE_URL")?)
@@ -31,6 +33,9 @@ async fn main() -> anyhow::Result<()> {
         owner_password: required("FERRY_PASSWORD")?,
         blog_name: required("FERRY_BLOG_NAME")?,
         blog_description: optional("FERRY_BLOG_DESCRIPTION", ""),
+        blog_tagline: optional("FERRY_BLOG_TAGLINE", ""),
+        threads_url,
+        github_url,
         public_url: optional("FERRY_PUBLIC_URL", "http://localhost:3000")
             .parse()
             .context("FERRY_PUBLIC_URL은 http(s) 주소여야 한다")?,
@@ -130,6 +135,20 @@ fn required(key: &str) -> anyhow::Result<String> {
 
 fn optional(key: &str, default: &str) -> String {
     env::var(key).unwrap_or_else(|_| default.to_owned())
+}
+
+fn optional_web_address(key: &str) -> anyhow::Result<String> {
+    let value = optional(key, "");
+    if value.is_empty() {
+        return Ok(value);
+    }
+    let is_web_address =
+        url::Url::parse(&value).is_ok_and(|address| matches!(address.scheme(), "http" | "https"));
+    anyhow::ensure!(
+        is_web_address,
+        "{key}는 https://로 시작하는 주소이거나 비어 있어야 한다"
+    );
+    Ok(value)
 }
 
 async fn shutdown() {

@@ -1,0 +1,10 @@
+{% import "icons.html" as icons -%}
+<div class="sec-h">
+<h2>글</h2> <span class="n">{{ list.total }}</span>
+{% if list.total > 0 %}
+<div class="sec-tools"><div class="list-tools">
+<a class="sortb" data-sort-link href="{{ list.sort_href }}" title="{% if list.oldest_first %}최신순으로 바꾸기{% else %}오래된순으로 바꾸기{% endif %}">{% call icons::icon("sort", 15) %}{% endcall %}<span>{% if list.oldest_first %}오래된순{% else %}최신순{% endif %}</span></a>
+<a class="vt{% if list.as_list %} is-list{% endif %}" data-view-link role="switch" aria-checked="{% if list.as_list %}true{% else %}false{% endif %}" aria-label="목록으로 보기" href="{{ list.view_href }}" title="{% if list.as_list %}카드로 보기{% else %}목록으로 보기{% endif %}"><i class="vt-thumb"></i><span class="vt-card">{% call icons::icon("grid", 16) %}{% endcall %}</span><span class="vt-list">{% call icons::icon("list", 16) %}{% endcall %}</span></a>
+</div></div>
+{% endif %}
+</div>
