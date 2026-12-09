@@ -145,7 +145,8 @@ test('넓은 화면에서 사이드바를 연 채로는 1360px부터, 접으면 
 })
 
 test('링크 복사 단추를 누르면 글 주소를 복사하고 복사했다고 알린다', async ({ page, browser, baseURL }) => {
-  const post = await publishedPost(page, '링크 복사', [paragraph('나눌 글'), code('fn main() {}')])
+  const copiedCode = 'fn main() {\n    let s = "<a> & b"; // 끝\n}'
+  const post = await publishedPost(page, '링크 복사', [paragraph('나눌 글'), code(copiedCode)])
   const reader = await browser.newContext({ baseURL, viewport: wideScreen })
   await reader.grantPermissions(['clipboard-read', 'clipboard-write'])
   const readerPage = await reader.newPage()
@@ -159,7 +160,7 @@ test('링크 복사 단추를 누르면 글 주소를 복사하고 복사했다�
   await readerPage.getByRole('button', { name: '복사', exact: true }).click()
 
   await expect(readerPage.getByRole('status')).toHaveText('코드를 복사했어요')
-  expect(await readerPage.evaluate(() => navigator.clipboard.readText())).toBe('fn main() {}')
+  expect(await readerPage.evaluate(() => navigator.clipboard.readText())).toBe(copiedCode)
   await reader.close()
 })
 

@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use super::{
+    highlight,
     ir::{
         self, Block, Code, HeadingLevel, Image, Inline, List, ListItem, ListKind, Table, TableCell,
     },
@@ -169,7 +170,18 @@ fn code(out: &mut String, code: &Code) {
 }
 
 fn code_text(out: &mut String, code: &Code) {
-    escape_into(out, &code.text);
+    for token in highlight::tokens(code.language.as_deref(), &code.text) {
+        match token.kind {
+            Some(kind) => {
+                out.push_str("<span class=\"");
+                out.push_str(kind.class());
+                out.push_str("\">");
+                escape_into(out, token.text);
+                out.push_str("</span>");
+            }
+            None => escape_into(out, token.text),
+        }
+    }
 }
 
 fn table(out: &mut String, table: &Table) {

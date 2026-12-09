@@ -1,0 +1,74 @@
+.post-body {
+  --hl-keyword: light-dark(#cf222e, #ff7b72);
+  --hl-string: light-dark(#0a3069, #a5d6ff);
+  --hl-comment: light-dark(#59636e, #8b949e);
+  --hl-function: light-dark(#8250df, #d2a8ff);
+  --hl-type: light-dark(#953800, #ffa657);
+  --hl-variable: light-dark(#0550ae, #79c0ff);
+  --hl-number: light-dark(#0550ae, #79c0ff);
+  --hl-constant: light-dark(#0550ae, #79c0ff);
+  --hl-property: light-dark(#0550ae, #79c0ff);
+  --hl-tag: light-dark(#116329, #7ee787);
+  --hl-meta: light-dark(#0550ae, #79c0ff);
+  --hl-heading: light-dark(#0550ae, #79c0ff);
+  --hl-inserted: light-dark(#116329, #aff5b4);
+  --hl-deleted: light-dark(#82071e, #ffdcd7);
+}
+
+.post-body pre .hl-keyword {
+  color: var(--hl-keyword);
+}
+
+.post-body pre .hl-string {
+  color: var(--hl-string);
+}
+
+.post-body pre .hl-comment {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+
+.post-body pre .hl-function {
+  color: var(--hl-function);
+}
+
+.post-body pre .hl-type {
+  color: var(--hl-type);
+}
+
+.post-body pre .hl-variable {
+  color: var(--hl-variable);
+}
+
+.post-body pre .hl-number {
+  color: var(--hl-number);
+}
+
+.post-body pre .hl-constant {
+  color: var(--hl-constant);
+}
+
+.post-body pre .hl-property {
+  color: var(--hl-property);
+}
+
+.post-body pre .hl-tag {
+  color: var(--hl-tag);
+}
+
+.post-body pre .hl-meta {
+  color: var(--hl-meta);
+}
+
+.post-body pre .hl-heading {
+  color: var(--hl-heading);
+  font-weight: 600;
+}
+
+.post-body pre .hl-inserted {
+  color: var(--hl-inserted);
+}
+
+.post-body pre .hl-deleted {
+  color: var(--hl-deleted);
+}

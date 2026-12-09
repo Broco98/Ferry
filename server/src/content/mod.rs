@@ -1,4 +1,5 @@
 mod from_prosemirror;
+mod highlight;
 pub mod html;
 pub mod ir;
 pub mod memo;

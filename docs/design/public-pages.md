@@ -13,7 +13,7 @@
 
 - 템플릿의 Tailwind 클래스나 `frontend/src/public.css`를 고치면 `pnpm -C frontend public-css`로 `server/static/public.css`를 다시 만들어 함께 커밋한다. `scripts/check.sh public-css`가 어긋남을 잡는다. 서버가 그 파일을 바이너리에 넣어 내므로 관리 화면을 빌드하지 않아도 공개 페이지에 모양이 있다.
 - 공개 CSS는 내용 해시를 붙인 주소(`/assets/public.css?v=<해시>`)로 걸고 1년 `immutable`로 캐시한다. CSS가 바뀌면 주소가 바뀌어서 괜찮다. 주소에서 해시를 빼면 독자 브라우저가 옛 CSS를 계속 쓴다.
-- 공개 CSS의 원본은 `frontend/src/public.css`와 그것이 모으는 `frontend/src/public/`의 파일(테마 변수, 글꼴, 틀, 호버, 글 목록, 홈, 404, 글 페이지)과 본문 모양 `frontend/src/post-body.css`다. 본문 모양은 글쓰기 화면과 같이 쓰므로 `public/` 밖에 있다([post-body.md](post-body.md)).
+- 공개 CSS의 원본은 `frontend/src/public.css`와 그것이 모으는 `frontend/src/public/`의 파일(테마 변수, 글꼴, 틀, 호버, 글 목록, 홈, 404, 글 페이지)과 본문 모양 `frontend/src/post-body.css`, 코드 색 `frontend/src/code-highlight.css`다. 본문 모양과 코드 색은 글쓰기 화면과 같이 쓰므로 `public/` 밖에 있다([post-body.md](post-body.md), [code-highlight.md](code-highlight.md)).
 - 본문에는 `@tailwindcss/typography`(`prose`)를 쓰지 않는다. 시안의 본문 모양을 그대로 적으려면 그 플러그인의 값을 거의 다 덮어야 했고, 글쓰기 화면에는 그 플러그인이 없어 두 화면이 어긋났다.
 
 ## 틀
@@ -78,7 +78,7 @@
 ### 링크 복사, 코드 복사, 읽기 막대
 
 - 위쪽 막대 오른쪽의 "링크 복사"는 `FERRY_PUBLIC_URL` 뒤에 `/posts/<글 번호>`를 붙인 주소를 복사한다(`data-copy-link`). 독자가 연 주소(쿼리, `#…`)가 아니라 늘 같은 글 주소를 나누게 하려는 것이다. 휴대폰에서는 아이콘만 보인다.
-- 코드 블록 머리의 "복사"(`data-copy-code`)는 그 블록 `pre`의 글자를 복사한다. 색칠(#42)의 표시가 있어도 `textContent`라 글자만 간다.
+- 코드 블록 머리의 "복사"(`data-copy-code`)는 그 블록 `pre`의 글자를 복사한다. 코드 색칠의 `span`이 있어도 `textContent`라 글자만 간다. 색칠은 서버가 HTML을 낼 때 하므로 자바스크립트가 없어도 색이 보인다([code-highlight.md](code-highlight.md)).
 - 두 단추 모두 `.needs-js`라 자바스크립트가 없으면 숨는다. 복사하면 `[data-toast]`(`role="status"`)에 잠깐 알린다.
 - 읽기 막대는 `.reading-bar`이고 자바스크립트가 `transform: scaleX(읽은 비율)`로 채운다.
 

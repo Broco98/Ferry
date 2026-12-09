@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "./theme.css";
 @import "./post-body.css";
+@import "./code-highlight.css";
 @import "./public/fonts.css";
 @import "./public/theme.css";
 @import "./public/frame.css";

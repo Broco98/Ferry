@@ -1,4 +1,5 @@
 .ferry-editor {
+  color-scheme: light;
   --body-text: var(--foreground);
   --body-muted: var(--muted-foreground);
   --body-faint: var(--muted-foreground);
