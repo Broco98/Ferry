@@ -8,6 +8,7 @@
 <p class="not-found-help">주소가 맞는지 확인해 주세요.</p>
 <div class="not-found-actions">
 <a class="btn solid" href="/">{% call icons::icon("home", 16) %}{% endcall %}홈으로</a>
+{% if frame.total_posts > 0 %}<a class="btn line" href="/posts">{% call icons::icon("posts", 16) %}{% endcall %}전체 글 보기</a>{% endif %}
 </div>
 {% if !frame.recent_posts.is_empty() %}
 <section class="not-found-recent" aria-labelledby="not-found-recent-title">

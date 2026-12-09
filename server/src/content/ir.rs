@@ -37,6 +37,31 @@ pub fn characters(blocks: &[Block]) -> usize {
     blocks.iter().map(block_characters).sum()
 }
 
+pub const READING_CHARACTERS_PER_MINUTE: usize = 500;
+
+pub fn reading_minutes(blocks: &[Block]) -> u32 {
+    let minutes = characters(blocks).div_ceil(READING_CHARACTERS_PER_MINUTE);
+    u32::try_from(minutes).unwrap_or(u32::MAX).max(1)
+}
+
+pub fn first_image(blocks: &[Block]) -> Option<&Image> {
+    blocks.iter().find_map(|block| match block {
+        Block::Image(image) => Some(image),
+        _ => None,
+    })
+}
+
+pub fn first_paragraph_text(blocks: &[Block]) -> Option<String> {
+    blocks.iter().find_map(|block| match block {
+        Block::Paragraph(text) => {
+            let joined: String = text.iter().map(|inline| inline.text.as_str()).collect();
+            let flat = joined.split_whitespace().collect::<Vec<_>>().join(" ");
+            (!flat.is_empty()).then_some(flat)
+        }
+        _ => None,
+    })
+}
+
 fn block_characters(block: &Block) -> usize {
     match block {
         Block::Paragraph(text) | Block::Heading(_, text) => inline_characters(text),

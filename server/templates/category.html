@@ -1,8 +1,19 @@
 {% extends "layout.html" %}
+{% import "icons.html" as icons %}
 {% block title %}{{ category_name }} · {{ frame.blog_name }}{% endblock %}
 {% block content %}
 <div class="wrap wide">
-<h1 class="mb-8 text-2xl font-bold tracking-tight break-keep">{{ category_name }}</h1>
+<nav class="path" aria-label="경로"><a href="/">홈</a>{% for crumb in frame.crumbs %}{% if let Some(href) = crumb.href %}{% call icons::icon("chevron-right", 13) %}{% endcall %}<a href="{{ href }}">{{ crumb.name }}</a>{% endif %}{% endfor %}</nav>
+<h1 class="list-h1">{{ category_name }}</h1>
+{% if !sub_categories.is_empty() %}
+<div class="sec-h"><h2>하위 카테고리</h2> <span class="n">{{ sub_categories.len() }}</span></div>
+<div class="subs">
+{% for sub in sub_categories %}
+<a class="sub" href="/categories/{{ sub.number }}">{% call icons::icon("folder", 18) %}{% endcall %}<span>{{ sub.name }}</span> <span class="count">{{ sub.post_count }}</span></a>
+{% endfor %}
+</div>
+{% endif %}
+{% include "post_section_head.html" %}
 {% include "post_list.html" %}
 </div>
 {% endblock %}

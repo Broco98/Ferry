@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% import "icons.html" as icons %}
 {% block content %}
 <div class="wrap wide">
 <section class="home-hero">
@@ -11,6 +12,18 @@
 {% if !blog_description.is_empty() %}
 <p class="mb-12 text-muted-foreground break-keep">{{ blog_description }}</p>
 {% endif %}
-{% include "post_list.html" %}
+<section class="home-recent" aria-labelledby="home-recent-title">
+<div class="home-bar">
+<h2 id="home-recent-title" class="home-title">최근 글</h2>
+{% if frame.total_posts > 0 %}<a class="more-link" href="/posts">전체 글 {{ frame.total_posts }}편 보기{% call icons::icon("chevron-right", 15) %}{% endcall %}</a>{% endif %}
+</div>
+{% if list.items.is_empty() %}
+<div class="empty-box">{% call icons::icon("posts", 22) %}{% endcall %}<p>아직 공개한 글이 없어요.</p></div>
+{% else %}
+<ul class="post-list" data-view="card">
+{% include "post_items.html" %}
+</ul>
+{% endif %}
+</section>
 </div>
 {% endblock %}

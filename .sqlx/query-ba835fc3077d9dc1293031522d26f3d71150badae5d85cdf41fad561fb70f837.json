@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.number AS \"number!\", p.published_title AS \"title!\",\n                  p.published_on AS \"published_on!\", c.name AS category_name, c.number AS category_number\n           FROM posts p\n           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id\n           WHERE p.blog_id = $1 AND p.state = 'public' AND (c.id = $2 OR c.parent_id = $2)\n           ORDER BY p.published_on DESC, p.number DESC\n           LIMIT $3 OFFSET $4",
+  "query": "SELECT p.number AS \"number!\", p.published_title AS \"title!\", p.published_body AS \"body!\",\n                  p.published_on AS \"published_on!\", c.name AS category_name, c.number AS category_number\n           FROM posts p\n           JOIN categories c ON c.blog_id = p.blog_id AND c.id = p.published_category_id\n           WHERE p.blog_id = $1 AND p.state = 'public' AND (c.id = $2 OR c.parent_id = $2)\n           ORDER BY (CASE WHEN $3 THEN 1 ELSE -1 END) * (p.published_on - DATE '1970-01-01') DESC,\n                    (CASE WHEN $3 THEN 1 ELSE -1 END) * p.number DESC\n           LIMIT $4 OFFSET $5",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "body!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "posts",
+            "name": "published_body"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "published_on!",
         "type_info": "Date",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "category_name",
         "type_info": "Text",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "category_number",
         "type_info": "Int8",
         "origin": {
@@ -63,6 +74,7 @@
       "Left": [
         "Uuid",
         "Uuid",
+        "Bool",
         "Int8",
         "Int8"
       ]
@@ -71,9 +83,10 @@
       true,
       true,
       true,
+      true,
       false,
       false
     ]
   },
-  "hash": "68fa22ad1709c2a5524b5111dd97595e88c7f28e60998956f45807cfb9f8c5c3"
+  "hash": "ba835fc3077d9dc1293031522d26f3d71150badae5d85cdf41fad561fb70f837"
 }

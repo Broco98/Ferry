@@ -42,7 +42,7 @@ async fn 공개_글(h: &Harness, owner: &Session, title: &str, category: &str) -
 }
 
 fn 글_제목(page: &Page) -> Vec<String> {
-    page.texts("main a[href^='/posts/']")
+    page.texts("main .card .cv-title, main .card h3")
 }
 
 fn 카테고리_목록(page: &Page) -> Vec<(String, String)> {
@@ -92,7 +92,7 @@ async fn 카테고리_글_목록에는_그_카테고리와_하위_카테고리�
     assert_eq!(page.texts("h1"), ["개발"]);
     assert_eq!(글_제목(&page), ["소유권", "개발 이야기"]);
     assert_eq!(
-        page.attrs("main time", "datetime"),
+        page.attrs("main .card time", "datetime"),
         ["2026-12-05", "2026-12-04"]
     );
     let rust_page = h.get("/categories/2").await.page();
@@ -101,7 +101,34 @@ async fn 카테고리_글_목록에는_그_카테고리와_하위_카테고리�
 }
 
 #[sqlx::test]
-async fn 카테고리_글_목록은_한_페이지에_20개씩_나뉘고_같은_때_발행한_글은_나중_것이_위다(
+async fn 카테고리_글_목록은_경로와_하위_카테고리_구역과_글_구역_순서로_수를_구역_머리에_둔다(
+    pool: PgPool,
+) {
+    let h = Harness::new(pool).await;
+    let owner = h.log_in().await;
+    let dev = 카테고리(&h, &owner, "개발").await;
+    let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await;
+    let go = 하위_카테고리(&h, &owner, "Go", &dev).await;
+    하위_카테고리(&h, &owner, "빈 하위", &dev).await;
+    공개_글(&h, &owner, "개발 이야기", &dev).await;
+    공개_글(&h, &owner, "소유권", &rust).await;
+    공개_글(&h, &owner, "고루틴", &go).await;
+
+    let top = h.get("/categories/1").await.page();
+    let sub = h.get("/categories/2").await.page();
+
+    assert_eq!(top.texts("main .sec-h h2"), ["하위 카테고리", "글"]);
+    assert_eq!(top.texts("main .sec-h .n"), ["2", "3"]);
+    assert_eq!(top.texts("main a.sub"), ["Rust 1", "Go 1"]);
+    assert_eq!(top.texts("main nav.path a"), ["홈"]);
+    assert_eq!(sub.texts("main .sec-h h2"), ["글"]);
+    assert_eq!(sub.texts("main .sec-h .n"), ["1"]);
+    assert_eq!(sub.texts("main nav.path a"), ["홈", "개발"]);
+    assert!(!top.text().contains("글 3개"));
+}
+
+#[sqlx::test]
+async fn 카테고리_글_목록은_20편씩_이어_붙고_같은_때_발행한_글은_나중_것이_위다(
     pool: PgPool,
 ) {
     let h = Harness::new(pool).await;
@@ -113,19 +140,18 @@ async fn 카테고리_글_목록은_한_페이지에_20개씩_나뉘고_같은_�
         공개_글(&h, &owner, &format!("글 {n}"), category).await;
     }
 
-    let first = h.get("/categories/1").await.page();
-    let second = h.get("/categories/1?page=2").await.page();
+    let first = h.get("/categories/1?sort=old").await.page();
+    let second = h.get("/categories/1?page=2&sort=old").await.page();
 
-    let expected: Vec<String> = (2..=21).rev().map(|n| format!("글 {n}")).collect();
+    let expected: Vec<String> = (1..=20).map(|n| format!("글 {n}")).collect();
     assert_eq!(글_제목(&first), expected);
     assert_eq!(
-        first.attrs("a[rel='next']", "href"),
-        ["/categories/1?page=2"]
+        first.attrs("a[data-more-link]", "href"),
+        ["/categories/1?page=2&sort=old"]
     );
-    assert!(first.attrs("a[rel='prev']", "href").is_empty());
-    assert_eq!(글_제목(&second), ["글 1"]);
-    assert_eq!(second.attrs("a[rel='prev']", "href"), ["/categories/1"]);
-    assert!(second.attrs("a[rel='next']", "href").is_empty());
+    assert_eq!(글_제목(&second), ["글 21"]);
+    assert!(second.attrs("a[data-more-link]", "href").is_empty());
+    assert_eq!(second.texts(".end-mark"), ["21편을 모두 봤어요"]);
     for missing in [
         "/categories/1?page=3",
         "/categories/1?page=0",
@@ -183,12 +209,13 @@ async fn 글_페이지와_글_목록의_카테고리_이름은_카테고리_주�
     let rust = 하위_카테고리(&h, &owner, "Rust", &dev).await;
     공개_글(&h, &owner, "소유권", &rust).await;
 
-    for path in ["/posts/1", "/", "/categories/1"] {
-        let page = h.get(path).await.page();
-        let links = "main a[href^='/categories/']";
-        assert_eq!(page.texts(links), ["Rust"], "{path}");
-        assert_eq!(page.attrs(links, "href"), ["/categories/2"], "{path}");
-    }
+    let post = h.get("/posts/1").await.page();
+    let links = "main a[href^='/categories/']";
+    assert_eq!(post.texts(links), ["Rust"]);
+    assert_eq!(post.attrs(links, "href"), ["/categories/2"]);
+    let category = h.get("/categories/1").await.page();
+    assert_eq!(category.texts("main a.sub"), ["Rust 1"]);
+    assert_eq!(category.attrs("main a.sub", "href"), ["/categories/2"]);
 }
 
 #[sqlx::test]

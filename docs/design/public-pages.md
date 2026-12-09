@@ -27,10 +27,20 @@
 - 홈 맨 위의 블로그 이름과 한 줄 소개(`.home-hero`)는 휴대폰에서만 보인다. 넓은 화면에서는 사이드바에 같은 것이 있어 화면에서 숨기되, 홈의 `h1`이므로 읽기 프로그램에는 남긴다.
 - 아이콘은 `icons.html`의 `icon(name, size)` 매크로다. askama 매크로는 `{% call icons::icon("home", 18) %}{% endcall %}`처럼 `endcall`까지 적어야 한다.
 
+## 글 목록
+
+홈의 최근 글(6편), 전체 글(`/posts`), 카테고리 글 목록은 같은 카드와 목록 조각을 쓴다(`post_items.html`, `post_list.html`, `post_section_head.html`).
+
+- 글 하나는 `<li class="post-item">` 안에 카드(`.card`)와 목록의 한 줄(`.row`)을 둘 다 담는다. 어느 쪽이 보이는지는 `ul[data-post-list]`의 `data-view`(`card`/`list`)를 CSS가 본다. 그래서 보기만 바꿀 때는 속성 하나만 바꾸고 다시 받지 않는다. 글 제목을 세는 테스트는 `.card`만 센다.
+- 읽는 시간은 `content::ir::reading_minutes`(발행본 IR의 글자 수를 분당 500자로 나눠 올림, 최소 1분)이고, 첫 그림과 첫 문단은 `content::ir::first_image`, `first_paragraph_text`다. 카드는 `services::reading::PostCard`로 만든다.
+- 글자 표지의 색은 `ReaderCategory::cover_color`다. 공개 글이 없는 카테고리까지 포함한 상위 카테고리의 번호 순서로 정해, 다른 카테고리가 비거나 채워져도 색이 바뀌지 않는다. 하위는 상위의 색을 쓴다. 색 쌍은 `posts.css`의 `.cover-color-N`에 `light-dark()`로 적는다.
+- 주소는 `?page=`(받을 묶음), `?sort=old`, `?view=list`다. 묶음은 20편이다. `?loaded=N`은 첫 묶음부터 N묶음을 한 번에 그리라는 뜻이고(최대 20묶음), 자바스크립트가 받은 만큼을 `history.replaceState`로 주소에 남긴다. 글을 열었다가 뒤로 오면 서버가 그만큼을 한 번에 그려, 브라우저가 스크롤 위치를 되살린다.
+- 무한 스크롤은 `[data-more-zone]`가 화면 아래 300px 안에 들면 `[data-more-link]`의 묶음을 받아 `[data-post-list]`의 항목과 새 `[data-more-zone]`를 가져다 붙인다. 목록용 API는 없다. 자바스크립트가 없으면 "더 보기"가 그냥 링크다. 받다가 실패하면 `data-failed`가 달려 링크가 다시 보인다.
+
 ## 자바스크립트
 
 - 공개 페이지의 자바스크립트는 `frontend/src/public.js` 하나다. 손으로 쓰는 파일이라 `frontend/`에 두어 주석 금지 린트가 보게 하고, 서버가 `include_str!`로 바이너리에 넣는다. CSS처럼 내용 해시를 붙인 주소(`/assets/public.js?v=<해시>`)로 1년 `immutable`로 낸다. 빌드 단계는 없다.
-- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
+- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`, `postList`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
 - 자바스크립트가 하는 일은 속성으로 드러나고 CSS가 그 속성을 본다: `html[data-js]`(스크립트가 돈다), `html[data-theme="light|dark"]`(고른 테마, 아래 "테마"), `html[data-sidebar="closed"]`(넓은 화면에서 접음), `html[data-drawer="open"]`(휴대폰 서랍이 열림), `[data-top-bar][data-title-hidden]`(제목이 막대 뒤로 감).
 - 사이드바를 접은 것은 브라우저마다 `localStorage`의 `ferry-sidebar`에 둔다. 단축키는 ⌘\ / Ctrl+\다.
 
@@ -95,7 +105,7 @@
 
 ### 색이 아닌 차이
 
-그림 표지의 `filter: brightness(.88)`처럼 색이 아닌 차이는 `light-dark()`로 적을 수 없다. 이런 값은 `theme.css`에 변수로 두고 아래 세 곳에 적는다. 화면 CSS는 그 변수만 쓴다. 지금은 이런 변수가 없다.
+그림 표지의 `filter: brightness(.88)`처럼 색이 아닌 차이는 `light-dark()`로 적을 수 없다. 이런 값은 `theme.css`에 변수로 두고 아래 세 곳에 적는다. 화면 CSS는 그 변수만 쓴다. 지금은 그림 표지의 `--cover-image-filter`(`posts.css`의 `.cover.img`가 쓴다) 하나다.
 
 ```css
 :root {

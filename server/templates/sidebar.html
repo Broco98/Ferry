@@ -20,6 +20,7 @@
 </div>
 <nav class="side-nav" aria-label="블로그">
 <a class="nav-item{% if frame.at_home %} on{% endif %}" href="/"{% if frame.at_home %} aria-current="page"{% endif %}>{% call icons::icon("home", 18) %}{% endcall %}<span>홈</span></a>
+<a class="nav-item{% if frame.at_all_posts %} on{% endif %}" href="/posts"{% if frame.at_all_posts %} aria-current="page"{% endif %}>{% call icons::icon("posts", 18) %}{% endcall %}<span>전체 글</span><span class="count">{{ frame.total_posts }}</span></a>
 </nav>
 {% if !frame.categories.is_empty() %}
 <nav class="side-categories" aria-label="카테고리">
@@ -62,6 +63,7 @@
 <div class="side-rail needs-js">
 <button type="button" class="ibtn" aria-label="사이드바 펼치기" title="사이드바 펼치기 (⌘\)" aria-controls="sidebar" data-sidebar-toggle>{% call icons::icon("panel", 18) %}{% endcall %}</button>
 <a class="ibtn" href="/" aria-label="홈" title="홈">{% call icons::icon("home", 18) %}{% endcall %}</a>
+<a class="ibtn" href="/posts" aria-label="전체 글 {{ frame.total_posts }}편" title="전체 글 {{ frame.total_posts }}편"{% if frame.at_all_posts %} aria-current="page"{% endif %}>{% call icons::icon("posts", 18) %}{% endcall %}</a>
 <button type="button" class="ibtn" aria-label="카테고리" title="카테고리 (사이드바 펼치기)" aria-controls="sidebar" data-sidebar-toggle>{% call icons::icon("folder", 18) %}{% endcall %}</button>
 <span class="rail-gap"></span>
 <button type="button" class="ibtn theme-toggle" aria-label="다크 모드" title="다크 모드" data-theme-toggle><span class="to-dark">{% call icons::icon("moon", 18) %}{% endcall %}</span><span class="to-light">{% call icons::icon("sun", 18) %}{% endcall %}</span></button>

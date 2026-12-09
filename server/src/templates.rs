@@ -38,6 +38,8 @@ pub struct Frame {
     pub threads_url: String,
     pub github_url: String,
     pub at_home: bool,
+    pub at_all_posts: bool,
+    pub total_posts: i64,
     pub categories: Vec<CategoryNavItem>,
     pub recent_posts: Vec<RecentPost>,
     pub crumbs: Vec<Crumb>,
@@ -80,18 +82,54 @@ pub struct Crumb {
 pub struct HomePage<'a> {
     pub frame: Frame,
     pub blog_description: &'a str,
-    pub posts: Vec<PostListItem>,
-    pub newer_page: Option<String>,
-    pub older_page: Option<String>,
+    pub list: PostListView,
 }
 
-pub struct PostListItem {
+pub struct PostCardView {
     pub number: i64,
     pub title: String,
+    pub excerpt: String,
+    pub category_name: String,
     pub published_on: NaiveDate,
     pub published_on_text: String,
-    pub category_name: String,
-    pub category_number: i64,
+    pub reading_minutes: u32,
+    pub cover_image_url: Option<String>,
+    pub cover_color: usize,
+}
+
+pub struct PostListView {
+    pub items: Vec<PostCardView>,
+    pub as_list: bool,
+    pub oldest_first: bool,
+    pub total: i64,
+    pub loaded_pages: u32,
+    pub more_href: Option<String>,
+    pub show_end: bool,
+    pub sort_href: String,
+    pub view_href: String,
+}
+
+impl PostListView {
+    pub fn view_name(&self) -> &'static str {
+        if self.as_list { "list" } else { "card" }
+    }
+
+    pub fn sort_name(&self) -> &'static str {
+        if self.oldest_first { "old" } else { "new" }
+    }
+}
+
+pub struct SubCategory {
+    pub number: i64,
+    pub name: String,
+    pub post_count: i64,
+}
+
+#[derive(Template)]
+#[template(path = "all_posts.html")]
+pub struct AllPostsPage {
+    pub frame: Frame,
+    pub list: PostListView,
 }
 
 #[derive(Template)]
@@ -111,9 +149,8 @@ pub struct PostPage<'a> {
 pub struct CategoryPage<'a> {
     pub frame: Frame,
     pub category_name: &'a str,
-    pub posts: Vec<PostListItem>,
-    pub newer_page: Option<String>,
-    pub older_page: Option<String>,
+    pub sub_categories: Vec<SubCategory>,
+    pub list: PostListView,
 }
 
 #[derive(Template)]

@@ -4,6 +4,7 @@
 @import "./public/theme.css";
 @import "./public/frame.css";
 @import "./public/hover.css";
+@import "./public/posts.css";
 @import "./public/not-found.css";
 @import "./public/post-body.css";
 @source "../../server/templates";

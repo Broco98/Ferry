@@ -1,0 +1,24 @@
+{% for post in list.items %}
+<li class="post-item">
+<a class="card hover-card" href="/posts/{{ post.number }}">
+{% if let Some(url) = post.cover_image_url %}
+<div class="cover img" style="background-image:url('{{ url }}')" role="img" aria-label="{{ post.title }}"></div>
+{% else %}
+<div class="cover cover-color-{{ post.cover_color }}"><span class="cv-cat">{{ post.category_name }}</span><span class="cv-title">{{ post.title }}</span></div>
+{% endif %}
+<div class="card-b">
+{% if post.cover_image_url.is_some() %}<h3>{{ post.title }}</h3>{% endif %}
+<p>{{ post.excerpt }}</p>
+<div class="m"><span class="c">{{ post.category_name }}</span><span class="dot" aria-hidden="true">·</span><time datetime="{{ post.published_on }}">{{ post.published_on_text }}</time><span class="dot" aria-hidden="true">·</span><span>{{ post.reading_minutes }}분</span></div>
+</div>
+</a>
+<a class="row hover-row{% if post.cover_image_url.is_none() %} nocover{% endif %}" href="/posts/{{ post.number }}">
+<div>
+<div class="row-meta"><span class="c">{{ post.category_name }}</span><span class="dot" aria-hidden="true">·</span><time datetime="{{ post.published_on }}">{{ post.published_on_text }}</time><span class="dot" aria-hidden="true">·</span><span>{{ post.reading_minutes }}분</span></div>
+<h3 class="row-title">{{ post.title }}</h3>
+<p class="row-intro">{{ post.excerpt }}</p>
+</div>
+{% if let Some(url) = post.cover_image_url %}<div class="cover img" style="background-image:url('{{ url }}')" role="img" aria-label="{{ post.title }}"></div>{% endif %}
+</a>
+</li>
+{% endfor %}

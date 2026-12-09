@@ -153,7 +153,95 @@
     },
   }
 
-  const features = [scripting, theme, drawer, sidebar, crumbs]
+  const postList = {
+    list: null,
+    zone: null,
+    busy: false,
+    observer: null,
+    state() {
+      const { view, sort, loaded } = postList.list.dataset
+      return { view, sort, loaded: Number(loaded) }
+    },
+    address(page, { view, sort, loaded }) {
+      const pairs = []
+      if (page > 1) pairs.push(`page=${page}`)
+      if (sort === 'old') pairs.push('sort=old')
+      if (view === 'list') pairs.push('view=list')
+      if (loaded > 1) pairs.push(`loaded=${loaded}`)
+      return pairs.length ? `${window.location.pathname}?${pairs.join('&')}` : window.location.pathname
+    },
+    remember() {
+      const state = postList.state()
+      const url = postList.address(1, state)
+      window.history.replaceState(window.history.state, '', url)
+    },
+    showView(view) {
+      const { list } = postList
+      list.dataset.view = view
+      const state = { ...postList.state(), loaded: 1 }
+      const switcher = document.querySelector('[data-view-link]')
+      if (switcher) {
+        switcher.classList.toggle('is-list', view === 'list')
+        switcher.setAttribute('aria-checked', String(view === 'list'))
+        switcher.title = view === 'list' ? '카드로 보기' : '목록으로 보기'
+        switcher.href = postList.address(1, { ...state, view: view === 'list' ? 'card' : 'list' })
+      }
+      const sorter = document.querySelector('[data-sort-link]')
+      if (sorter) sorter.href = postList.address(1, { ...state, sort: state.sort === 'old' ? 'new' : 'old' })
+      postList.remember()
+    },
+    async loadMore() {
+      const { zone, list } = postList
+      const link = zone.querySelector('[data-more-link]')
+      if (postList.busy || !link) return
+      postList.busy = true
+      delete zone.dataset.failed
+      zone.querySelector('[data-more-busy]')?.removeAttribute('hidden')
+      try {
+        const state = postList.state()
+        const response = await fetch(postList.address(state.loaded + 1, { ...state, loaded: 1 }), {
+          credentials: 'same-origin',
+        })
+        if (!response.ok) throw new Error(String(response.status))
+        const next = new DOMParser().parseFromString(await response.text(), 'text/html')
+        const incoming = next.querySelector('[data-post-list]')
+        if (!incoming) throw new Error('no list')
+        list.append(...[...incoming.children].map((item) => document.importNode(item, true)))
+        list.dataset.loaded = String(state.loaded + 1)
+        const incomingZone = next.querySelector('[data-more-zone]')
+        zone.replaceChildren(...(incomingZone ? [...incomingZone.children].map((c) => document.importNode(c, true)) : []))
+        postList.remember()
+      } catch {
+        zone.dataset.failed = ''
+        zone.querySelector('[data-more-busy]')?.setAttribute('hidden', '')
+      } finally {
+        postList.busy = false
+      }
+      if (!zone.dataset.failed && zone.querySelector('[data-more-link]')) {
+        postList.observer.unobserve(zone)
+        postList.observer.observe(zone)
+      }
+    },
+    ready() {
+      postList.list = document.querySelector('[data-post-list]')
+      if (!postList.list) return
+      postList.zone = document.querySelector('[data-more-zone]')
+      document.querySelector('[data-view-link]')?.addEventListener('click', (event) => {
+        event.preventDefault()
+        postList.showView(postList.list.dataset.view === 'list' ? 'card' : 'list')
+      })
+      if (!postList.zone) return
+      postList.observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) postList.loadMore()
+        },
+        { rootMargin: '0px 0px 300px 0px' },
+      )
+      postList.observer.observe(postList.zone)
+    },
+  }
+
+  const features = [scripting, theme, drawer, sidebar, crumbs, postList]
 
   for (const feature of features) feature.beforePaint?.()
 

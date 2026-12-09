@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% import "icons.html" as icons %}
+{% block title %}전체 글 · {{ frame.blog_name }}{% endblock %}
+{% block content %}
+<div class="wrap wide">
+<h1 class="list-h1">전체 글</h1>
+{% include "post_section_head.html" %}
+{% if list.total == 0 %}
+<div class="empty-box">{% call icons::icon("posts", 22) %}{% endcall %}<p>아직 공개한 글이 없어요.</p></div>
+{% else %}
+{% include "post_list.html" %}
+{% endif %}
+</div>
+{% endblock %}

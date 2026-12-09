@@ -227,7 +227,11 @@ async fn 사이드바의_최근_글은_발행일_최신순_3편이고_공개_글
     let h = Harness::new(pool).await;
     for path in ["/", "/posts/1"] {
         let page = h.get(path).await.page();
-        assert!(!page.text().contains("최근 글"), "{path}: {}", page.source);
+        assert!(
+            page.texts("aside .side-recent").is_empty(),
+            "{path}: {}",
+            page.source
+        );
     }
     let owner = h.log_in().await;
     let category = 카테고리(&h, &owner, "개발").await;
