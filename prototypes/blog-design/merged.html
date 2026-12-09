@@ -53,32 +53,133 @@
       결정(broco): 머리로 간다. 제목은 "위아래"(상위 경로를 작은 머리글로, 제목은 "Rust의 다른 글"), 목록은 "한 줄"(제목 왼쪽, 발행일 오른쪽).
         항목에 읽는 시간은 넣지 않는다. 막대 [머리 제목](?hd=)과 [줄](?hl=)에 견줘 본 나머지가 남아 있다.
     빈 화면: 막대 [공개 글 없음](?empty=1) = 공개 글이 하나도 없는 새 블로그. 홈·전체 글에 "아직 공개한 글이 없어요.", 첫 글은 "—", 나머지 0.
-    없는 페이지: 막대 [없는 페이지]. 초안·비공개 글·지운 글·없는 번호가 모두 이 한 페이지라 문구도 하나("주소가 맞는지 확인해 주세요").
+    없는 페이지: 막대 [없는 페이지]. 비공개 글·지운 글·없는 번호가 모두 이 한 페이지라 문구도 하나("주소가 맞는지 확인해 주세요").
       [홈으로][전체 글 보기]와 최근 글 3편으로 다시 길을 찾게 한다.
   주인 보기 (broco, 2026-12-06: 공간을 하나로. 관리 화면을 따로 두지 않는다): 같은 블로그를 보는 사람마다 다르게 보여 준다.
-    주인(로그인한 나)은 모든 글(초안, 비공개), 아이디어, 공개 글이 없는 카테고리까지 본다. 손님은 공개한 카테고리와 글만 본다.
-    막대 [보는 사람] 손님/주인(?owner=1). 손님이 초안·비공개 글·아이디어·숨은 카테고리 주소를 열면 "없는 페이지".
-    주인 화면: 사이드바에 [새 글], 아이디어, 초안. 목록 줄에 초안·비공개 표시. 전체 글은 모두/공개/비공개/초안으로 거른다.
-      홈 맨 위에 "이어 쓰기"(초안)와 "아이디어". 글 머리에 공개 상태 줄([공개하기], [비공개로 돌리기]). 숨은 카테고리엔 눈 감은 표시.
+    주인(로그인한 나)은 모든 글(비공개 포함), 아이디어, 공개 글이 없는 카테고리까지 본다. 손님은 공개한 카테고리와 글만 본다.
+    막대 [보는 사람] 손님/주인(?owner=1). 손님이 비공개 글·아이디어·숨은 카테고리 주소를 열면 "없는 페이지".
+    주인 화면: 목록 줄에 비공개 표시. 전체 글은 모두/공개/비공개로 거른다. 홈 맨 위에 "나만 보는 글"(비공개)과 "아이디어". 숨은 카테고리엔 눈 감은 표시.
+    주인이 글을 누르면 언제나 글쓰기 화면이 열린다(broco: 노션처럼. 겹치는 페이지는 하나만). 독자 화면은 ⋯ 의 [독자로 보기]로 본다.
     (예전 결정 "공개 페이지는 주인에게도 독자와 같고, 고치는 일은 관리 화면에서만"을 이걸로 바꿔 본다.)
+  "전체 글" → "전체" (broco, 2026-12-09): 사이드바, 화면 제목, 위쪽 막대 경로, 홈의 "전체 N편 보기", 없는 페이지의 [전체 보기]를 모두 "전체"로. 아래 주석의 "전체 글"은 이 화면을 말한다.
   주인 트리 (broco, 2차: 트리엔 카테고리만, 글쓰기와 카테고리 더하기는 따로):
     - 트리는 손님처럼 카테고리만 보인다. 글은 목록에서 본다. (1차엔 옵시디언처럼 글도 트리에 넣었다가 뺐다)
-    - "내 글" 옆 + 는 새 글, 폴더+ 는 새 카테고리. 위의 큰 [새 글] 단추와 트리 맨 아래 "새 글·새 카테고리" 줄은 겹쳐서 뺐다.
-    - 카테고리 줄에 마우스를 올리면 + (그 카테고리에 새 글), ⋯ (하위 카테고리, 이름 바꾸기, 지우기).
+    - 새 글과 카테고리 고치기는 사이드바 맨 아래로 옮겼다(아래 "사이드바 아래"). "내 글" 라벨과 그 옆 +, 폴더+ 는 뺐다(broco).
+      카테고리는 손님 화면처럼 라벨 없이 홈·전체 글·아이디어 바로 아래에 온다.
+    - 카테고리 줄에 마우스를 올리면 + (그 카테고리에 새 글), ⋯ (새 글, 이름 바꾸기 → 사이드바 편집, 하위 카테고리, 지우기).
     - 새 카테고리는 이름 칸이 그 자리에 바로 뜬다(Enter로 만들고 Esc로 그만).
     - 카테고리 없는 글이 있으면 트리 맨 아래에 "카테고리 없음"(주인만). 글을 목록에서 끌어 사이드바 카테고리에 놓으면 옮겨진다.
-      글 머리의 카테고리 단추로도 고른다. 카테고리 없이도 공개할 수 있게 해 두었다(손님에겐 홈과 전체 글에만).
+      글쓰기 화면의 카테고리로도 고른다. 공개하려면 카테고리가 있어야 한다. "요즘 하는 일"은 예전 시안이 남긴 카테고리 없는 공개 글이다.
+  사이드바 아래 (broco, 2026-12-09: 노션의 "사이드바 사용자 지정"처럼):
+    주인에겐 "Ferry로 만든 블로그" 자리에 [사이드바 편집], 그 위에 동그란 + [새 글 쓰기](강조색). 손님은 그대로 "Ferry로 만든 블로그".
+    새 글 쓰기: 지금 보는 카테고리(글을 보고 있으면 그 글의 카테고리)에 "제목 없음" 비공개 글을 만들고 글쓰기 화면을 연다. 접은 사이드바(아이콘 줄)에선 동그란 +.
+    사이드바 편집: 창 하나에서 사이드바에 보이는 것을 고친다. 위에서부터 사이드바 순서대로 프로필(이름, 한 줄 소개, 링크 켜고 끄기)과 카테고리.
+      카테고리: 이름은 그 자리에서 고친다(Enter, 칸 밖을 누르면 저장, Esc 되돌리기). 손잡이로 끌어 순서를 바꾸고, 다른 카테고리 가운데에 놓으면 그 아래로 들어간다.
+      ⋯ 에 하위 카테고리 만들기, 위로/아래로, 안으로 넣기/밖으로 빼기, 지우기(글이나 하위 카테고리가 남아 있으면 못 지운다). 휴대폰은 끌기 대신 ⋯ 로 옮긴다.
+      고치면 뒤의 사이드바가 바로 바뀐다. 따로 저장 단추가 없다(노션처럼).
+      유저 스토리의 "첫 버전에 없는 것"에 "블로그 소개 고치기(첫 버전은 서버 설정)"가 있다. 프로필 고치기를 첫 버전에 넣을지는 아직 안 정했다.
   떠 있는 단추 (broco: 페이지마다 하나. + 를 띄워서 누르면 글쓰기 화면):
-    아이디어 페이지가 아닌 주인 화면 오른쪽 아래에 + (새 글). 지금 보는 카테고리(글을 보고 있으면 그 글의 카테고리)에 "제목 없음" 초안을 만들고 글쓰기 화면을 연다.
-    글쓰기 화면: 발행본과 같은 모양(ADR 0015)에 제목·본문을 바로 적는다. 위에 "자동 저장됨", 머리 줄에 카테고리 고르기와 [공개하기].
+    휴대폰에서만 + (새 글). 데스크톱은 사이드바 아래 [새 글 쓰기]로 옮겼다(2026-12-09). 아이디어 페이지는 그대로 전구 단추.
+    글쓰기 화면은 아래 "글쓰기 화면" 한 곳이다(예전엔 글 페이지에서 바로 적고 공개했는데, 겹쳐서 뺐다).
   카테고리 페이지 (broco: "글 17개 · 손님에게 보이는 글 10개 · 하위 카테고리 3개" 같은 줄글은 계층이 안 보인다):
-    줄글을 없애고 구역으로 나눴다. "하위 카테고리 3" 구역(카드) → "글 17" 구역(목록). 주인은 글 구역에 모두/공개/비공개/초안 칩으로 거른다.
+    줄글을 없애고 구역으로 나눴다. "하위 카테고리 3" 구역(카드) → "글 17" 구역(목록). 주인은 글 구역에 모두/공개/비공개 칩으로 거른다.
     전체 글도 같은 모양: 제목 옆에 수, 주인은 칩.
+  처음 블로그 (broco, 2026-12-09, 막대 [블로그] 처음 = ?empty=new): 서버를 처음 띄우고 처음 로그인한 주인의 블로그. 글, 카테고리, 아이디어, 소개가 하나도 없다.
+    이름은 서버가 블로그를 만들 때 정한 것(시안은 broco). 한 줄 소개와 링크는 비어 있다.
+    홈 맨 위(주인만): "블로그를 시작해요" 세 줄. 소개 적기(그 자리로 가서 고치기) → 카테고리 만들기(사이드바 편집을 열고 새 카테고리 칸) → 첫 글 공개하기(새 글 쓰기).
+      한 일은 줄이 그어지고 몇 개 했는지 보인다. 셋 다 하면 이 칸은 사라진다. 나만 보는 글·아이디어 두 칸은 둘 다 비어 있으면 띄우지 않는다.
+    빈 화면: 전체는 "아직 글이 없어요" + [새 글 쓰기]. 아이디어는 "아직 아이디어가 없어요" + 아래 전구 단추로 적으라는 안내(찾기·정렬·태그는 숨긴다).
+      사이드바는 홈·전체·아이디어 아래가 비고, 아래쪽 [새 글 쓰기]·[사이드바 편집]은 그대로. 손님에게는 "공개 글 없음"과 같은 모습.
+    글쓰기 화면의 카테고리 고르기 → [새 카테고리]: 접힌 사이드바에 칸을 띄우던 것을 고쳤다. 고르기 창 안에서 이름을 받아 만들고 이 글을 넣는다(공개하려던 중이면 바로 공개).
+    시안: 처음 블로그에서 만든 것은 [지금]으로 돌아가면 버린다.
+  오류 화면 (broco, 2026-12-09, 막대 [오류]): 없는 페이지(404)는 이미 있다. 여기에 셋을 더했다.
+    서버 오류(500, ?err=500): 서버가 페이지를 만들다 실패했을 때. 독자와 주인이 같은 한 장을 본다.
+      DB가 멈춘 것이 원인일 수 있어서 DB 없이 그린다(main의 server_error_page와 같은 생각). 그래서 블로그 이름·사이드바·최근 글·로그인 링크가 없다.
+      "잠시 문제가 생겼어요" + [다시 시도](새로 고침) + [홈으로]. 아래에 작게 오류 번호: 서버 기록에서 그 요청을 찾는 번호다(새로 더하는 것: 서버가 요청마다 번호를 기록에 남겨야 한다).
+      서버가 아예 꺼졌거나 앞단 프록시가 막으면(502 등) Ferry가 그리는 화면이 아니다.
+    연결 끊김(?err=off, 주인만): 쓰는 중에 인터넷이 끊겼을 때. 위에 "인터넷 연결이 끊겼어요" 띠가 붙는다.
+      규칙 하나: 쓰는 것은 기다렸다가 저장하고, 바꾸는 것은 막는다.
+        쓰는 것(글 본문·제목, 아이디어, 새 아이디어, 블로그 소개)은 이 기기에 두고 연결되면 저장한다. 저장 표시는 "연결이 끊겼어요. 연결되면 저장해요".
+        바꾸는 것(공개하기, 비공개로, 지우기, 카테고리 만들기·옮기기·이름·지우기, 글의 카테고리 바꾸기, 로그아웃)은 "연결이 끊겨 …하지 못했어요" 알림만.
+      다시 연결되면 띠가 사라지고, 기다리던 것을 저장한 뒤 "다시 연결됐어요"를 띄운다.
+      실제로 "이 기기에 둔다"를 하려면 쓰던 내용을 브라우저 저장소에도 남겨야 한다(창을 닫아도 남게). 지금 main의 관리 화면엔 없다.
+      독자는 이미 연 페이지를 그대로 읽는다. 다른 페이지를 열면 브라우저가 "연결 없음"을 띄운다(Ferry 화면이 아니다).
+    저장 실패: 글쓰기엔 이미 있던 "저장하지 못했어요. 계속 쓰면 다시 저장해요"를 아이디어에도 맞췄다(막대 [아이디어 저장] 실패).
+    로그인 서버 오류: 비밀번호를 확인하다 서버가 실패하면 "서버에서 오류가 나 로그인하지 못했어요". 틀린 횟수에 넣지 않고, 친 비밀번호는 칸에 남긴다.
+  그림을 넣지 못할 때 (broco, 2026-12-09, 막대 [그림 넣기]): main과 같은 규칙. 브라우저가 그림을 줄이고(긴 변 2560px, 위치 정보 지움) 올린다.
+    JPEG, PNG, WebP, GIF만. 움직이는 그림(GIF)은 줄이지 않아서 10MB까지(서버 한도).
+    넣지 못한 그림은 넣으려던 자리에 붉은 줄로 남는다: 파일 이름, 이유, ✕(빼기). 무엇이 왜 빠졌는지 그 자리에서 보이게.
+      못 읽는 파일(HEIC, PDF 등): "그림으로 읽을 수 없는 파일이에요". 실제로는 브라우저가 읽을 수 있는지로 가른다(Safari는 HEIC를 읽어 바꾼다). 시안은 형식으로만 본다.
+      10MB 넘는 GIF: "10MB가 넘어서 넣지 못했어요".
+      올리기 실패(서버나 연결 문제): 작은 미리보기 + "올리지 못했어요" + [다시 올리기].
+    연결이 끊겼을 때 넣은 그림은 "연결되면 올려요"로 기다렸다가 다시 연결되면 올린다(쓰는 것은 기다린다는 규칙).
+    붉은 줄은 이 기기에만 있다. 저장되지 않고 독자에게도 안 보인다.
+  아이디어에서 글 시작하기 (broco, 2026-12-09): 유저 스토리엔 "첫 버전에 없는 것"이고 "영감 카드와 글은 이어지지 않는다"고 적혀 있다. 시안은 이어 본다.
+    아이디어 창 위쪽 [글로 쓰기]: 제목, 메모, 링크, 사진을 담아 비공개 새 글을 만들고 글쓰기 화면으로 간다.
+      링크는 글 안의 링크 한 줄이 된다(공개 글의 링크 미리보기는 아직 없다). 넣지 못한 그림(붉은 줄)은 가져가지 않는다.
+      태그는 가져가지 않는다(글엔 태그가 없다). 대신 태그와 이름이 같은 카테고리가 있으면 그 카테고리에 넣는다(#Rust → Rust).
+    아이디어는 지우지 않고 남긴다. 카드에 "글로 씀"이 붙고, 창의 단추는 [쓴 글 열기]가 된다. 그 글을 지우면 다시 [글로 쓰기].
+    글쓰기 화면 ⋯ 에 "시작한 아이디어 보기". 독자에게는 아무것도 보이지 않는다.
+  블로그 소개 고치기 (broco, 2026-12-09): 홈 맨 위의 블로그 소개를 그 자리에서 고친다(노션처럼. 글쓰기 화면과 같은 생각).
+    주인에겐 소개에 마우스를 올리면 옅은 바탕이 깔리고, 누르면 바로 고친다. [소개 고치기] 단추는 뺐다(글을 누르면 되니 겹친다).
+    고치는 동안 아래에 저장 표시와 글자 수. 쓰는 대로 저장되고, 칸 밖을 누르거나 Esc로 끝낸다.
+    글자, 줄바꿈, 굵게(⌘B), 링크만. 주소를 붙여 넣으면 링크가 되고, 다른 서식은 붙여 넣을 때 버린다.
+    300자까지. 한글은 조합 중에 막을 수 없어서, 넘으면 글자 수가 붉어지고 "300자를 넘어 저장을 멈췄어요". 줄이면 다시 저장한다.
+    비우면 독자의 홈에서는 소개 자리가 통째로 빠지고, 주인에겐 "블로그와 나를 소개하는 글을 적어 보세요"가 흐리게 보인다.
+    블로그 이름과 한 줄 소개는 사이드바에 있어 사이드바 편집에서 고친다. 소개는 홈에만 있어 홈에서 고친다.
+    유저 스토리의 "첫 버전에 없는 것"엔 "블로그 소개 고치기(첫 버전은 서버 설정)"가 있다. 이 시안은 그걸 첫 버전으로 당겨 본 것이다.
+  아이디어 열기 (broco, 2026-12-09): 카드를 누르면 연다(?idea=…). 데스크톱은 가운데 창, 휴대폰은 화면 전체(유저 스토리 1: 휴대폰 기준).
+    관리 화면의 카드 화면(main의 frontend/src/routes/card-edit.tsx)과 같은 동작이다.
+    - 쓰는 대로 저장(위쪽 저장 표시). 따로 저장 단추가 없다.
+    - 제목: 비우면 만든 때가 제목이다(칸에 만든 때가 흐리게 보인다). Enter는 메모로.
+    - 태그: 치고 Enter(또는 쉼표). 칸에 들어가면 "전에 쓴 태그"가 뜬다. 빈 칸에서 지우기 키는 마지막 태그를 뗀다.
+    - 메모: 글자, 링크, 그림만. / 메뉴와 글자 서식이 없다. 주소를 붙여 넣으면 링크 미리보기(한 번 가져와 둔다, 못 가져오면 주소만).
+      [사진 넣기](휴대폰은 찍기·고르기), 붙여 넣기, 끌어다 놓기로 그림. 링크와 그림은 여럿 넣을 수 있고 ✕로 뺀다.
+      시안: 주소에 nopreview가 들어 있으면 미리보기를 못 가져온 경우를 보여 준다.
+    - ⋯ : 만든 때·고친 때, 지우기. 지우기는 한 번 확인한다("되돌릴 수 없어요. 이 아이디어에만 넣은 사진도 함께 사라져요").
+    - 다른 기기와 부딪히면(막대 [아이디어 저장] 충돌) 저장을 멈추고 고르게 한다. 글쓰기 화면과 같은 줄.
+    - 닫을 때 제목·메모·링크·그림이 모두 비어 있으면 남기지 않는다(유저 스토리 1: 넷 중 하나는 있어야 카드).
+    - 카드의 연필 단추는 뺐다(카드는 누르면 열린다). 글로 쓰기는 창 위쪽 [글로 쓰기]에서 한다(위 "아이디어에서 글 시작하기").
   아이디어 (broco: 카드가 낫다, 적는 칸은 아래에 떠 있게, 채팅처럼):
     카드 격자. 적는 칸은 화면 아래에 떠 있다. Enter로 적고 Shift+Enter로 줄바꿈. #낱말은 태그, 주소는 링크 카드가 된다.
     아이디어 페이지에만 전구 단추가 떠 있고, 누르면 적는 칸이 펼쳐지고 다시 누르면(또는 Esc) 닫힌다 (broco: + 단추처럼, 펼치고 닫는 용도).
     위에 찾기, 정렬(최신순/오래된순), 태그 칩으로 거르기 (예전 관리 화면 시안에 있던 것을 되살렸다).
-  로그아웃: 아직 로그인이 없어서 뺐다(broco). 사이드바 아래는 손님과 같다.
+  로그인 (broco, 2026-12-09: "로그인부터 가자"): 서버와 관리 화면엔 이미 있다(main의 docs/design/login-and-sessions.md).
+    비밀번호 하나(아이디 없음), 세션 30일(쓰면 늘어남), 15분 안에 5번 틀리면 15분 막음, .env 비밀번호를 바꾸면 모든 기기 로그아웃.
+    시안이 정하는 것은 하나가 된 블로그에서 들어가고 나가는 길이다.
+    들어가는 문: 결정(broco) 숨은 주소. 독자 화면엔 아무것도 없고, 주인은 /login 으로 들어간다(북마크). 막대 [/login 열기]가 그 주소를 친 것과 같다.
+      견줘 본 B 작은 열쇠(사이드바 아래 "Ferry로 만든 블로그" 옆 열쇠 단추)는 ?door=key 로 볼 수 있다.
+      둘 다 "없는 페이지" 아래에 작은 [로그인]. 로그아웃한 채 비공개 글 주소를 열었을 때 돌아갈 길이다.
+      문구는 그냥 "로그인"이다(broco: "로그인이 로그인이지. 주인 로그인은 뭐야?"). 로그인하는 사람은 주인뿐이라 따로 이름 붙이지 않는다.
+    로그인 화면(?view=login, 진짜는 /login?next=…): 블로그 그림과 이름, 비밀번호 칸(보기 단추), [로그인], 30일 유지 안내, "비밀번호를 잊었어요"(.env에서 바꾼다),
+      위에 [블로그로]와 테마 단추. 틀리면 칸 아래에 "비밀번호가 맞지 않아요", 막히면 "15분 안에 풀려요".
+      "주인 로그인" 같은 부제는 없다(broco). 그림·비밀번호·단추만 남긴 간소화도 해 봤는데 "너무 간소화됐다"(broco)고 되돌렸다.
+      로그인하면 오던 곳으로 돌아간다. 이미 로그인했으면 바로 돌려보낸다. 시안 비밀번호는 ferry, 막대 [로그인]에서 틀림·잠김을 바로 본다.
+    나가는 길: 주인의 프로필 사진(초록 점 = 로그인 중)을 누르면 독자로 보기, 로그아웃, 모든 기기 로그아웃.
+      독자로 보기(?as=reader): 블로그 전체를 독자처럼 돌아다닌다. 맨 위에 "독자가 보는 모습" 줄과 [주인 화면으로]. 글 하나만 보는 [독자로 보기](?peek=1)와 같은 이름.
+      로그아웃하면 그 자리에 머문다. 주인만 보는 화면(글쓰기, 아이디어, 비공개 글, 숨은 카테고리)이면 독자에게 보이는 곳으로(공개 글이면 그 글, 아니면 홈).
+    쓰는 중에 로그인이 끝나면(막대 [저장] 로그인 끝남): 화면을 떠나지 않는다. 저장을 멈추고, 쓴 내용은 기기에 둔 채 그 자리에서 비밀번호를 받아 이어서 저장한다.
+      (지금 관리 화면은 401이면 로그인 화면으로 보낸다. 글쓰기 화면에서 그러면 쓰던 것을 잃는다)
+  글쓰기 화면 (?view=write&post=…): 주인이 글을 열면 언제나 이 화면이다(broco, 2026-12-06: 노션처럼 바로 고친다).
+    생각 (broco): 노션·옵시디언처럼 자유롭게 쓰는 나만의 공간이고, 그중 일부를 공개한다. 쓰는 것은 그냥 저장이다.
+    글은 비공개(주인만)와 공개(누구나) 둘. "초안"은 없다. 새 글은 비공개로 시작한다.
+    공개: 위쪽 막대 [공개하기] → 노션의 "웹에 공개"처럼 작은 창에서 [공개하기]. 처음 공개할 때 글 번호와 발행일이 생긴다(ADR 0018).
+      공개하려면 카테고리가 있어야 한다(없으면 카테고리 고르기가 먼저 뜨고, 고르면 바로 공개). 공개한 글은 [공개 중] → 주소, 독자로 보기, 비공개로 돌리기.
+      공개한 글도 저장하는 순간 독자에게 바뀐다(broco: 발행본, 고친 내용, 다시 발행은 없앤다). 비공개로 돌렸다 다시 공개하면 같은 주소.
+    화면: 사이드바는 아이콘 줄, 가운데엔 카테고리(제목 위, 독자 화면의 경로 자리), 제목, 본문만. 위쪽 막대엔 저장 표시, [공개하기]/[공개 중], ⋯(독자로 보기, 지우기).
+      글쓰기 화면과 독자 화면은 같은 모양(ADR 0015, Tiptap). 독자로 보기(?peek=1)는 독자 화면 위에 "독자가 보는 모습" 줄과 [고치기로 돌아가기].
+      공개 글은 지울 수 없고 먼저 비공개로. 다른 기기와 부딪치면 저장을 멈추고 고르게 한다.
+    본문은 가짜 에디터(contenteditable): / 메뉴, 글자 서식 막대, 블록 손잡이는 모양만. 그림은 끌어다 놓기·붙여 넣기·/ 메뉴로("줄이는 중 · 긴 변 2560px, 위치 정보 지움").
+      코드 블록 머리의 [언어]로 언어를 고른다. 진짜는 frontend의 Tiptap(PostEditor.tsx).
+    막대: [글] 새 글/비공개/공개/닫은 글(공개했다 비공개로 돌린 글), [저장] 그대로/실패/충돌.
+    여는 길: 사이드바 아래 [새 글 쓰기](휴대폰은 떠 있는 +), 사이드바·목록·홈에서 내 글 누르기.
+    거쳐 온 길 (코드는 지웠다):
+      1차 세 갈래. A 그대로(블로그 틀 안에서 발행본 모양대로. 카테고리는 제목 위, 상태는 제목 아래, 발행은 위쪽 막대),
+        B 집중(사이드바 없이 제목과 본문만. 발행은 따로 한 장), C 옆 칸(사이드바를 아이콘 줄로 접고 오른쪽 칸에 발행·상태·카테고리·주소·차례·분량·지우기). broco가 C를 골랐다.
+      2차 C에 고친 내용, 목록 카드, 차례 따라가기, 글쓰기 기록, 칸 접기를 더했다. → "노션처럼 쓰는데 이런 게 다 필요한가. 발행할 때 떠야 한다"(broco)
+      3차 칸엔 발행·저장·상태·차례만 두고 나머지는 발행할 때 뜨는 한 장으로. → "오른쪽 칸이 왜 필요한가. 카테고리만 고르면 된다"(broco)
+      4차 칸을 뺐다. 카테고리는 제목 위, 발행 전에 한 장으로 확인. → "발행이라는 단계가 웃기다. 그냥 저장이다. 노션처럼 쓰고 그중 일부를 공개한다. 초안이 아니라 비공개다"(broco)
+      5차(지금) 발행 확인, 발행본·고친 내용·다시 발행, 초안을 없앴다. 공개는 노션의 "웹에 공개"처럼 단추 하나. 내 글은 언제나 글쓰기 화면으로 연다.
   전체 톤: 글꼴 후보는 docs/research/korean-fonts.md의 추천(고딕 Pretendard, 명조 마루 부리 또는 Noto Serif KR, 코드 JetBrains Mono + 한글 대체).
     결정 (broco, 2026-12-05): 본문도 고딕(Pretendard), 간격은 보통(본문 17px). 그래서 막대에서 [글꼴]과 [간격]을 뺐다.
     다른 쪽은 주소에 ?font=serif|maru (명조), ?space=roomy (넉넉: 본문 18px, 줄·문단·구역 사이를 넓게)를 붙이면 아직 볼 수 있다.
@@ -521,8 +622,270 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .foot-row .made{font-size:12.5px;color:var(--fg3)}
 .foot-row .made:hover{color:var(--fg2)}
 .foot-row .ibtn{width:32px;height:32px}
+.foot-tools{display:flex;align-items:center;gap:2px}
 .side a:focus-visible,.side button:focus-visible,.side summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:7px}
 .rail .rail-gap{flex:1}
+/* 사이드바 아래 (주인): 동그란 + 새 글 쓰기, 사이드바 편집 (노션의 "사이드바 사용자 지정"처럼) */
+.side .side-foot.own{padding:6px 8px 8px}
+.sb-new,.sb-edit{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font-size:14px;cursor:pointer;min-width:0;white-space:nowrap}
+.sb-new{width:100%;color:var(--accent);font-weight:600;margin-bottom:2px}
+.sb-new:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.sb-new-ic{width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;flex:none}
+.sb-new-ic svg{stroke-width:2.6}
+.side-foot.own .foot-row{gap:2px}
+.sb-edit{flex:1;color:var(--fg2)}
+.sb-edit:hover{background:var(--hover);color:var(--fg)}
+.sb-edit svg{color:var(--fg3);flex:none}
+.side .sb-new:focus-visible,.side .sb-edit:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rail .rail-new,.rail .rail-new:hover{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--bg);margin:2px 0}
+.rail .rail-new svg{stroke-width:2.4}
+/* ───────────── 처음 블로그 ───────────── */
+.start{border:1px solid var(--line);border-radius:16px;padding:20px 22px 10px;margin:4px 0 8px;background:var(--bg)}
+.start-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
+.start-h h2{margin:0;font-size:17px;letter-spacing:-.02em}
+.start-h span{font-size:13px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.start-p{margin:0 0 8px;font-size:14px;color:var(--fg2)}
+.start-step{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}
+.start-step:first-of-type{border-top:0}
+.start-step .ck{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--fg3) 70%,var(--line));display:grid;place-items:center;color:transparent}
+.start-step .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.start-step .tx b{font-size:15px;font-weight:600}
+.start-step .tx small{font-size:13px;color:var(--fg3)}
+.start-step .go{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:600;color:var(--accent)}
+.start-step:hover .tx b{text-decoration:underline;text-underline-offset:3px}
+.start-step:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.start-step.done{cursor:default}
+.start-step.done .ck{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.start-step.done .tx b{color:var(--fg3);text-decoration:line-through}
+.start-step.done .go{display:none}
+.blank{text-align:center;padding:56px 20px 40px;color:var(--fg2)}
+.blank>svg{color:var(--fg3);display:block;margin:0 auto}
+.blank h3{margin:14px 0 6px;font-size:17px;color:var(--fg)}
+.blank p{margin:0 0 18px;font-size:14.5px;line-height:1.6}
+.blank .btn{height:38px;padding:0 15px;font-size:14px}
+#cmenu .mi-in{padding:4px 6px 2px}
+#cmenu .mi-in input{all:unset;box-sizing:border-box;width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 60%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);font-size:14px;color:var(--fg)}
+#cmenu .why.in{padding-left:9px;margin-top:6px}
+/* ───────────── 블로그 소개 고치기 (주인) ───────────── */
+.home .intro .intro-t a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.home .intro.own{position:relative;gap:8px}
+.home .intro.own .intro-t{position:relative;outline:none;border-radius:10px;padding:6px 12px;margin:-6px auto;cursor:text;transition:background .12s;caret-color:var(--accent);min-width:min(420px,100%)}
+.home .intro.own .intro-t:hover{background:var(--hover)}
+.home .intro.own .intro-t:focus{background:var(--soft);box-shadow:0 0 0 1px var(--line)}
+.home .intro.own .intro-t:empty::before{content:attr(data-ph);color:var(--fg3)}
+.home .intro.own .intro-pen{position:absolute;right:-26px;top:8px;color:var(--fg3);opacity:0;transition:opacity .12s;pointer-events:none}
+.home .intro.own .intro-t:hover .intro-pen{opacity:1}
+.intro-bar{display:none;align-items:center;justify-content:center;gap:12px;font-size:12.5px;color:var(--fg3);margin-top:10px}
+.home .intro.own:focus-within .intro-bar{display:flex}
+.intro-bar .w-save{padding:0}
+.intro-bar .n.over{color:#dc2626;font-weight:600}
+@media (max-width:860px){ .home .intro.own .intro-pen{display:none} .intro-bar .hint{display:none} }
+/* ───────────── 아이디어 열기 ───────────── */
+.icard{cursor:pointer}
+.icard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ie{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;width:min(680px,calc(100vw - 32px));height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--bg);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.ie-top{flex:none;height:52px;display:flex;align-items:center;gap:6px;padding:0 10px}
+.ie-crumb{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--fg3)}
+.ie-tr{margin-left:auto;display:flex;align-items:center;gap:2px}
+.ie-body{flex:1;overflow-y:auto;padding:8px 40px 40px;overscroll-behavior:contain}
+.ie-body .w-conflict{margin:4px 0 18px}
+.ie-title{all:unset;box-sizing:border-box;display:block;width:100%;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.35;color:var(--fg);padding:4px 0}
+.ie-title::placeholder{color:var(--fg3);opacity:.7}
+.ie-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px;min-height:30px}
+.ie-tag{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 4px 0 9px;border-radius:13px;background:var(--soft);font-size:13px;font-weight:600;color:var(--fg2)}
+.ie-tag button{all:unset;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:var(--fg3);cursor:pointer}
+.ie-tag button:hover{background:var(--active);color:var(--fg)}
+.ie-tagin{all:unset;flex:1;min-width:120px;height:26px;font-size:13.5px;color:var(--fg)}
+.ie-tagin::placeholder{color:var(--fg3)}
+.ie-sugg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.ie-sugg[hidden]{display:none}
+.ie-sugg .lbl{font-size:12px;color:var(--fg3);margin-right:2px}
+.ie-sugg .tchip{all:unset;cursor:pointer;height:24px;padding:0 9px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--fg2);display:inline-flex;align-items:center}
+.ie-sugg .tchip:hover{color:var(--fg);border-color:color-mix(in srgb,var(--fg3) 50%,var(--line))}
+.ie-memo{outline:none;position:relative;margin-top:14px;min-height:40vh;font-size:16px;line-height:1.75;color:var(--fg);caret-color:var(--accent);word-break:keep-all}
+.ie-memo p{margin:0}
+.ie-memo.is-empty::before{content:attr(data-ph);position:absolute;color:var(--fg3);pointer-events:none}
+.ie-lk{position:relative;display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 40px 12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);user-select:none}
+.ie-lk-ic{width:34px;height:34px;flex:none;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--fg3)}
+.ie-lk-t{display:flex;flex-direction:column;min-width:0;line-height:1.45}
+.ie-lk-t b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ie-lk-t small{font-size:12.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ie-lk.loading b{color:var(--fg3);font-weight:500}
+.ie-lk.bare .ie-lk-t small{font-size:14px;color:var(--fg2)}
+.ie-img{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;user-select:none}
+.ie-img img{display:block;width:100%;max-height:420px;object-fit:cover}
+.ie-img .ie-ph{height:220px}
+.ie-img.shrinking::after{content:"줄이는 중…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-size:13.5px}
+.ie-x{all:unset;position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;cursor:pointer;color:var(--fg2);background:color-mix(in srgb,var(--bg) 88%,transparent);opacity:0;transition:opacity .12s;box-shadow:0 0 0 1px var(--line)}
+.ie-lk:hover .ie-x,.ie-img:hover .ie-x,.ie-x:focus-visible{opacity:1}
+.ie-lk .ie-x{top:50%;transform:translateY(-50%);box-shadow:none}
+.ie-memo.drop-img{outline:2px dashed var(--accent);outline-offset:10px;border-radius:4px}
+.ie-foot{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);background:var(--bg)}
+.ie-foot .btn{color:var(--fg2)}
+.ie-hint{font-size:12.5px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ie-delbg{z-index:70}
+.ie-delm{z-index:71}
+@media (max-width:860px){
+  .ie{left:0;top:0;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none}
+  .ie-bg{display:none}
+  .ie-body{padding:4px 20px 32px}
+  .ie-title{font-size:23px}
+  .ie-x{opacity:1}
+  .ie-crumb{display:none}
+  .ie-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+}
+/* ───────────── 로그인 ───────────── */
+.img-fail{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px 8px 10px 10px;border:1px solid color-mix(in srgb,#dc2626 30%,var(--line));border-radius:12px;background:color-mix(in srgb,#dc2626 5%,var(--bg));user-select:none}
+.img-fail>img,.img-fail .if-ic{width:52px;height:52px;border-radius:8px;flex:none}
+.img-fail>img{object-fit:cover;opacity:.65}
+.img-fail .if-ic{display:grid;place-items:center;background:var(--side);color:var(--fg3)}
+.img-fail .if-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.45}
+.img-fail .if-t b{font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.img-fail .if-t span{color:#b91c1c}
+[data-theme=dark] .img-fail .if-t span{color:#f87171}
+.img-fail .if-act{display:flex;align-items:center;gap:2px;flex:none}
+.img-fail .btn{height:32px;padding:0 11px;font-size:13px;gap:5px}
+.prose figure.img-fail{margin:1.2em 0}
+.prose .img-fail>img{width:52px;height:52px;border:0;border-radius:8px}
+.ie-img.waiting::after{content:"연결되면 올려요";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-size:13.5px}
+.prose figure .ph-img{height:280px;border-radius:12px;border:1px solid var(--line)}
+.ie-tr .ie-write{height:32px;padding:0 11px;margin-right:4px;font-size:13.5px;gap:5px}
+.ic-post{display:inline-flex;align-items:center;gap:3px;color:var(--accent);font-weight:500}
+@media (max-width:860px){ .ie-tr .ie-write span,.img-fail .btn span{display:none} .img-fail .btn{width:34px;padding:0;justify-content:center} .ie-tr .ie-write{width:34px;padding:0;justify-content:center} }
+.er-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 20px 140px;background:var(--bg)}
+.er{max-width:440px;text-align:center}
+.er-code{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--fg3)}
+.er h1{margin:0 0 10px;font-size:28px;letter-spacing:-.025em}
+.er-sub{margin:0 0 26px;color:var(--fg2);font-size:15.5px;line-height:1.6}
+.er .btn[disabled]{opacity:.6;cursor:default}
+.er-id{margin:28px 0 0;font-size:12.5px;color:var(--fg3);display:flex;align-items:center;justify-content:center;gap:6px}
+.er-copy{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:6px;font:500 12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg2);background:var(--hover)}
+.er-copy:hover{color:var(--fg)}
+.er-copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.off-bar{position:sticky;top:0;z-index:22;height:44px;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;background:color-mix(in srgb,#d97706 10%,var(--bg));border-bottom:1px solid color-mix(in srgb,#d97706 30%,var(--line));font-size:13.5px}
+.off-bar>svg{color:#d97706;flex:none}
+.off-bar .t{color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-save.offline{color:#b45309}
+[data-theme=dark] .w-save.offline{color:#f59e0b}
+@media (max-width:860px){ .off-bar .t{display:none} }
+.lg-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px 120px;background:var(--bg);position:relative}
+.lg-top{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.lg-top .btn{color:var(--fg2)}
+form.lg{width:min(360px,100%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.lg .ava{width:56px;height:56px;font-size:22px;margin-bottom:14px}
+.lg h1{margin:0 0 28px;font-size:22px;letter-spacing:-.02em}
+.lg-sub{margin:6px 0 28px;color:var(--fg3);font-size:14px}
+.lg-f{width:100%;display:grid;gap:7px;text-align:left}
+.lg-f>span{font-size:13px;color:var(--fg2);font-weight:500}
+.lg-in{position:relative;width:100%;text-align:left}
+.lg-in input{all:unset;box-sizing:border-box;width:100%;height:46px;padding:0 46px 0 14px;border-radius:10px;border:1px solid var(--line);font-size:15px;color:var(--fg);background:var(--bg)}
+.lg-in input::placeholder{color:var(--fg3)}
+.lg-in input:focus{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.lg-in input[aria-invalid=true]{border-color:#dc2626}
+.lg-in input[aria-invalid=true]:focus{box-shadow:0 0 0 3px rgba(220,38,38,.14)}
+.lg-in input:disabled{background:var(--soft);color:var(--fg3);cursor:not-allowed}
+.lg-eye{all:unset;box-sizing:border-box;position:absolute;right:7px;top:7px;width:32px;height:32px;border-radius:7px;display:grid;place-items:center;color:var(--fg3);cursor:pointer}
+.lg-eye:hover{background:var(--hover);color:var(--fg)}
+.lg-eye:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lg-msg{width:100%;margin:9px 0 0;font-size:13.5px;line-height:1.55;color:#dc2626;text-align:left;display:flex;gap:7px;align-items:flex-start}
+.lg-msg svg{flex:none;margin-top:2px}
+.lg-msg.lock{color:#c2410c}
+[data-theme=dark] .lg-msg{color:#f87171}
+[data-theme=dark] .lg-msg.lock{color:#fb923c}
+.lg-go{width:100%;height:46px;justify-content:center;margin-top:16px;font-size:15px;border-radius:10px}
+.lg-go:disabled{opacity:.4;cursor:default}
+.lg-keep{margin:12px 0 0;font-size:12.5px;color:var(--fg3)}
+.lg-forgot{margin-top:26px;font-size:13px;color:var(--fg3);width:100%}
+.lg-forgot summary{cursor:pointer;list-style:none;display:inline-block;padding:4px 6px;border-radius:6px}
+.lg-forgot summary::-webkit-details-marker{display:none}
+.lg-forgot summary:hover{color:var(--fg2);background:var(--hover)}
+.lg-forgot p{margin:8px 0 0;padding:11px 13px;border-radius:10px;background:var(--soft);text-align:left;line-height:1.65;color:var(--fg2)}
+.lg-forgot code{font-size:12.5px;background:var(--bg);padding:1px 5px;border-radius:4px}
+.w-modal.lg-modal p{margin-bottom:14px}
+.w-modal.lg-modal .lg-msg{margin:8px 0 0;color:#dc2626;font-size:13.5px}
+.w-modal.lg-modal .lg-msg.lock{color:#c2410c}
+[data-theme=dark] .w-modal.lg-modal .lg-msg{color:#f87171}
+[data-theme=dark] .w-modal.lg-modal .lg-msg.lock{color:#fb923c}
+/* 로그인 중인 주인: 프로필 사진에 초록 점, 누르면 메뉴 */
+.ava[data-acct]{position:relative;cursor:pointer}
+.ava-on{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--side)}
+.rail .ava-on{width:9px;height:9px;right:-1px;bottom:-1px;box-shadow:0 0 0 2px var(--side)}
+.ava[data-acct]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* 독자로 보기 (블로그 전체) */
+.as-bar{position:sticky;top:0;z-index:22;height:44px;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:color-mix(in srgb,var(--accent) 9%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));font-size:13.5px}
+.as-bar>svg{color:var(--accent);flex:none}
+.as-bar .t{color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as-bar .btn{height:30px;flex:none}
+.shell.asr .top{top:44px}
+@media (max-width:860px){ .as-bar .t{display:none} }
+/* 사이드바 편집 창 */
+.sbe{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;width:min(560px,calc(100vw - 32px));max-height:min(740px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--bg);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.sbe-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 14px 14px 22px;border-bottom:1px solid var(--line)}
+.sbe-head h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.sbe-head h3 svg{color:var(--fg3)}
+.sbe-head p{margin:4px 0 0;color:var(--fg3);font-size:13px}
+.sbe-body{overflow-y:auto;padding:0 22px 24px;overscroll-behavior:contain}
+.sbe-sec{padding-top:18px}
+.sbe-sec+.sbe-sec{border-top:1px solid var(--line);margin-top:20px}
+.sbe-sec h4{margin:0 0 12px;font-size:13px;color:var(--fg2);font-weight:600;display:flex;gap:6px;align-items:baseline}
+.sbe-prof{display:flex;gap:14px;align-items:flex-start}
+.sbe-prof .ava{width:44px;height:44px;font-size:18px;margin-top:20px}
+.sbe-fields{flex:1;min-width:0;display:grid;gap:10px}
+.sbe-f{display:grid;gap:5px}
+.sbe-f>span{font-size:12px;color:var(--fg3)}
+.sbe-in{all:unset;box-sizing:border-box;width:100%;height:36px;padding:0 11px;border-radius:8px;border:1px solid var(--line);font-size:14px;color:var(--fg);background:var(--bg)}
+.sbe-in::placeholder{color:var(--fg3)}
+.sbe-in:focus{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.sbe-links{margin:14px 0 0 58px;display:grid;gap:4px}
+.sbe-link{display:flex;align-items:center;gap:10px;min-height:36px}
+.sbe-link>svg{color:var(--fg2);flex:none}
+.sbe-link b{font-weight:500;font-size:14px;width:58px;flex:none}
+.sbe-link .sbe-in{height:32px;flex:1;min-width:0;font-size:13.5px}
+.sbe-link .sbe-in:disabled{opacity:.5}
+.sbe-link .auto{flex:1;color:var(--fg3);font-size:13px}
+.sbe-sw{all:unset;box-sizing:border-box;flex:none;width:34px;height:20px;border-radius:10px;background:color-mix(in srgb,var(--fg3) 45%,var(--line));position:relative;cursor:pointer;transition:background .15s}
+.sbe-sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sbe-sw.on{background:var(--accent)}
+.sbe-sw.on::after{transform:translateX(14px)}
+.sbe-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sbe-note{margin:0 0 10px;color:var(--fg3);font-size:12.5px;line-height:1.55}
+.sbe-note.eye{display:flex;gap:6px;align-items:center;margin:12px 0 0}
+.sbe-tree{display:grid;gap:1px}
+.sbe-row{position:relative;display:flex;align-items:center;gap:4px;height:38px;padding:0 4px 0 0;border-radius:8px}
+.sbe-row:hover,.sbe-row:focus-within,.sbe-row.menu-on{background:var(--hover)}
+.sbe-row.d2{margin-left:28px}
+.sbe-row.d3{margin-left:56px}
+.sbe-grip{width:22px;height:26px;display:grid;place-items:center;color:var(--fg3);cursor:grab;flex:none;opacity:0;border-radius:5px}
+.sbe-row:hover .sbe-grip{opacity:1}
+.sbe-grip:hover{background:var(--active)}
+.sbe-row>.ic{color:var(--fg3);display:grid;flex:none;margin-right:2px}
+.sbe-name{all:unset;box-sizing:border-box;flex:1;min-width:0;height:30px;padding:0 7px;border-radius:6px;font-size:14px;color:var(--fg);cursor:text}
+.sbe-name:hover{box-shadow:inset 0 0 0 1px var(--line)}
+.sbe-name:focus{background:var(--bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--line)),0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.sbe-row .hid{margin:0 2px}
+.sbe-row .count{min-width:20px;text-align:right;margin-right:2px}
+.sbe-row .rt{width:28px;height:28px;border-radius:6px}
+.sbe-row.dragging{opacity:.4}
+.sbe-row.drop-in{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent)}
+.sbe-row.drop-before::before,.sbe-row.drop-after::after{content:"";position:absolute;left:24px;right:8px;height:2px;border-radius:1px;background:var(--accent)}
+.sbe-row.drop-before::before{top:-1.5px}
+.sbe-row.drop-after::after{bottom:-1.5px}
+.sbe-row.flash{animation:sbeflash 1.4s ease}
+@keyframes sbeflash{0%,30%{background:color-mix(in srgb,var(--accent) 16%,transparent)}100%{background:transparent}}
+.sbe-add{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:36px;padding:0 8px 0 26px;margin-top:2px;border-radius:8px;color:var(--fg3);font-size:14px;cursor:pointer;width:100%}
+.sbe-add:hover{background:var(--hover);color:var(--fg)}
+.sbe-add:focus-visible,.sbe-row .rt:focus-visible,.sbe .ibtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:860px){
+  .sbe{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:92vh;border-radius:16px 16px 0 0}
+  .sbe-head{padding:16px 10px 12px 18px}
+  .sbe-body{padding:0 16px 28px}
+  .sbe-grip{display:none}
+  .sbe-row{padding-left:6px}
+  .sbe-row.d2{margin-left:22px}
+  .sbe-add{padding-left:8px}
+  .sbe-links{margin-left:0}
+  .sbe-prof .ava{display:none}
+}
 
 /* ───────────── 사이드바 다듬기 (2차) ───────────── */
 .head-tools{display:flex;align-items:center;gap:2px}
@@ -875,6 +1238,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .nf .home-sub{margin-bottom:24px}
 .nf-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .nf-actions .btn{height:38px;padding:0 15px;font-size:14px}
+.nf-owner{margin:18px 0 0;font-size:13px;color:var(--fg3)}
+.nf-owner a{color:var(--fg2);text-decoration:underline;text-underline-offset:3px}
 .nf-recent{max-width:440px;margin:56px auto 0;text-align:left}
 .nf-recent h4{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--fg-label)}
 .nf-recent a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -946,13 +1311,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-width:860px){ .chips-h{flex-wrap:wrap;row-gap:12px} .chips-h .vis-row{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .chips-h .vis-row .tchip{flex:none} }
 .sec-h + .list-wrap,.sec-h + .grid{margin-top:4px}
 .saved{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--fg3);padding:0 8px}
-.prose[data-body]{outline:none;min-height:240px;white-space:pre-wrap;cursor:text}
-.prose[data-body]:empty::before{content:attr(data-ph);color:var(--fg3)}
 /* 떠 있는 단추: + 새 글(크게), 전구 아이디어(작게, 위) */
 .fabs{position:absolute;right:28px;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px}
 .fab{all:unset;pointer-events:auto;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .12s}
 .fab:hover{transform:translateY(-1px)}
 .fab-new{width:54px;height:54px;background:var(--fg);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.fab-new:not(.fab-idea){display:none}
+@media (max-width:860px){ .fabs .fab-new{display:grid} }
 .fab-idea{width:44px;height:44px;background:var(--bg);color:var(--fg2);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.1)}
 .fab-idea:hover{color:var(--fg)}
 .qc-b.qc-close{display:none}
@@ -973,9 +1338,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .side .tree-row.page .tw.pg{color:var(--fg3)}
 .side .tree-row.page.draft .tw.pg{color:#b7791f}
 .side .tree-row.page.on{color:var(--fg)}
-.side .tree-row.page .t.untitled,.v-title[data-title]:empty::before{color:var(--fg3)}
-.v-title[data-title]{outline:none;cursor:text}
-.v-title[data-title]:empty::before{content:attr(data-ph)}
+.side .tree-row.page .t.untitled{color:var(--fg3)}
 .ph-body{color:var(--fg3)}
 .side .tree-row.empty{color:var(--fg3);font-size:13px;cursor:default}
 .side .tree-row.empty:hover{background:none}
@@ -1006,7 +1369,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .icard .idea-lk{margin-top:10px}
 .ic-f{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:12px;font-size:12.5px;color:var(--fg3)}
 .ic-tag{color:var(--fg2);font-weight:600}
-.ic-act{all:unset;position:absolute;top:9px;right:9px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--fg3);background:var(--bg);opacity:0;cursor:pointer;transition:opacity .12s}
+.ic-act-old{all:unset;position:absolute;top:9px;right:9px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--fg3);background:var(--bg);opacity:0;cursor:pointer;transition:opacity .12s}
 .icard:hover .ic-act,.ic-act:focus-visible{opacity:1}
 .ic-act:hover{background:var(--hover);color:var(--fg)}
 .ic-img + .ic-b + .ic-act,.icard:has(.ic-img) .ic-act{box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -1026,6 +1389,93 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .qc-dock.open .qc{display:block}
 @media (max-width:860px){ .shell:not(.closed) .qc-dock{display:none} .qc-dock{padding:0 10px} .qc{border-radius:20px} .qc-hint{display:none} .igrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px} .ic-b{padding:12px 13px 11px} .icard p{font-size:14px} }
 @media (max-width:860px){ .own-home{grid-template-columns:1fr} .idea{grid-template-columns:minmax(0,1fr) 84px;gap:16px} .idea.noimg{grid-template-columns:minmax(0,1fr)} .idea-img{width:84px;height:64px} .own-bar .ob-act{margin-left:0} }
+
+/* ───────────── 글쓰기 화면 시안 ───────────── */
+.only-mi{display:none!important}
+@media (max-width:860px){ .only-mi{display:inline-flex!important} }
+.btn.danger{background:#dc2626;color:#fff}
+.btn.danger:hover{opacity:.9;background:#dc2626;color:#fff}
+.btn.danger-t,.mi.danger{color:#dc2626}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.w-title{outline:none;cursor:text;min-height:1.3em}
+.w-title:empty::before{content:attr(data-ph);color:var(--fg3)}
+.w-body{outline:none;position:relative;min-height:50vh;padding-bottom:30vh;caret-color:var(--accent)}
+.w-body.is-empty::before{content:attr(data-ph);position:absolute;left:0;top:0;color:var(--fg3);pointer-events:none;font-size:inherit;line-height:inherit}
+.w-body .codeblock .cb-head button{all:unset;cursor:pointer;color:var(--fg3);font-size:12px}
+.w-imgph{display:grid;place-items:center;height:180px;border:1.5px dashed var(--line);border-radius:12px;color:var(--fg3);font-size:14px;background:var(--side)}
+.w-save{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--fg3);padding:0 8px;white-space:nowrap;max-width:340px}
+.w-save span{overflow:hidden;text-overflow:ellipsis}
+.w-save.error,.w-save.conflict{color:#c2410c}
+.w-dot{width:7px;height:7px;border-radius:50%;background:var(--fg3);animation:wdot 1s infinite}
+@keyframes wdot{50%{opacity:.25}}
+.w-cat{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px;border-radius:8px;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer;margin-left:-9px;max-width:100%}
+.w-cat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-cat:hover{background:var(--hover)}
+.w-cat.none{color:var(--fg3);font-weight:500;border:1px dashed var(--line);margin-left:0}
+.w-cat.need{color:#c2410c;border-color:#f0b48a;background:#fff4ec}
+[data-theme=dark] .w-cat.need{background:#2a1a10}
+.w-catrow{margin:0 0 10px}
+.w-conflict{border:1px solid #f0b48a;background:#fff7f0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin:0 0 24px}
+[data-theme=dark] .w-conflict{background:#2a1a10;border-color:#6b3a1a}
+.wc-t{display:flex;gap:10px;align-items:flex-start;color:#c2410c}
+.wc-t b{color:var(--fg);font-size:14.5px}
+.wc-t p{margin:2px 0 0;color:var(--fg2);font-size:13.5px}
+.wc-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.w-conflict.banner{position:sticky;top:60px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+/* B 집중 */
+.w-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:60}
+.w-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;width:min(440px,calc(100vw - 32px));background:var(--bg);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+.w-modal h3{margin:0 0 6px;font-size:17px}
+.w-modal p{margin:0;color:var(--fg2);font-size:14.5px;line-height:1.6}
+.w-modal .wm-act{display:flex;justify-content:flex-end;gap:6px;margin-top:18px}
+.w-page{max-width:784px;margin:0 auto;padding:44px 32px 0;box-sizing:border-box}
+.w-vis.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.w-vis.on:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.wv-pop{width:300px;padding:8px 8px 10px;display:flex;flex-direction:column;gap:9px}
+.wv-h{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--fg)}
+.wv-pop p{margin:0;font-size:13.5px;color:var(--fg2);line-height:1.55}
+.wv-pop p b{color:var(--fg)}
+.wv-pop .wv-cat{display:flex;align-items:center;gap:6px;color:var(--fg)}
+.wv-cat svg{color:var(--fg3)}
+.wv-pop .wv-need{color:#c2410c}
+.wv-go{justify-content:center;height:36px;margin-top:2px}
+.wv-live{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.wv-url{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:8px;padding:3px 3px 3px 10px;font-size:13.5px;font-weight:600}
+.wv-act{display:flex;gap:6px;justify-content:space-between}
+.own-bar.peek{background:color-mix(in srgb,var(--accent) 7%,var(--bg));border-color:color-mix(in srgb,var(--accent) 28%,var(--line))}
+.own-bar.peek>span:first-child>svg{color:var(--accent)}
+/* C 옆 칸 */
+.top .ibtn.on{background:var(--active);color:var(--fg)}
+.ibtn.sm{width:26px;height:26px}
+.w-up{position:relative}
+.w-up img{opacity:.5}
+.w-upst{position:absolute;left:12px;top:12px;font-size:12.5px;background:rgba(0,0,0,.66);color:#fff;padding:4px 9px;border-radius:7px}
+.w-body.drop-img{outline:2px dashed var(--accent);outline-offset:14px;border-radius:4px}
+.w-body figcaption:has(>br:only-child)::before{content:"캡션을 적어요";color:var(--fg3)}
+.w-imgph{cursor:pointer}
+.w-imgph:hover{border-color:var(--accent);color:var(--accent)}
+/* / 메뉴, 서식 막대, 손잡이 */
+#wslash{position:fixed;z-index:70;width:260px;max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+#wslash .sl-h{font-size:12px;color:var(--fg3);padding:4px 8px 6px}
+#wslash .sl-i{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:8px;cursor:pointer}
+#wslash .sl-i.on,#wslash .sl-i:hover{background:var(--hover)}
+#wslash .sl-ic{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--fg2);flex:none;background:var(--bg)}
+#wslash b{display:block;font-size:14px;font-weight:600}
+#wslash small{display:block;font-size:12px;color:var(--fg3)}
+#wslash .sl-none{padding:10px;font-size:13.5px;color:var(--fg3)}
+#wbubble{position:fixed;z-index:70;display:flex;gap:2px;padding:4px;background:#18181b;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#wbubble button{all:unset;cursor:pointer;min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:7px;display:grid;place-items:center;color:#e4e4e7;font-size:14px;font-weight:700}
+#wbubble button:hover{background:#3f3f46;color:#fff}
+#whandle{position:fixed;z-index:40;display:flex;gap:0}
+#whandle button{all:unset;cursor:pointer;width:24px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--fg3)}
+#whandle button:hover{background:var(--hover);color:var(--fg)}
+#whandle [data-whgrip]{cursor:grab}
+@media (max-width:860px){
+  .w-page{padding:24px 20px 0}
+  .w-save.saved span,.w-save.saving span,.w-save.offline span{display:none}
+  .w-conflict.banner{top:56px}
+  .shell.wv .top .crumb{display:none}
+}
 </style>
 </head>
 <body>
@@ -1066,11 +1516,23 @@ const I = (n, s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill
 
 /* 더한 아이콘 */
 Object.assign(ICONS, {
+  refresh:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.5H15"/>',
+  wifiOff:'<path d="m3.5 3.5 17 17"/><path d="M8.6 16.1a5 5 0 0 1 5.9-.7"/><path d="M5.2 12.6a10 10 0 0 1 3.9-2.3"/><path d="M14.4 10.2a10 10 0 0 1 4.4 2.4"/><path d="M2 9a15 15 0 0 1 3.9-2.6"/><path d="M10.4 5.6A15 15 0 0 1 22 9"/><path d="M12 19.5h.01"/>',
   x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  alert:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  grip:'<circle cx="9" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="17.5" r="1.2" fill="currentColor" stroke="none"/>',
+  info:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M14.5 4v16"/>',
+  arrowDown:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+  sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   folderPlus:'<path d="M3.5 7.5a2 2 0 0 1 2-2H9l2 2h7.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
   chevD:'<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
   lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
   globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.5 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.5-3.5-8.5s1.1-6 3.5-8.5z"/>',
+  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 15.5-4.5-4.5-10 8.5"/>',
+  eye:'<path d="M3 12c.6-2.1 4-6.5 9-6.5s8.4 4.4 9 6.5c-.6 2.1-4 6.5-9 6.5S3.6 14.1 3 12z"/><circle cx="12" cy="12" r="3"/>',
+  key:'<circle cx="8" cy="15.5" r="4"/><path d="m10.9 12.6 8.6-8.6M15.5 8l2.5 2.5M18 5.5l2.5 2.5"/>',
+  logout:'<path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M9.5 16.5 5 12l4.5-4.5M5 12h10"/>',
+  devices:'<rect x="2.5" y="5" width="13" height="10" rx="1.5"/><path d="M5.5 18.5h7"/><rect x="17" y="8.5" width="4.5" height="10" rx="1.2"/>',
   eyeOff:'<path d="m3.5 3.5 17 17"/><path d="M10.4 5.7A9 9 0 0 1 12 5.5c5 0 8.4 4.4 9 6.5-.3 1-1 2.2-2 3.3M6.7 6.8C4.7 8.1 3.4 10.2 3 12c.6 2.1 4 6.5 9 6.5 1.6 0 3-.4 4.2-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   dots:'<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   draft:'<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" stroke-dasharray="2.6 2.4"/><path d="M14 3.5V8h4.5"/>',
@@ -1130,16 +1592,16 @@ POSTS.push(
   {id:'db-index', title:'인덱스를 타지 않는 쿼리 다섯 가지', cat:'db', date:'2026-09-05', read:6, links:['isolation'], intro:'함수로 감싼 컬럼, 앞에 %가 붙은 LIKE, 암묵적 형 변환. 실행 계획으로 하나씩 확인했다.'},
 );
 /* 주인만 보는 글 (broco: 개인용이 먼저, 그중에서 골라 공개한다). 손님에게는 없는 글이다.
-   state: draft 초안(한 번도 공개하지 않음, date는 마지막으로 고친 날) / private 비공개(공개했다가 숨김, 글 번호는 그대로)
-   '공부 노트'는 초안뿐이라 손님 사이드바에 없다. 'Go'도 비공개 글 하나뿐이라 손님에겐 없다. */
+   state: private 비공개(주인만). nev: 한 번도 공개하지 않은 글(글 번호가 없고 date는 마지막으로 고친 날). nev 없는 private은 공개했다 닫은 글(글 번호 그대로)
+   '공부 노트'는 비공개 글뿐이라 손님 사이드바에 없다. 'Go'도 비공개 글 하나뿐이라 손님에겐 없다. */
 POSTS.push(
-  {id:'d-lifetime', state:'draft', title:'수명(lifetime) 표기, 다시 정리', cat:'rust', date:'2026-12-02', read:4, intro:'처음 읽기 글에서 틀린 설명 두 곳. 고쳐 쓰다 보니 새 글이 되어 가는 중.'},
-  {id:'d-os3', state:'draft', title:'운영체제 강의 3주차: 스케줄링', cat:'study', date:'2026-12-01', read:6, intro:'라운드 로빈, MLFQ. 강의 듣고 적은 것. 아직 남에게 보여 줄 정도는 아니다.'},
-  {id:'d-freeze', state:'draft', title:'발행본은 언제 굳혀야 할까', cat:'ferry-build', date:'2026-11-27', read:3, intro:'고쳐도 공개본은 그대로 두고, 다시 발행할 때만 바꾸는 이유.'},
-  {id:'d-graph', state:'draft', title:'알고리즘 풀이 모음: 그래프', cat:'study', date:'2026-11-24', read:5, intro:'BFS, 다익스트라, 위상 정렬. 푼 문제와 막힌 곳.'},
+  {id:'d-lifetime', state:'private', nev:true, title:'수명(lifetime) 표기, 다시 정리', cat:'rust', date:'2026-12-02', read:4, intro:'처음 읽기 글에서 틀린 설명 두 곳. 고쳐 쓰다 보니 새 글이 되어 가는 중.'},
+  {id:'d-os3', state:'private', nev:true, title:'운영체제 강의 3주차: 스케줄링', cat:'study', date:'2026-12-01', read:6, intro:'라운드 로빈, MLFQ. 강의 듣고 적은 것. 아직 남에게 보여 줄 정도는 아니다.'},
+  {id:'d-freeze', state:'private', nev:true, title:'발행본은 언제 굳혀야 할까', cat:'ferry-build', date:'2026-11-27', read:3, intro:'고쳐도 공개본은 그대로 두고, 다시 발행할 때만 바꾸는 이유.'},
+  {id:'d-graph', state:'private', nev:true, title:'알고리즘 풀이 모음: 그래프', cat:'study', date:'2026-11-24', read:5, intro:'BFS, 다익스트라, 위상 정렬. 푼 문제와 막힌 곳.'},
   {id:'p-go-chan', state:'private', title:'Go 채널 처음 써 보기', cat:'go', date:'2026-11-02', read:6, intro:'버퍼 없는 채널과 있는 채널. 다시 읽으니 틀린 데가 있어 잠시 숨겼다.'},
-  // 카테고리 없는 글 (맨 위). 초안 하나, 공개 글 하나
-  {id:'d-reading', state:'draft', title:'이번 주에 읽을 것', cat:null, date:'2026-12-02', read:2, intro:'탭에 쌓인 글들. 읽고 나면 아이디어로 옮기거나 지운다.'},
+  // 카테고리 없는 글 (맨 위). 비공개 글 하나, 공개 글 하나
+  {id:'d-reading', state:'private', nev:true, title:'이번 주에 읽을 것', cat:null, date:'2026-12-02', read:2, intro:'탭에 쌓인 글들. 읽고 나면 아이디어로 옮기거나 지운다.'},
   {id:'now', title:'요즘 하는 일', cat:null, date:'2026-11-20', read:2, intro:'요즘 붙잡고 있는 것들. 한 달에 한 번 고친다.'},
 );
 /* 아이디어 (예전 이름 영감 카드): 주인만 본다. 키워서 글로 쓴다 */
@@ -1306,18 +1768,43 @@ ${rel.length?`<p>같이 읽으면 좋은 글: ${rel.map(r=>`<a href="#" data-pos
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 function byId(id){ return POSTS.find(p=>p.id===id) || POSTS[1]; }
+/* 처음 블로그(?empty=new): 서버를 처음 띄운 블로그. 글·아이디어·카테고리·소개가 없다. 자료를 비웠다가 [지금]으로 돌아가면 되돌린다 */
+let FRESH = null;
+function syncFresh(){
+  const want = S.empty==='new';
+  if(want && !FRESH){
+    FRESH = {posts: POSTS.splice(0), ideas: IDEAS.splice(0), tree: TREE2.splice(0), blog: JSON.parse(JSON.stringify(BLOG)), open: [...OPEN]};
+    BLOG.line = ''; BLOG.intro = ''; BLOG.links.threads = {on:false, url:''}; BLOG.links.github = {on:false, url:''}; OPEN.clear();
+  } else if(!want && FRESH){
+    POSTS.splice(0, POSTS.length, ...FRESH.posts); IDEAS.splice(0, IDEAS.length, ...FRESH.ideas); TREE2.splice(0, TREE2.length, ...FRESH.tree);
+    Object.assign(BLOG, FRESH.blog); FRESH.open.forEach(x=>OPEN.add(x)); FRESH = null;
+  }
+}
 const PUB = () => S.empty==='1' ? [] : POSTS.filter(p=>!p.state);   // 손님이 보는 글: 공개 글만. 시안: ?empty=1 이면 공개 글이 하나도 없는 새 블로그
-const MINE = () => !isOwner() ? PUB() : S.empty==='1' ? POSTS.filter(p=>p.state==='draft') : POSTS;   // 지금 보는 사람에게 보이는 글: 주인은 모두
+const MINE = () => !isOwner() ? PUB() : S.empty==='1' ? POSTS.filter(p=>p.nev) : POSTS;   // 지금 보는 사람에게 보이는 글: 주인은 모두
 const byDate = xs => [...xs].sort((a,b)=>b.date.localeCompare(a.date));
 const sorted = () => byDate(MINE());
 const pubSorted = () => byDate(PUB());
-const DRAFTS = () => sorted().filter(p=>p.state==='draft');
-const noOf = p => byDate(POSTS.filter(x=>x.state!=='draft')).reverse().indexOf(p) + 1;   // 글 번호: 처음 공개한 차례. 비공개로 돌려도 그대로
+const PRIVS = () => sorted().filter(p=>p.state==='private');   // 나만 보는 글
+const noOf = p => byDate(POSTS.filter(x=>!x.nev)).reverse().indexOf(p) + 1;   // 글 번호: 처음 공개한 차례. 비공개로 돌려도 그대로
 const bodyOf = p => BODIES[p.id] || genericBody(p);
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const escA = s => esc(s).replace(/"/g,'&quot;');
+const eul = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28 ? '을' : '를'; };   // 받침이 있으면 을, 없거나 영문이면 를
+/* 사이드바 맨 위 프로필: 사이드바 편집에서 고친다 */
+const BLOG = {name:'broco', line:'서버 개발을 공부하며 배운 것을 정리합니다.',
+  links:{threads:{on:true, url:'threads.net/@broco'}, github:{on:true, url:'github.com/Broco98'}, rss:{on:true}},
+  intro:'공부한 것을 이해한 만큼만, 예제와 함께 정리합니다. 틀린 곳이 보이면 알려 주세요. 글은 노션처럼 블록으로 쓰고, 블로그는 직접 만든 오픈소스 <b>Ferry</b>로 운영해요.'};
+const INTRO_MAX = 300;
 function fmt(d){ const [y,m,dd]=d.split('-'); return `${y}년 ${+m}월 ${+dd}일`; }
 function fmtShort(d){ const [,m,dd]=d.split('-'); return `${+m}월 ${+dd}일`; }
-const isOwner = () => S.owner==='1';
+const isAuthed = () => S.owner==='1';                      // 로그인했는가 (시안: ?owner=1)
+const isOwner = () => isAuthed() && S.as!=='reader';       // 주인 화면으로 보는가. [독자로 보기]면 로그인했어도 독자 화면
+/* 오류 (?err=500 | off). 연결 끊김은 주인만: 쓰는 것은 기다렸다 저장, 바꾸는 것은 막는다 */
+const offline = () => S.err==='off' && isOwner();
+let OFF_PENDING = false;   // 끊긴 동안 쓴 것이 있는가 (다시 연결되면 저장)
+function offNo(what){ if(!offline()) return false; closeCMenu(); toast(`연결이 끊겨 ${what}`); return true; }
+const ERR_ID = '7F3A-2C91';
 const pathOf = id => { const out=[]; for(let n=CAT[id]; n; n=n.parent) out.unshift(n); return out; };
 const colorOf = id => { for(let n=CAT[id]; n; n=n.parent) if(n.color) return n.color; return ['#f1f1f3','#3f3f46']; };
 const subtreeIds = id => [id, ...CAT[id].kids.flatMap(k=>subtreeIds(k.id))];
@@ -1411,7 +1898,7 @@ function ownNode(n, d, open){
 }
 function ownTree(open){
   const nc = noCatPosts(), ncOn = S.view==='cat' && S.cat==='none' ? 'on' : (S.view==='post' && !byId(S.post).cat ? 'here' : '');
-  return `<div class="side-label own-lbl"><span>내 글</span><span class="lbl-tools"><button class="rt" data-newpage="ctx" title="새 글 (지금 보는 카테고리에)">${I('plus',15)}</button><button class="rt" data-newcat="" title="새 카테고리">${I('folderPlus',15)}</button></span></div>
+  return `<div class="tree-gap"></div>
     ${TREE.map(n=>ownNode(n, 1, open)).join('')}
     ${NEWCAT && NEWCAT.parent==null ? newCatRow(1) : ''}
     ${nc.length ? `<div class="tree-row folder nocat ${ncOn}" data-drop="" style="padding-left:${padOf(1)}px"><span class="tw none"></span><a class="tree-link" href="#" data-cat="none" title="카테고리를 고르지 않은 글 (나만 봐요)"><span class="t">카테고리 없음</span><span class="count">${nc.length}</span></a></div>` : ''}`;
@@ -1420,20 +1907,21 @@ const contextCat = () => S.view==='cat' && CAT[S.cat] ? S.cat : S.view==='post' 
 function newPage(cat){
   if(cat==='ctx') cat = contextCat();
   const id = 'n'+Date.now();
-  POSTS.push({id, state:'draft', untitled:true, fresh:true, title:'제목 없음', cat:cat||null, cat0:cat||null, date:iso(TODAY), read:1, intro:''});
+  POSTS.push({id, state:'private', nev:true, untitled:true, fresh:true, title:'제목 없음', cat:cat||null, cat0:cat||null, date:iso(TODAY), read:1, intro:''});
   if(cat) pathOf(cat).forEach(n=>OPEN.add(n.id));
-  nav({view:'post', post:id}, true);
-  requestAnimationFrame(()=>$('[data-title]')?.focus());
+  nav({view:'write', post:id, sv:null}, true);
+  requestAnimationFrame(()=>$('[data-wtitle]')?.focus());
 }
 function startNewCat(parent){ NEWCAT = {parent: parent||null}; if(parent) OPEN.add(parent); const y=scrollY; render(); window.scrollTo(0,y); }
 function makeCat(input){
   if(!NEWCAT) return;
   const name = input.value.trim(), parent = NEWCAT.parent; NEWCAT = null;
-  if(name){ const node = {id:'c'+Date.now(), name}; (parent ? CAT[parent].kids : TREE).push(node); toast(`카테고리 ‘${name}’을 만들었어요`); }
+  if(name && !offNo('카테고리를 만들지 못했어요')){ const node = {id:'c'+Date.now(), name}; (parent ? CAT[parent].kids : TREE).push(node); toast(`카테고리 ‘${name}’${eul(name)} 만들었어요`); }
   const y=scrollY; render(); window.scrollTo(0,y);
 }
 function movePage(id, cat){
   const p = POSTS.find(x=>x.id===id); if(!p || (p.cat||null)===(cat||null)) return;
+  if(offNo('카테고리를 바꾸지 못했어요')) return;
   p.cat = p.cat0 = cat || null;
   if(cat) pathOf(cat).forEach(n=>OPEN.add(n.id));
   const y=scrollY; render(); window.scrollTo(0,y);
@@ -1445,11 +1933,217 @@ function openCatPick(btn){
   if(!m.hidden && m.dataset.for==='pick'){ closeCMenu(); return; }
   const item = (id, label, d) => `<button class="mi ${(p.cat||'')===id?'cur':''}" data-pickto="${id}" style="padding-left:${10+d*16}px">${id?I('folder',16):I('file',16)}${label}${(p.cat||'')===id?`<span class="ck">${I('check',15)}</span>`:''}</button>`;
   const walk = (ns, d) => ns.map(n=>item(n.id, n.name, d) + walk(n.kids, d+1)).join('');
-  m.innerHTML = `<div class="mh">카테고리 고르기</div>${item('', '카테고리 없음', 0)}<hr>${walk(TREE, 0)}<hr><button class="mi" data-pickto="+">${I('folderPlus',16)}새 카테고리</button>`;
-  m.hidden = false; m.dataset.for = 'pick';
+  m.innerHTML = `<div class="mh">${WNEEDCAT&&S.view==='write'?'공개하려면 카테고리를 골라요':'카테고리 고르기'}</div>${WNEEDCAT&&S.view==='write'?'':item('', '카테고리 없음', 0)+'<hr>'}${walk(TREE, 0)}<hr><button class="mi" data-pickto="+">${I('folderPlus',16)}새 카테고리</button>`;
+  m.hidden = false; m.dataset.for = 'pick'; m._t = performance.now();
   const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.min(r.left, innerWidth - w - 8) + 'px';
   m.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+}
+
+/* ───────────── 로그인 (broco, 2026-12-09) ─────────────
+   서버·관리 화면과 같은 규칙: 비밀번호 하나, 세션 30일(쓰면 늘어남), 15분 안에 5번 틀리면 15분 막음 */
+const PW = 'ferry';   // 시안 비밀번호
+let LOGIN = {fails:0, until:0, err:null, busy:false, pw:'', show:false, srv:false};   // srv: 시안에서 서버 오류를 흉내 낸다
+let RELOGIN = false, LOGOUT_ALL = false;
+const lgLocked = () => Date.now() < LOGIN.until;
+const lgCur = () => lgLocked() ? 'lock' : LOGIN.srv ? 'server' : LOGIN.err==='wrong' ? 'wrong' : 'idle';
+const lgField = () => `<div class="lg-in"><input type="${LOGIN.show?'text':'password'}" data-lpw value="${escA(LOGIN.pw)}" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" ${lgLocked()?'disabled':''} aria-invalid="${LOGIN.err==='wrong'}"><button type="button" class="lg-eye" data-lpeye title="${LOGIN.show?'비밀번호 가리기':'비밀번호 보기'}">${I(LOGIN.show?'eyeOff':'eye',17)}</button></div>`;
+const lgMsg = () => lgLocked() ? `<p class="lg-msg lock" role="alert">${I('lock',15)}<span>비밀번호를 여러 번 틀려 로그인을 잠시 막았어요. 15분 안에 풀리니 그때 다시 해 주세요.</span></p>`
+  : LOGIN.err==='wrong' ? `<p class="lg-msg" role="alert">${I('alert',15)}<span>비밀번호가 맞지 않아요.</span></p>`
+  : LOGIN.err==='server' ? `<p class="lg-msg" role="alert">${I('alert',15)}<span>서버에서 오류가 나 로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.</span></p>` : '';
+function loginView(){
+  const dark = THEME==='dark';
+  return `<div class="lg-page">
+    <div class="lg-top"><a class="btn" href="#" data-lgback>${I('chevL',16)}블로그로</a><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon',17)}</button></div>
+    <form class="lg" data-login novalidate aria-label="로그인">
+      <span class="ava">${esc(BLOG.name.slice(0,1)||'b')}</span>
+      <h1>${esc(BLOG.name)}</h1>
+      <label class="lg-f"><span>비밀번호</span>${lgField()}</label>
+      ${lgMsg()}
+      <button type="submit" class="btn solid lg-go" ${LOGIN.busy||lgLocked()?'disabled':''}>${LOGIN.busy?'로그인하는 중…':'로그인'}</button>
+      <p class="lg-keep" title="쓸 때마다 다시 30일로 늘어나요">이 기기에서 30일 동안 로그인이 유지돼요.</p>
+      <details class="lg-forgot"><summary>비밀번호를 잊었어요</summary><p>비밀번호는 서버의 <code>.env</code>에 있어요. 거기서 바꾸고 서버를 다시 띄우면 새 비밀번호로 들어올 수 있어요. 바꾸면 로그인한 모든 기기가 로그아웃돼요.</p></details>
+    </form>
+  </div>`;
+}
+// 어디서 왔는지(next): 로그인하면 그리로 돌아간다. 진짜는 /login?next=/posts/3
+const curPlace = () => JSON.stringify(Object.fromEntries(['view','post','cat','tag'].filter(k=>S[k]!=null).map(k=>[k, S[k]])));
+function readNext(){ let n={}; try{ n = JSON.parse(S.next||'{}'); }catch{} if(!n.view || n.view==='login') n.view='home'; return n; }
+function goLogin(){ LOGIN.err=null; LOGIN.pw=''; nav({view:'login', next: curPlace()}, true); }
+function doLogin(){
+  const inp = $('[data-lpw]'); if(!inp || LOGIN.busy) return;
+  if(lgLocked()){ render(); return; }
+  const pw = inp.value; if(!pw){ inp.focus(); return; }
+  LOGIN.busy = true; LOGIN.err = null; LOGIN.pw = pw; render();
+  setTimeout(()=>{
+    LOGIN.busy = false;
+    if(LOGIN.srv){ LOGIN.err = 'server'; render(); $('[data-lpw]')?.focus(); return; }   // 틀린 횟수에 넣지 않고, 친 비밀번호는 남긴다
+    LOGIN.pw = '';
+    if(pw===PW){
+      LOGIN.fails = 0; LOGIN.err = null; LOGIN.show = false;
+      if(RELOGIN){ RELOGIN = false; WSAVE = 'saved'; nav({sv:null}, false, true); toast('다시 로그인했어요 · 저장했어요'); return; }
+      const nx = readNext(); nav({view:'home', ...nx, next:null, owner:'1', as:null}, false); toast('로그인했어요');
+      return;
+    }
+    LOGIN.fails++;
+    if(LOGIN.fails >= 5){ LOGIN.until = Date.now() + 15*60e3; LOGIN.fails = 0; }
+    LOGIN.err = 'wrong'; render(); $('[data-lpw]')?.focus();
+  }, 500);
+}
+// 로그아웃: 그 자리에 머문다. 주인만 보는 화면이면 독자에게 보이는 곳으로
+function doLogout(all){
+  if(offline()){ LOGOUT_ALL = false; const y=scrollY; render(); window.scrollTo(0,y); offNo('로그아웃하지 못했어요'); return; }
+  const patch = {owner:null, as:null, sv:null}, p = (S.view==='write' || S.view==='post') ? byId(S.post) : null;
+  if(S.view==='write') patch.view = p && !p.state ? 'post' : 'home';
+  else if(S.view==='post' && p && p.state) patch.view = 'home';
+  else if(S.view==='ideas' || (S.view==='cat' && (S.cat==='none' || (CAT[S.cat] && !pubIn(S.cat).length)))) patch.view = 'home';
+  LOGOUT_ALL = false; SBE = null; RELOGIN = false;
+  nav(patch, true); toast(all ? '모든 기기를 로그아웃했어요' : '로그아웃했어요');
+}
+function openAcct(btn){
+  const m = $('#cmenu');
+  if(!m.hidden && m.dataset.for==='acct'){ closeCMenu(); return; }
+  m.innerHTML = `<div class="mh">${esc(BLOG.name)} · 로그인 중</div>
+    <button class="mi" data-asreader>${I('globe',16)}독자로 보기</button>
+    <button class="mi" data-logout>${I('logout',16)}로그아웃</button><hr>
+    <button class="mi" data-logoutall>${I('devices',16)}모든 기기 로그아웃</button><div class="why">휴대폰을 잃어버렸을 때. 이 기기도 로그아웃돼요.</div>`;
+  m.hidden = false; m.dataset.for = 'acct'; m._t = performance.now();
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.left + r.width/2 - w/2, innerWidth - w - 8)) + 'px';
+  m.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+}
+const logoutAllDialog = () => `<div class="w-modal-bg" data-lano></div><div class="w-modal" role="alertdialog" aria-labelledby="la-h"><h3 id="la-h">모든 기기를 로그아웃할까요?</h3><p>이 기기를 포함해 로그인한 모든 기기가 로그아웃돼요. 다시 쓰려면 비밀번호로 로그인해야 해요.</p><div class="wm-act"><button class="btn line" data-lano>그만두기</button><button class="btn solid danger" data-layes>모두 로그아웃</button></div></div>`;
+// 독자로 보기 (블로그 전체): 맨 위 줄
+const offBar = () => offline() ? `<div class="off-bar" role="status">${I('wifiOff',16)}<b>인터넷 연결이 끊겼어요</b><span class="t">쓰는 내용은 이 기기에 두었다가 연결되면 저장해요. 공개, 지우기, 카테고리 바꾸기는 연결된 뒤에 할 수 있어요.</span></div>` : '';
+const asBar = () => isAuthed() && S.as==='reader' ? `<div class="as-bar">${I('globe',16)}<b>독자가 보는 모습</b><span class="t">비공개 글, 아이디어, 공개 글 없는 카테고리는 안 보여요</span><button class="btn solid" data-asowner>주인 화면으로</button></div>` : '';
+
+/* ───────────── 사이드바 편집 (broco, 2026-12-09: 노션의 "사이드바 사용자 지정"처럼) ─────────────
+   사이드바 맨 아래 [사이드바 편집]으로 연다. 위에서부터 사이드바 순서대로 프로필, 카테고리. 고치면 뒤의 사이드바가 바로 바뀐다 */
+let SBE = null;      // 열려 있으면 {focus: 이름 칸을 열 카테고리 id, flash: 방금 옮긴 카테고리 id}
+let SBDRAG = null;   // 끄는 중인 카테고리 id
+const catH = n => 1 + Math.max(0, ...n.kids.map(catH));   // 이 카테고리부터 아래로 몇 단계인가
+const sibs = n => n.parent ? n.parent.kids : TREE;
+function sbeRow(n){
+  const why = sbeWhy(n);
+  return `<div class="sbe-row d${n.depth} ${SBE.flash===n.id?'flash':''}" data-sbrow="${n.id}">
+      <span class="sbe-grip" data-sbgrip title="끌어서 옮기기">${I('grip',15)}</span><span class="ic">${I('folder',16)}</span>
+      <input class="sbe-name" data-sbname="${n.id}" value="${escA(n.name)}" maxlength="40" aria-label="카테고리 이름" autocomplete="off" spellcheck="false">
+      ${hidMark(n.id)}<span class="count" title="글 ${postsIn(n.id).length}개">${postsIn(n.id).length}</span>
+      <button class="rt" data-sbmenu="${n.id}" title="옮기기, 하위 카테고리, 지우기">${I('dots',16)}</button></div>`
+    + n.kids.map(sbeRow).join('');
+}
+const sbeWhy = n => [n.kids.length?`하위 카테고리 ${n.kids.length}개`:'', directPosts(n.id).length?`글 ${directPosts(n.id).length}개`:''].filter(Boolean).join(', ');
+function sbEdit(){
+  const L = BLOG.links, max = SC().max;
+  const link = (k, icon, name, ph) => `<div class="sbe-link">${I(icon,17)}<b>${name}</b>${k==='rss'?`<span class="auto">공개 글로 자동으로 만들어요</span>`:`<input class="sbe-in" data-blogurl="${k}" value="${escA(L[k].url)}" placeholder="${ph}" aria-label="${name} 주소" ${L[k].on?'':'disabled'} autocomplete="off" spellcheck="false">`}<button class="sbe-sw ${L[k].on?'on':''}" role="switch" aria-checked="${L[k].on}" aria-label="${name} 링크 보이기" data-sblink="${k}"></button></div>`;
+  return `<div class="w-modal-bg" data-sbeclose></div>
+  <div class="sbe" role="dialog" aria-modal="true" aria-labelledby="sbe-h">
+    <header class="sbe-head"><div><h3 id="sbe-h">${I('sliders',18)}사이드바 편집</h3><p>고치는 대로 사이드바에 바로 보여요.</p></div><button class="ibtn" data-sbeclose title="닫기 (Esc)">${I('x')}</button></header>
+    <div class="sbe-body">
+      <section class="sbe-sec"><h4>프로필</h4>
+        <div class="sbe-prof"><span class="ava">${esc(BLOG.name.slice(0,1)||'b')}</span><div class="sbe-fields">
+          <label class="sbe-f"><span>이름</span><input class="sbe-in" data-blog="name" value="${escA(BLOG.name)}" maxlength="30" autocomplete="off" spellcheck="false"></label>
+          <label class="sbe-f"><span>한 줄 소개</span><input class="sbe-in" data-blog="line" value="${escA(BLOG.line)}" maxlength="60" placeholder="이름 아래에 붙는 한 줄" autocomplete="off"></label>
+        </div></div>
+        <div class="sbe-links">${link('threads','at','Threads','threads.net/@아이디')}${link('github','code','GitHub','github.com/아이디')}${link('rss','rss','RSS')}</div>
+      </section>
+      <section class="sbe-sec"><h4>카테고리 <span class="count">${Object.keys(CAT).length}</span></h4>
+        <p class="sbe-note">이름을 눌러 바로 고쳐요. 손잡이로 끌어 순서를 바꾸고, 다른 카테고리 가운데에 놓으면 그 아래로 들어가요.${max===2?' 하위 카테고리는 한 단계만 둘 수 있어요.':max>2?` 하위 카테고리는 ${max-1}단계까지 둘 수 있어요.`:''}</p>
+        <div class="sbe-tree">${TREE.map(sbeRow).join('')}</div>
+        <button class="sbe-add" data-sbeadd="">${I('plus',16)}카테고리 추가</button>
+        <p class="sbe-note eye">${I('eyeOff',14)}공개한 글이 없는 카테고리는 손님에게 안 보여요.</p>
+      </section>
+    </div>
+  </div>`;
+}
+function sbeOpen(focus){ SBE = {focus: focus||null}; render(); }
+function sbeClose(){ $$('[data-sbname],[data-blog]').forEach(x=>x.blur()); SBE = null; render(); }
+function sbeAfter(y){   // render 뒤에: 스크롤 자리, 이름 칸 열기
+  const body = $('.sbe-body'); if(!body) return;
+  body.scrollTop = y;
+  if(SBE.focus){ const inp = $(`[data-sbname="${SBE.focus}"]`); SBE.focus = null; if(inp){ inp.scrollIntoView({block:'nearest'}); inp.focus(); inp.select(); } }
+  else if(SBE.flash){ const b = $(`[data-sbmenu="${SBE.flash}"]`); b?.closest('.sbe-row').scrollIntoView({block:'nearest'}); b?.focus({preventScroll:true}); }
+  else if(!document.activeElement || document.activeElement===document.body) $('.sbe [data-sbeclose].ibtn')?.focus({preventScroll:true});
+  SBE.flash = null;
+}
+function sbeFlash(id){ SBE.flash = id; render(); }
+function sbeAdd(parent){
+  if(offNo('카테고리를 만들지 못했어요')) return;
+  const node = {id:'c'+Date.now(), name:'새 카테고리', kids:[]};
+  (parent ? CAT[parent].kids : TREE).push(node);
+  if(parent) OPEN.add(parent);
+  SBE.focus = node.id; SBE.flash = node.id; render();
+}
+function sbeRename(inp){
+  const n = CAT[inp.dataset.sbname]; if(!n) return;
+  const name = inp.value.trim();
+  if(!name || name===n.name){ inp.value = n.name; return; }
+  if(offNo('이름을 바꾸지 못했어요')){ inp.value = n.name; return; }
+  n.name = name; refreshSide();
+}
+// 창은 그대로 두고 뒤의 사이드바만 다시 그린다 (치던 칸의 포커스를 잃지 않게)
+function refreshSide(){ const a=$('.side'); if(!a) return; const y=$('.side-scroll')?.scrollTop||0; a.innerHTML = side(); const sc=$('.side-scroll'); if(sc) sc.scrollTop=y; }
+function moveCat(id, how, tid){
+  const n = CAT[id]; if(!n || offNo('카테고리를 옮기지 못했어요')) return;
+  const arr = sibs(n), i = arr.indexOf(n), max = SC().max;
+  if(how==='up' && i>0){ arr.splice(i,1); arr.splice(i-1,0,n); }
+  else if(how==='down' && i<arr.length-1){ arr.splice(i,1); arr.splice(i+1,0,n); }
+  else if(how==='out' && n.parent){ const p = n.parent, pa = sibs(p); arr.splice(i,1); pa.splice(pa.indexOf(p)+1, 0, n); }
+  else if(how==='in' && i>0 && arr[i-1].depth + catH(n) <= max){ const t = arr[i-1]; arr.splice(i,1); t.kids.push(n); OPEN.add(t.id); }
+  else if((how==='before' || how==='after' || how==='into') && CAT[tid] && tid!==id){
+    const t = CAT[tid];
+    for(let a=t; a; a=a.parent) if(a===n) return;   // 자기 아래로는 못 간다
+    if(how==='into'){ if(t.depth + catH(n) > max) return; arr.splice(i,1); t.kids.push(n); OPEN.add(t.id); }
+    else { if(t.depth - 1 + catH(n) > max) return; arr.splice(i,1); const ta = sibs(t); ta.splice(ta.indexOf(t) + (how==='after'?1:0), 0, n); }
+  }
+  else return;
+  sbeFlash(id);
+}
+function delCat(id){
+  const n = CAT[id]; if(!n || sbeWhy(n) || offNo('카테고리를 지우지 못했어요')) return;
+  const arr = sibs(n); arr.splice(arr.indexOf(n), 1);
+  if(S.view==='cat' && S.cat===id) S.view = 'all';
+  toast(`카테고리 ‘${n.name}’${eul(n.name)} 지웠어요`); render();
+}
+function openSbMenu(btn){
+  const n = CAT[btn.dataset.sbmenu], m = $('#cmenu'); if(!n) return;
+  if(!m.hidden && m.dataset.for==='sb:'+n.id){ closeCMenu(); return; }
+  const arr = sibs(n), i = arr.indexOf(n), max = SC().max, why = sbeWhy(n);
+  const mi = (how, icon, label, ok) => `<button class="mi" ${ok?`data-sbmove="${n.id}:${how}"`:'aria-disabled="true"'}>${I(icon,16)}${label}</button>`;
+  m.innerHTML = `<div class="mh">${esc(pathText(n.id))}</div>
+    ${n.depth<max?`<button class="mi" data-sbeadd="${n.id}">${I('folderPlus',16)}하위 카테고리 만들기</button>`:''}
+    <button class="mi" data-sbren="${n.id}">${I('rename',16)}이름 바꾸기</button><hr>
+    ${mi('up','arrowUp','위로', i>0)}${mi('down','arrowDown','아래로', i<arr.length-1)}
+    ${n.parent ? mi('out','chevL',`‘${esc(n.parent.name)}’ 밖으로 빼기`, true) : (i>0 && arr[i-1].depth + catH(n) <= max ? mi('in','chevR',`‘${esc(arr[i-1].name)}’ 안으로 넣기`, true) : '')}
+    <hr>${why?`<button class="mi danger" aria-disabled="true">${I('trash',16)}지우기</button><div class="why">${why}가 남아 있어요. 비어 있어야 지울 수 있어요.</div>`
+             :`<button class="mi danger" data-catdel="${n.id}">${I('trash',16)}지우기</button>`}`;
+  m.hidden = false; m.dataset.for = 'sb:'+n.id; m._t = performance.now();
+  $$('.sbe-row.menu-on').forEach(x=>x.classList.remove('menu-on')); btn.closest('.sbe-row').classList.add('menu-on');
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+  m.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+}
+
+/* 글쓰기 화면의 [새 카테고리]: 사이드바가 접혀 있어 고르기 창 안에서 이름을 받는다. 만들면 이 글을 넣고, 공개하려던 중이면 바로 공개 */
+function openPickNew(){
+  const btn = $('.w-cat'), m = $('#cmenu'); if(!btn) return;
+  m.innerHTML = `<div class="mh">새 카테고리</div><div class="mi-in"><input data-pcnew placeholder="카테고리 이름" maxlength="40" autocomplete="off" aria-label="새 카테고리 이름"></div><div class="why in">Enter로 만들고 이 글을 넣어요</div>`;
+  m.hidden = false; m.dataset.for = 'pick'; m._t = performance.now();
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.left = Math.min(r.left, innerWidth - w - 8) + 'px'; m.style.top = (r.bottom + 4) + 'px';
+  const inp = m.querySelector('[data-pcnew]'); inp.focus();
+  inp.addEventListener('keydown', e=>{
+    if(e.isComposing || e.keyCode===229) return;
+    e.stopPropagation();
+    if(e.key==='Escape'){ e.preventDefault(); closeCMenu(); return; }
+    if(e.key!=='Enter') return;
+    e.preventDefault(); const name = inp.value.trim(); if(!name) return;
+    if(offNo('카테고리를 만들지 못했어요')) return;
+    const node = {id:'c'+Date.now(), name, kids:[]}; TREE.push(node); closeCMenu();
+    const wasNeed = WNEEDCAT; applyScheme(S.cm); movePage(S.post, node.id);
+    toast(`카테고리 ‘${name}’${eul(name)} 만들고 이 글을 넣었어요`);
+    if(wasNeed && hasCat(byId(S.post))) wMakePublic();
+  });
 }
 
 /* 홈·소개 아래 분류 영역: 방식마다 다르다 */
@@ -1482,37 +2176,46 @@ function side(){
   // 검색은 뺐다 (broco: 필요 없을 것 같음). 검색 상자 코드는 남겨 두고 여는 곳만 없앴다.
   const head = prof ? `<div class="side-head"><span></span><div class="head-tools">${collapse}</div></div>`
                     : `<div class="side-head"><a class="brand" data-home><span class="logo">b</span><span>broco</span></a>${collapse}</div>`;
-  const profile = prof ? `<div class="profile"><a class="ava" data-home title="홈으로">b</a><div><a class="pf-name" data-home>broco</a></div><p>서버 개발을 공부하며 배운 것을 정리합니다.</p>
-      <div class="links"><a class="ibtn" title="Threads">${I('at',17)}</a><a class="ibtn" title="RSS">${I('rss',17)}</a><a class="ibtn" title="GitHub">${I('code',17)}</a></div></div>` : '';
-  const foot = prof ? `<div class="foot-row"><a class="made" title="github.com/Broco98/Ferry">Ferry로 만든 블로그</a><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon',17)}</button></div>`
+  const L = BLOG.links, links = [L.threads.on&&`<a class="ibtn" title="Threads · ${escA(L.threads.url)}">${I('at',17)}</a>`, L.rss.on&&`<a class="ibtn" title="RSS">${I('rss',17)}</a>`, L.github.on&&`<a class="ibtn" title="GitHub · ${escA(L.github.url)}">${I('code',17)}</a>`].filter(Boolean).join('');
+  const ava0 = esc(BLOG.name.slice(0,1)||'b');
+  const profile = prof ? `<div class="profile">${own?`<a class="ava" data-acct role="button" tabindex="0" title="${esc(BLOG.name)} · 로그인 중">${ava0}<i class="ava-on"></i></a>`:`<a class="ava" data-home title="홈으로">${ava0}</a>`}<div><a class="pf-name" data-home>${esc(BLOG.name)}</a></div>${BLOG.line?`<p class="pf-line">${esc(BLOG.line)}</p>`:''}
+      ${links?`<div class="links">${links}</div>`:''}</div>` : '';
+  const theme = `<button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon',17)}</button>`;
+  // 주인: 동그란 + [새 글 쓰기]와 [사이드바 편집] (broco: 노션의 "사이드바 사용자 지정"처럼). 손님: 만든 곳
+  const foot = prof && own ? `<button class="sb-new" data-newpage="ctx" title="새 글${contextCat()?` (‘${CAT[contextCat()].name}’에)`:''}"><span class="sb-new-ic">${I('plus',14)}</span><span>새 글 쓰기</span></button>
+      <div class="foot-row"><button class="sb-edit" data-sbedit>${I('sliders',17)}<span>사이드바 편집</span></button>${theme}</div>`
+    : prof ? `<div class="foot-row"><a class="made" title="github.com/Broco98/Ferry">Ferry로 만든 블로그</a><span class="foot-tools">${S.door==='key'&&!isAuthed()?`<button class="ibtn" data-login-go title="로그인">${I('key',17)}</button>`:''}${theme}</span></div>`
                     : `<div class="me-row"><a class="me" data-nav='{"view":"about"}'><span class="ava">b</span><div><b>broco</b><small>${own?'주인으로 보는 중':'서버 개발을 공부합니다'}</small></div></a><button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon')}</button></div>`;
   return `<div class="full">${head}
     <div class="side-scroll">${profile}
       <a class="nav-item ${S.view==='home'?'on':''}" data-home>${I('home')}<span>홈</span></a>
-      <a class="nav-item ${S.view==='all'?'on':''}" data-nav='{"view":"all"}'>${I('list')}<span>전체 글</span><span class="count">${MINE().length}</span></a>
+      <a class="nav-item ${S.view==='all'?'on':''}" data-nav='{"view":"all"}'>${I('list')}<span>전체</span><span class="count">${MINE().length}</span></a>
       ${own?`<a class="nav-item ${S.view==='ideas'?'on':''}" data-nav='{"view":"ideas"}'>${I('bulb')}<span>아이디어</span><span class="count">${IDEAS.length}</span></a>`:''}
       ${own ? ownTree(open) : catBlock(open)}
-      ${false&&own&&DRAFTS().length?`<div class="side-label"><span>초안</span><span class="count">${DRAFTS().length}</span></div>${DRAFTS().map(d=>`<a class="hist draft ${S.view==='post'&&S.post===d.id?'on':''}" href="#" data-post="${d.id}" title="${d.title}">${I('draft',17)}<span>${d.title}</span></a>`).join('')}`:''}
+      ${false&&own&&PRIVS().length?`<div class="side-label"><span>비공개</span><span class="count">${PRIVS().length}</span></div>${PRIVS().map(d=>`<a class="hist draft ${S.view==='post'&&S.post===d.id?'on':''}" href="#" data-post="${d.id}" title="${d.title}">${I('draft',17)}<span>${d.title}</span></a>`).join('')}`:''}
       ${!own&&PUB().length?`<div class="side-label"><span>최근 글</span></div>
-      ${sorted().filter(p=>p.state!=='draft').slice(0, RECENT_N).map(p=>`<a class="hist" href="#" data-post="${p.id}" title="${p.title}">${p.title}</a>`).join('')}`:''}
+      ${sorted().filter(p=>!p.nev).slice(0, RECENT_N).map(p=>`<a class="hist" href="#" data-post="${p.id}" title="${p.title}">${p.title}</a>`).join('')}`:''}
     </div>
-    <div class="side-foot">${foot}</div>
+    <div class="side-foot ${prof&&own?'own':''}">${foot}</div>
   </div>
   <div class="rail">
     <button class="ibtn" data-side title="사이드바 열기 (⌘\\)">${I('panel')}</button>
-    ${own?`<button class="ibtn" data-newpage="ctx" title="새 글">${I('plus')}</button>`:''}
+    ${own?`<button class="ibtn rail-new" data-newpage="ctx" title="새 글 쓰기">${I('plus',17)}</button>`:''}
     <button class="ibtn" data-home title="홈">${I('home')}</button>
-    <button class="ibtn" data-nav='{"view":"all"}' title="전체 글">${I('list')}</button>
+    <button class="ibtn" data-nav='{"view":"all"}' title="전체">${I('list')}</button>
     <button class="ibtn" data-side title="카테고리 (사이드바 열기)">${I('folder')}</button>
     ${own?`<button class="ibtn" data-nav='{"view":"ideas"}' title="아이디어">${I('bulb')}</button>`:''}
     <div class="rail-gap"></div>
+    ${own?`<button class="ibtn" data-sbedit title="사이드바 편집">${I('sliders')}</button>`:''}
     <button class="ibtn" data-theme-toggle title="${dark?'라이트 모드':'다크 모드'}">${I(dark?'sun':'moon')}</button>
-    <a class="ava" data-home title="홈으로">b</a>
+    ${S.door==='key'&&!isAuthed()?`<button class="ibtn" data-login-go title="로그인">${I('key')}</button>`:''}
+    ${own?`<a class="ava" data-acct role="button" tabindex="0" title="${esc(BLOG.name)} · 로그인 중">b<i class="ava-on"></i></a>`:`<a class="ava" data-home title="홈으로">b</a>`}
   </div>`;
 }
 
 /* ───────────── 위쪽 막대 ───────────── */
 function topbar(){
+  if(S.view==='write') return wTopbar();
   const post = S.view==='post' ? byId(S.post) : null, dark=THEME==='dark';
   let left = `<button class="ibtn only-m" data-side title="메뉴">${I('menu')}</button>`;
   const cr = [];
@@ -1525,11 +2228,11 @@ function topbar(){
   else if(S.view==='cat' && S.cat==='none') cr.push(`<span class="cur">카테고리 없음</span>`);
   else if(S.view==='cat' && CAT[S.cat]){ const ps=pathOf(S.cat); ps.slice(0,-1).forEach(n=>cr.push(`<a data-cat="${n.id}">${n.name}</a>`)); cr.push(`<span class="cur">${ps[ps.length-1].name}</span>`); }
   else if(S.view==='about') cr.push(`<span class="cur">소개</span>`);
-  else if(S.view==='all') cr.push(`<span class="cur">전체 글</span>`);
+  else if(S.view==='all') cr.push(`<span class="cur">전체</span>`);
   else if(S.view==='ideas') cr.push(`<span class="cur">아이디어</span>`);
   else if(S.view==='nf') cr.push(`<span class="cur">없는 페이지</span>`);
   left += `<nav class="crumb ${S.view!=='home'?'reveal':''}">${cr.join(I('chevR',14))}</nav>`;   // 화면 제목과 겹쳐서, 제목이 막대 뒤로 가려졌을 때만 보인다 (broco)
-  const right = post?.fresh && isOwner() ? `<span class="saved">${I('check',15)}자동 저장됨</span>` : `${post?`<button class="btn" data-copy>${I('link',16)}<span class="hide-m">링크 복사</span></button>`:''}${post&&isOwner()?`<button class="btn" data-act="edit">${I('pen',16)}<span class="hide-m">${post.state==='draft'?'이어 쓰기':'고치기'}</span></button>`:''}`;
+  const right = `${post?`<button class="btn" data-copy>${I('link',16)}<span class="hide-m">링크 복사</span></button>`:''}`;
   return `<header class="top"><div class="top-l">${left}</div><div class="top-r">${right}</div></header>`;
 }
 
@@ -1545,7 +2248,7 @@ const listTools = () => `<div class="list-tools">${sortToggle()}${viewToggle()}<
    - 날짜는 올해면 "11월 30일", 지난해면 "2025년 3월 2일". */
 const fmtCard = d => d.slice(0,4)===String(TODAY.getFullYear()) ? fmtShort(d) : fmt(d);
 /* 주인에게만: 손님이 못 보는 글에 표시. 공개 글엔 표시가 없다 (블로그라 공개가 보통의 모양) */
-const stBadge = p => !isOwner() || !p.state ? '' : p.state==='draft' ? `<span class="st draft">초안</span>` : `<span class="st priv">${I('lock',12)}비공개</span>`;
+const stBadge = p => !isOwner() || !p.state ? '' : `<span class="st priv">${I('lock',12)}비공개</span>`;
 const metaLine = p => `${stBadge(p)}${catLabel(p)?`<span class="c">${catLabel(p)}</span><span class="dot">·</span>`:''}<span>${fmtCard(p.date)}</span><span class="dot">·</span><span>${p.read}분</span>`;
 const hasCover = p => !!p.img || S.cov==='type';
 function cardHTML(p){
@@ -1588,7 +2291,7 @@ function watchMore(){
 const emptyBox = () => `<div class="empty-box">${I('file',22)}<p>아직 공개한 글이 없어요.</p></div>`;
 /* ───────────── 홈 = 소개 + 블로그 정보 + 잔디밭 + 전체 글 ─────────────
    소개 페이지는 홈으로 합쳤다. 아바타·이름은 사이드바에 있으니 홈은 소개 글부터 (휴대폰에서만 아바타·이름).
-   잔디밭 S.grass: write(글 쓴 날: 초안 저장까지, 가짜 기록) / pub(발행한 날: 지금 데이터로 바로 됨). */
+   잔디밭 S.grass: write(글 쓴 날: 비공개 글 저장까지, 가짜 기록) / pub(발행한 날: 지금 데이터로 바로 됨). */
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dayOf = s => new Date(s+'T12:00:00');
 const mondayOf = s => { const x=dayOf(s); x.setDate(x.getDate()-((x.getDay()+6)%7)); return iso(x); };
@@ -1614,7 +2317,7 @@ const WRITE_DAYS = (()=>{   // 가짜 "글 쓴 날": 5월부터 점점 자주. �
 /* 잔디밭 하나에 둘 다 (broco: 얼마나 자주 썼는지도, 얼마나 발행했는지도 중요)
    칸의 진하기 = 그날 글을 쓴 정도, 칸 안의 점 = 그날 발행함. 발행한 날은 적어도 3단계로 칠한다. */
 const pubOn = () => { const m=new Map(); PUB().forEach(p=>m.set(p.date,(m.get(p.date)||0)+1)); return m; };
-const WD = () => S.empty==='1' ? new Map() : WRITE_DAYS;   // 새 블로그는 글쓰기 기록도 없다
+const WD = () => S.empty==='1' || S.empty==='new' ? new Map() : WRITE_DAYS;   // 새 블로그는 글쓰기 기록도 없다
 const writeLv = (k, pub) => pub.has(k) ? Math.max(WD().get(k)||0, 3) : (WD().get(k)||0);
 const daysWritten = () => { const pub=pubOn(); let n=0; for(let i=0;i<365;i++){ const t=new Date(TODAY); t.setDate(t.getDate()-i); if(writeLv(iso(t),pub)) n++; } return n; };
 function grassHTML(){
@@ -1646,43 +2349,59 @@ function grassHTML(){
 }
 function homeView(){
   const st = blogStats();
-  const mhero = `<section class="hero m-only"><span class="ava">b</span><div><h1>broco</h1><p>서버 개발을 공부하며 배운 것을 정리합니다.</p></div></section>`;
-  const intro = `<section class="intro">
-      <p>공부한 것을 이해한 만큼만, 예제와 함께 정리합니다. 틀린 곳이 보이면 알려 주세요. 글은 노션처럼 블록으로 쓰고, 블로그는 직접 만든 오픈소스 <b>Ferry</b>로 운영해요.</p>
-      ${isOwner()?`<button class="btn" data-act="editintro">${I('pen',15)}<span>소개 고치기</span></button>`:''}
-    </section>`;
+  const mhero = `<section class="hero m-only"><span class="ava">${esc(BLOG.name.slice(0,1)||'b')}</span><div><h1>${esc(BLOG.name)}</h1>${BLOG.line?`<p>${esc(BLOG.line)}</p>`:''}</div></section>`;
+  // 블로그 소개: 주인은 그 자리에서 고친다(broco). 독자에겐 비어 있으면 자리째 빠진다
+  const intro = isOwner()
+    ? `<section class="intro own"><p class="intro-t" contenteditable="true" data-intro spellcheck="false" data-ph="블로그와 나를 소개하는 글을 적어 보세요" aria-label="블로그 소개 (눌러서 고치기)" title="눌러서 고쳐요">${BLOG.intro}</p>
+        <div class="intro-bar" data-introbar>${introSaveChip()}<span class="n ${introLen()>INTRO_MAX?'over':''}" data-introlen>${introLen()} / ${INTRO_MAX}자</span><span class="hint">주소를 붙여 넣으면 링크 · ⌘B 굵게 · 칸 밖을 누르면 끝</span></div></section>`
+    : BLOG.intro.replace(/<[^>]+>/g,'').trim() ? `<section class="intro"><p class="intro-t">${BLOG.intro}</p></section>` : '';
   const stats = `<section class="stats">${[
       [st.count+'편','발행한 글'], [daysWritten()+'일','글 쓴 날 (1년)'], [st.read,'다 읽는 데'], [st.first?fmt(st.first).replace(/^\d+년 /,''):'—','첫 글'], [st.longest+'주','최장 연속 발행'], [st.now+'주','지금 연속 발행'],
     ].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</section>`;
   // 홈의 글은 최근 HOME_N개만. 모두는 전체 글 페이지에서 (broco)
-  const recent = sorted().filter(p=>p.state!=='draft');   // 홈의 최근 글은 공개했던 글. 초안은 위 "이어 쓰기"에
-  return `<div class="wrap wide home">${S.side==='profile'?mhero:''}${ownHome()}${intro}${stats}${grassHTML()}
-    <div class="home-bar flat"><h2 class="home-title">최근 글</h2>${recent.length?`<a class="more-link" data-nav='{"view":"all"}'>전체 글 ${MINE().length}편 보기${I('chevR',15)}</a>`:''}</div>
+  const recent = sorted().filter(p=>!p.nev);   // 홈의 최근 글은 공개했던 글. 한 번도 공개하지 않은 글은 위 "나만 보는 글"에
+  return `<div class="wrap wide home">${S.side==='profile'?mhero:''}${startCard()}${ownHome()}${intro}${stats}${grassHTML()}
+    <div class="home-bar flat"><h2 class="home-title">최근 글</h2>${recent.length?`<a class="more-link" data-nav='{"view":"all"}'>전체 ${MINE().length}편 보기${I('chevR',15)}</a>`:''}</div>
     ${recent.length ? `<div class="grid">${recent.slice(0, HOME_N).map(cardHTML).join('')}</div>` : emptyBox()}
   </div>`;
 }
 const HOME_N = 6;
 let vtTimer;   // 보기 토글을 빨리 여러 번 누를 때 다시 그리기를 한 번으로
-/* 주인의 홈 맨 위: 나만 보는 것 두 칸. 이어 쓰기(초안) + 아이디어(바로 적는 칸과 최근 셋) */
+/* 주인의 홈 맨 위: 나만 보는 것 두 칸. 나만 보는 글(비공개) + 아이디어 */
 const whenOf = w => `${fmtShort(w.slice(0,10))} ${w.slice(11)}`;
+// 처음 블로그: 해 둘 세 가지. 셋 다 하면 사라진다
+function startCard(){
+  if(!isOwner()) return '';
+  const steps = [
+    ['intro', !!introText().trim(), '블로그 소개 적기', '홈 맨 위에 보여요. 그 자리에서 바로 고쳐요', '적기'],
+    ['cat', TREE.length > 0, '카테고리 만들기', '글을 공개하려면 카테고리가 하나는 있어야 해요', '만들기'],
+    ['post', POSTS.some(p=>!p.state), '첫 글 공개하기', '쓰는 대로 저장되고, [공개하기]를 누르면 독자에게 보여요', '쓰기'],
+  ];
+  const n = steps.filter(x=>x[1]).length;
+  if(n === steps.length) return '';
+  return `<section class="start"><div class="start-h"><h2>블로그를 시작해요</h2><span>${n} / ${steps.length}</span></div>
+    ${steps.map(([k, done, t, sub, go])=>`<button class="start-step ${done?'done':''}" ${done?'disabled':`data-start="${k}"`}><span class="ck">${I('check',13)}</span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="go">${go}${I('chevR',14)}</span></button>`).join('')}
+  </section><p class="oh-note">${I('eyeOff',14)}이 칸은 나만 봐요.</p>`;
+}
 function ownHome(){
   if(!isOwner()) return '';
-  const ds = DRAFTS();
+  if(!PRIVS().length && !IDEAS.length) return '';   // 둘 다 비면 띄우지 않는다 (처음 블로그)
+  const ds = PRIVS();
   return `<section class="own-home">
-    <div class="oh"><div class="oh-h"><h2>${I('pen',16)}이어 쓰기</h2>${ds.length?`<a class="more-link" data-nav='{"view":"all","vis":"draft"}'>초안 ${ds.length}편${I('chevR',14)}</a>`:''}</div>
-      ${ds.length ? ds.slice(0,3).map(d=>`<a class="oh-row" href="#" data-post="${d.id}"><b>${d.title}</b><small>${CAT[d.cat]?.name || '카테고리 없음'} · ${fmtCard(d.date)} 고침</small></a>`).join('') : '<p class="oh-empty">쓰다 만 글이 없어요.</p>'}</div>
+    <div class="oh"><div class="oh-h"><h2>${I('lock',16)}나만 보는 글</h2>${ds.length?`<a class="more-link" data-nav='{"view":"all","vis":"priv"}'>비공개 ${ds.length}편${I('chevR',14)}</a>`:''}</div>
+      ${ds.length ? ds.slice(0,3).map(d=>`<a class="oh-row" href="#" data-nav='{"view":"write","post":"${d.id}"}'><b>${d.title}</b><small>${CAT[d.cat]?.name || '카테고리 없음'} · ${fmtCard(d.date)}</small></a>`).join('') : '<p class="oh-empty">나만 보는 글이 없어요.</p>'}</div>
     <div class="oh"><div class="oh-h"><h2>${I('bulb',16)}아이디어</h2><a class="more-link" data-nav='{"view":"ideas"}'>${IDEAS.length}개${I('chevR',14)}</a></div>
-      ${IDEAS.slice(0,2).map(c=>`<a class="oh-row" href="#" data-nav='{"view":"ideas"}'><b>${esc(c.t||c.memo)}</b><small>${whenOf(c.when)}${c.tags.length?' · '+c.tags.map(t=>'#'+t).join(' '):''}</small></a>`).join('')}</div>
+      ${IDEAS.slice(0,2).map(c=>`<a class="oh-row" href="#" data-nav='{"view":"ideas","idea":"${c.id}"}'><b>${esc(c.t||c.memo)}</b><small>${whenOf(c.when)}${c.tags.length?' · '+c.tags.map(t=>'#'+t).join(' '):''}</small></a>`).join('')}</div>
     <p class="oh-note">${I('eyeOff',14)}이 두 칸은 나만 봐요. 손님의 홈은 아래부터예요.</p>
   </section>`;
 }
-/* 아이디어 페이지 (주인만, broco: 카드가 낫다). 그림·링크·태그가 있으면 카드에. 연필 단추로 이 아이디어에서 글을 시작한다 */
-const ideaCard = c => `<article class="icard ${c.fresh?'new':''}" data-idea="${c.id}">
-    ${c.img?`<div class="ic-img" style="background:${c.img}"></div>`:''}
+/* 아이디어 페이지 (주인만, broco: 카드가 낫다). 그림·링크·태그가 있으면 카드에. 누르면 연다(아래 "아이디어 열기") */
+const imgCSS = v => /^(blob:|data:|https?:)/.test(v) ? `center/cover no-repeat url('${v}')` : v;
+const ideaCard = c => `<article class="icard ${c.fresh?'new':''}" data-idea="${c.id}" tabindex="0" role="button" aria-label="${escA(c.t||c.when)} 열기">
+    ${c.img?`<div class="ic-img" style="background:${imgCSS(c.img)}"></div>`:''}
     <div class="ic-b">${c.t?`<h3>${esc(c.t)}</h3>`:''}${c.memo?`<p class="${c.t?'':'only'}">${esc(c.memo)}</p>`:''}
       ${c.link?`<span class="idea-lk">${I('link',13)}${c.link.title?`<b>${esc(c.link.title)}</b>`:''}<span>${esc(c.link.host)}</span></span>`:''}
-      <div class="ic-f"><span>${whenOf(c.when)}</span>${c.tags.map(t=>`<span class="ic-tag">#${esc(t)}</span>`).join('')}</div></div>
-    <button class="ic-act" data-act="ideapost" title="이 아이디어로 글 쓰기">${I('pen',15)}</button>
+      <div class="ic-f"><span>${whenOf(c.when)}</span>${ideaPost(c)?`<span class="ic-post">${I('pen',12)}글로 씀</span>`:''}${c.tags.map(t=>`<span class="ic-tag">#${esc(t)}</span>`).join('')}</div></div>
   </article>`;
 let ISQ = '';   // 아이디어 찾기 글자
 const ideaTags = () => { const m=new Map(); IDEAS.forEach(c=>c.tags.forEach(t=>m.set(t,(m.get(t)||0)+1))); return [...m].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])); };
@@ -1697,18 +2416,235 @@ function ideasView(){
   return `<div class="wrap wide ideas">
     <h1 class="home-h1">아이디어</h1>
     <p class="home-sub" style="margin:0">나만 보는 메모예요. 키워서 글로 써요.</p>
-    <div class="i-tools"><label class="i-search">${I('search',16)}<input data-isearch placeholder="제목, 메모, 태그에서 찾기" value="${esc(ISQ)}" autocomplete="off"></label>${sortToggle()}</div>
-    ${ideaTagRow()}
-    <div class="igrid">${ideaList()}</div>
+    ${IDEAS.length ? `<div class="i-tools"><label class="i-search">${I('search',16)}<input data-isearch placeholder="제목, 메모, 태그에서 찾기" value="${esc(ISQ)}" autocomplete="off"></label>${sortToggle()}</div>
+    ${ideaTagRow()}` : ''}
+    <div class="igrid">${IDEAS.length ? ideaList() : ''}</div>
+    ${IDEAS.length ? '' : blankBox('bulb', '아직 아이디어가 없어요', `떠오른 생각을 적어 두세요. 오른쪽 아래 전구 단추를 누르면 적는 칸이 열려요.<br>#낱말은 태그가 되고, 주소를 붙이면 링크 카드가 돼요.`, `<button class="btn solid" data-qctoggle>${I('bulb',16)}아이디어 적기</button>`)}
   </div>`;
 }
+/* ───────────── 블로그 소개 고치기 (broco, 2026-12-09) ─────────────
+   홈에서 그 자리에서. 글자, 줄바꿈, 굵게, 링크만 남기고 쓰는 대로 저장한다 */
+let INSAVE = 'saved', INSAVE_T = null;
+const introText = () => tmp(BLOG.intro).textContent;
+const introLen = () => introText().replace(/\s+/g,' ').trim().length;
+const introSaveChip = () => { const v = INSAVE==='over' ? 'over' : offline() ? 'offline' : INSAVE;
+  return `<span class="w-save ${v==='over'?'error':v}" data-insave>${v==='saved'?I('check',14):v==='over'?I('alert',14):v==='offline'?I('wifiOff',14):'<i class="w-dot"></i>'}<span>${v==='saved'?'저장됨':v==='over'?`${INTRO_MAX}자를 넘어 저장을 멈췄어요`:v==='offline'?'연결이 끊겼어요. 연결되면 저장해요':'저장하는 중…'}</span></span>`; };
+// 남기는 것: 글자, <br>, <b>, <a href>. 나머지 태그는 벗기고 글자만
+function introClean(el){
+  const out = [];
+  (function walk(n){ for(const c of n.childNodes){
+    if(c.nodeType===3) out.push(esc(c.textContent));
+    else if(c.nodeName==='BR') out.push('<br>');
+    else if(c.nodeName==='B' || c.nodeName==='STRONG'){ out.push('<b>'); walk(c); out.push('</b>'); }
+    else if(c.nodeName==='A' && c.getAttribute('href')){ out.push(`<a href="${escA(c.getAttribute('href'))}">`); walk(c); out.push('</a>'); }
+    else if(c.nodeName==='DIV' || c.nodeName==='P'){ if(out.length) out.push('<br>'); walk(c); }
+    else if(c.nodeType===1 && !c.matches('.intro-pen')) walk(c);
+  } })(el);
+  return out.join('').replace(/(<br>)+$/,'').replace(/^(<br>)+/,'').replace(/(<br>){3,}/g,'<br><br>');
+}
+function introTouched(el){
+  BLOG.intro = introClean(el);
+  const n = introLen(), lb = $('[data-introlen]'); if(lb){ lb.textContent = `${n} / ${INTRO_MAX}자`; lb.classList.toggle('over', n > INTRO_MAX); }
+  if(!el.textContent.trim() && !el.querySelector('br + br')) el.innerHTML = '';   // 비면 흐린 안내가 다시 보이게
+  clearTimeout(INSAVE_T);
+  if(n > INTRO_MAX){ INSAVE = 'over'; $$('[data-insave]').forEach(x=>x.outerHTML=introSaveChip()); return; }   // 줄이면 다시 저장한다
+  if(offline()){ OFF_PENDING = true; INSAVE = 'saved'; $$('[data-insave]').forEach(x=>x.outerHTML=introSaveChip()); return; }
+  INSAVE = 'saving'; $$('[data-insave]').forEach(x=>x.outerHTML=introSaveChip());
+  INSAVE_T = setTimeout(()=>{ INSAVE='saved'; $$('[data-insave]').forEach(x=>x.outerHTML=introSaveChip()); }, 650);
+}
+
+/* ───────────── 아이디어 열기 (broco, 2026-12-09) ─────────────
+   관리 화면의 카드 화면과 같은 동작: 자동 저장, 제목(비우면 만든 때), 태그(Enter), 메모(글자·링크·그림만), 지우기 확인, 부딪힘 */
+let ISAVE = 'saved', ISAVE_T = null, IEDEL = false, IE_FOCUS = false;
+const ideaOf = id => IDEAS.find(c=>c.id===id);
+const ideaOpenNow = () => isOwner() && S.view==='ideas' && S.idea && ideaOf(S.idea);
+const nowWhen = () => { const n=new Date(); return `${iso(n)} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`; };
+const LK_TITLES = {'github.com':'GitHub', 'docs.rs':'Docs.rs', 'developer.mozilla.org':'MDN Web Docs', 'www.youtube.com':'YouTube', 'youtube.com':'YouTube', 'velog.io':'velog', 'developers.facebook.com':'Meta for Developers', 'kafka.apache.org':'Apache Kafka'};
+const lkBlock = l => `<div class="ie-lk ${l.loading?'loading':''} ${!l.loading&&!l.title?'bare':''}" contenteditable="false" data-lk data-host="${escA(l.host||'')}" data-title="${escA(l.title||'')}" data-url="${escA(l.url||'')}"${l.tmp?` data-tmp="${l.tmp}"`:''}><span class="ie-lk-ic">${I('link',16)}</span><span class="ie-lk-t">${l.loading?'<b>미리보기를 가져오는 중…</b>':l.title?`<b>${esc(l.title)}</b>`:''}<small>${esc(l.url||l.host)}</small></span><button class="ie-x" data-lkdel title="링크 미리보기 지우기">${I('x',14)}</button></div>`;
+const imgBlock = (src, shrinking) => `<figure class="ie-img ${shrinking?'shrinking':''}" contenteditable="false" data-img>${/^(blob:|data:|https?:)/.test(src)?`<img src="${escA(src)}" alt="">`:`<div class="ie-ph" style="background:${src}"></div>`}<button class="ie-x" data-imgdel title="사진 빼기">${I('x',14)}</button></figure>`;
+function ideaMemoHTML(c){
+  if(c.mhtml!=null) return c.mhtml;
+  const ps = c.memo ? c.memo.split('\n').map(l=>`<p>${esc(l)||'<br>'}</p>`).join('') : '<p><br></p>';
+  const extra = (c.link ? lkBlock({host:c.link.host, title:c.link.title, url:'https://'+c.link.host}) : '') + (c.img ? imgBlock(c.img) : '');
+  return ps + extra + (extra ? '<p><br></p>' : '');
+}
+// 메모 → 카드에 보이는 것(글자, 첫 링크, 첫 그림)
+function ideaSync(c){
+  const m = $('[data-iememo]'); if(!m) return;
+  c.mhtml = m.innerHTML;
+  c.memo = [...m.children].filter(x=>!x.matches('[data-lk],[data-img],[data-imgfail]')).map(x=>x.textContent).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  const lk = m.querySelector('[data-lk]:not(.loading)'); c.link = lk ? {host: lk.dataset.host, title: lk.dataset.title} : null;
+  const fg = m.querySelector('[data-img]'); c.img = fg ? (fg.querySelector('img')?.getAttribute('src') || fg.querySelector('.ie-ph')?.style.background) : null;
+}
+const ieEmpty = m => !m.textContent.trim() && !m.querySelector('[data-lk],[data-img]');
+const ISAVE_TXT = {saved:'저장됨', saving:'저장하는 중…', offline:'연결이 끊겼어요. 연결되면 저장해요', error:'저장하지 못했어요. 계속 쓰면 다시 저장해요', conflict:'다른 기기에서 고쳐 저장을 멈췄어요'};
+const iSave = () => offline() ? 'offline' : S.isv==='conflict' ? 'conflict' : S.isv==='error' ? 'error' : ISAVE;
+const iSaveChip = () => { const v=iSave(); return `<span class="w-save ${v}" data-isave title="${ISAVE_TXT[v]}">${v==='saved'?I('check',14):v==='saving'?'<i class="w-dot"></i>':v==='offline'?I('wifiOff',14):I('alert',14)}<span>${ISAVE_TXT[v]}</span></span>`; };
+const paintISave = () => $$('[data-isave]').forEach(x=>x.outerHTML=iSaveChip());
+function paintIdeaCard(c){ const el=$(`.igrid [data-idea="${c.id}"]`); if(el) el.outerHTML = ideaCard(c); }
+function ideaTouched(){
+  const c = ideaOf(S.idea); if(!c) return;
+  const ti = $('[data-ietitle]'); if(ti) c.t = ti.value.trim();
+  ideaSync(c); c.edited = nowWhen();
+  const m = $('[data-iememo]'); if(m) m.classList.toggle('is-empty', ieEmpty(m));
+  paintIdeaCard(c);
+  if(offline()) OFF_PENDING = true;
+  else if(!S.isv){ ISAVE='saving'; paintISave(); clearTimeout(ISAVE_T); ISAVE_T=setTimeout(()=>{ ISAVE='saved'; paintISave(); }, 650); }
+}
+const ieTagChips = c => `<div class="ie-tags" data-ietags>${c.tags.map(t=>`<span class="ie-tag">#${esc(t)}<button data-ietagdel="${escA(t)}" title="‘${escA(t)}’ 태그 떼기">${I('x',12)}</button></span>`).join('')}<input class="ie-tagin" data-ietag placeholder="${c.tags.length?'태그 더하기':'태그를 치고 Enter'}" aria-label="새 태그" autocomplete="off" spellcheck="false"></div>`;
+function ieSugg(q){
+  const c = ideaOf(S.idea), box = $('[data-iesugg]'); if(!c || !box) return;
+  const qq = (q||'').replace(/^#+/,'').trim().toLowerCase();
+  const xs = ideaTags().map(([t])=>t).filter(t=>!c.tags.includes(t) && (!qq || t.toLowerCase().includes(qq))).slice(0, 8);
+  box.hidden = !xs.length;
+  box.innerHTML = xs.length ? `<span class="lbl">전에 쓴 태그</span>${xs.map(t=>`<button class="tchip" data-ietagadd="${escA(t)}">#${esc(t)}</button>`).join('')}` : '';
+}
+function ieRepaintTags(c, focus=true){
+  const w = $('[data-ietags]'); if(!w) return;
+  w.replaceWith(tmp(ieTagChips(c)).firstElementChild);
+  const tr = $('.i-tags'); if(tr) tr.outerHTML = ideaTagRow();
+  if(focus){ $('[data-ietag]')?.focus(); ieSugg(''); }
+}
+function ieAddTag(raw){
+  const c = ideaOf(S.idea), t = String(raw).replace(/^#+/,'').trim().replace(/\s+/g,'');
+  if(!c || !t || c.tags.includes(t)) return false;
+  c.tags.push(t); ieRepaintTags(c); ideaTouched(); return true;
+}
+const ideaConflict = () => `<div class="w-conflict" role="alert"><div class="wc-t">${I('alert',17)}<div><b>다른 기기에서 이 아이디어를 고쳤어요</b><p>자동 저장을 멈췄어요. 어느 쪽을 남길지 골라요.</p></div></div><div class="wc-act"><button class="btn line" data-ietheirs>다른 기기 내용 불러오기</button><button class="btn solid" data-iemine>이 기기 내용으로 덮어쓰기</button></div></div>`;
+const ideaDelDialog = () => `<div class="w-modal-bg ie-delbg" data-iedelno></div><div class="w-modal ie-delm" role="alertdialog" aria-labelledby="idel-h"><h3 id="idel-h">이 아이디어를 지울까요?</h3><p>지운 아이디어는 되돌릴 수 없어요. 이 아이디어에만 넣은 사진도 함께 사라져요.</p><div class="wm-act"><button class="btn line" data-iedelno>그만두기</button><button class="btn solid danger" data-iedelyes>지우기</button></div></div>`;
+function ideaEditor(c){
+  return `<div class="w-modal-bg ie-bg" data-ieclose></div>
+  <div class="ie" role="dialog" aria-modal="true" aria-label="아이디어">
+    <header class="ie-top"><button class="ibtn" data-ieclose title="닫기 (Esc)">${I(mobile()?'chevL':'x')}</button><span class="ie-crumb">${I('bulb',15)}아이디어</span>
+      <div class="ie-tr">${iSaveChip()}${ieWriteBtn(c)}<button class="ibtn" data-iemore title="더 보기">${I('dots')}</button></div></header>
+    <div class="ie-body">
+      ${iSave()==='conflict' ? ideaConflict() : ''}
+      <input class="ie-title" data-ietitle value="${escA(c.t)}" placeholder="${escA(c.when)}" aria-label="제목 (비워 두면 만든 때)" title="비워 두면 만든 때가 제목이에요" maxlength="80" autocomplete="off" spellcheck="false">
+      ${ieTagChips(c)}<div class="ie-sugg" data-iesugg hidden></div>
+      <div class="ie-memo" contenteditable="true" data-iememo spellcheck="false" data-ph="떠오른 생각을 적어 보세요" aria-label="메모">${ideaMemoHTML(c)}</div>
+    </div>
+    <footer class="ie-foot"><button class="btn" data-ieimg>${I('image',16)}사진 넣기</button><span class="ie-hint">주소를 붙여 넣으면 링크 미리보기가 돼요</span></footer>
+  </div>${IEDEL ? ideaDelDialog() : ''}`;
+}
+/* 아이디어에서 글 시작하기: 제목, 메모, 링크, 사진을 담아 비공개 새 글. 아이디어는 남기고 "글로 씀"으로 이어 둔다 */
+const ideaPost = c => c && c.post && POSTS.some(p=>p.id===c.post) ? c.post : null;
+const ieWriteBtn = c => ideaPost(c)
+  ? `<button class="btn line ie-write" data-iewrite title="이 아이디어로 쓴 글을 열어요">${I('file',15)}<span>쓴 글 열기</span></button>`
+  : `<button class="btn line ie-write" data-iewrite title="제목, 메모, 링크, 사진을 담아 새 글을 만들어요. 아이디어는 그대로 남아요">${I('pen',15)}<span>글로 쓰기</span></button>`;
+function ideaWrite(){
+  const c = ideaOf(S.idea); if(!c) return;
+  const ti = $('[data-ietitle]'); if(ti) c.t = ti.value.trim();
+  ideaSync(c); closeCMenu(); ISAVE = 'saved'; IEDEL = false;
+  const had = ideaPost(c);
+  if(had){ nav({view:'write', post:had, sv:null}, true); return; }
+  if(!c.t && !c.memo && !c.link && !c.img){ toast('적은 것이 없어서 글을 만들지 않았어요'); return; }
+  const d = tmp(c.mhtml ?? ideaMemoHTML(c));
+  d.querySelectorAll('[data-imgfail],.ie-lk.loading').forEach(x=>x.remove());
+  d.querySelectorAll('[data-lk]').forEach(x=>{ const url = x.dataset.url || 'https://'+x.dataset.host; x.replaceWith(tmp(`<p><a href="${escA(url)}">${esc(x.dataset.title || url)}</a></p>`).firstElementChild); });
+  d.querySelectorAll('[data-img]').forEach(f=>{ const im = f.querySelector('img'), ph = f.querySelector('.ie-ph');
+    f.replaceWith(tmp(`<figure>${im ? `<img src="${escA(im.getAttribute('src'))}" alt="">` : `<div class="ph-img" style="background:${ph?.style.background||'var(--side)'}"></div>`}<figcaption><br></figcaption></figure>`).firstElementChild); });
+  while(d.lastElementChild && d.lastElementChild.tagName==='P' && !d.lastElementChild.textContent.trim()) d.lastElementChild.remove();
+  while(d.firstElementChild && d.firstElementChild.tagName==='P' && !d.firstElementChild.textContent.trim()) d.firstElementChild.remove();
+  const html = d.innerHTML + '<p><br></p>';
+  const tag = c.tags.find(t=>Object.values(CAT).some(n=>n.name.toLowerCase()===t.toLowerCase()));
+  const cat = tag ? Object.values(CAT).find(n=>n.name.toLowerCase()===tag.toLowerCase()).id : null;
+  const id = 'n'+Date.now();
+  POSTS.push({id, state:'private', nev:true, untitled:!c.t, fresh:true, title:c.t||'제목 없음', cat, cat0:cat, date:iso(TODAY), read:1, intro:'', whtml:html, fromIdea:c.id});
+  c.post = id;
+  if(cat) pathOf(cat).forEach(n=>OPEN.add(n.id));
+  nav({view:'write', post:id, sv:null}, true);
+  requestAnimationFrame(()=>{ if(!c.t) $('[data-wtitle]')?.focus(); else { const b = $('[data-wbody]'); if(b?.lastElementChild) placeCaret(b.lastElementChild, false); } });
+  toast(cat ? `아이디어로 새 글을 만들었어요 · #${tag} 태그라서 ‘${CAT[cat].name}’에 넣었어요` : '아이디어로 새 글을 만들었어요 · 아이디어는 그대로 남아요');
+}
+function ideaOpen(id){ ISAVE='saved'; IEDEL=false; IE_FOCUS=true; nav({idea:id, isv:null}, true, true); }
+function ideaClose(){
+  const c = ideaOf(S.idea);
+  if(c && $('[data-iememo]')){ const ti=$('[data-ietitle]'); if(ti) c.t = ti.value.trim(); ideaSync(c); }
+  const empty = c && !c.t && !c.memo && !c.link && !c.img;   // 넷 다 비면 남기지 않는다
+  if(empty) IDEAS.splice(IDEAS.indexOf(c), 1);
+  IEDEL = false; nav({idea:null, isv:null}, false, true);
+  if(empty) toast('비어 있어서 지웠어요');
+  else if(c) requestAnimationFrame(()=>$(`.igrid [data-idea="${c.id}"]`)?.focus({preventScroll:true}));
+}
+function ideaDelete(){ if(offNo('지우지 못했어요')){ IEDEL = false; const y=scrollY; render(); window.scrollTo(0,y); return; } const c = ideaOf(S.idea); if(c) IDEAS.splice(IDEAS.indexOf(c), 1); IEDEL = false; nav({idea:null, isv:null}, false, true); toast('아이디어를 지웠어요'); }
+function openIeMore(btn){
+  const c = ideaOf(S.idea), m = $('#cmenu'); if(!c) return;
+  if(!m.hidden && m.dataset.for==='ie'){ closeCMenu(); return; }
+  m.innerHTML = `<div class="mh">만든 때 ${whenOf(c.when)}${c.edited?` · 고친 때 ${whenOf(c.edited)}`:''}</div><button class="mi danger" data-iedel>${I('trash',16)}지우기</button>`;
+  m.hidden = false; m.dataset.for = 'ie'; m._t = performance.now();
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px'; m.style.top = (r.bottom + 4) + 'px';
+}
+// 메모에 넣기: 지금 줄 뒤에. 맨 끝이면 이어 쓸 빈 줄을 하나 둔다
+function ieBlockAtCaret(){
+  const m = $('[data-iememo]'), sel = getSelection(); let n = sel.rangeCount ? sel.anchorNode : null;
+  if(!n || !m.contains(n)) return m.lastElementChild;
+  n = n.nodeType===3 ? n.parentNode : n;
+  while(n && n.parentNode!==m) n = n.parentNode;
+  return n || m.lastElementChild;
+}
+function ieInsert(els){
+  const m = $('[data-iememo]'); if(!m) return;
+  let after = ieBlockAtCaret();
+  for(const el of els){ if(after) after.after(el); else m.appendChild(el); after = el; }
+  if(!after.nextElementSibling){ const p = document.createElement('p'); p.innerHTML='<br>'; after.after(p); }
+  placeCaret(after.nextElementSibling, false);
+}
+function ieInsertLink(url){
+  let host = ''; try{ host = new URL(url).host; }catch{}
+  const id = 't'+Date.now();
+  ieInsert([tmp(lkBlock({host, url, loading:true, tmp:id})).firstElementChild]); ideaTouched();
+  setTimeout(()=>{   // 한 번 가져와 둔다. 못 가져오면 주소만
+    const cur = $(`[data-tmp="${id}"]`); if(!cur) return;
+    const seg = decodeURIComponent((new URL(url).pathname.split('/').filter(Boolean).pop()||'')).replace(/[-_]+/g,' ');
+    const title = /nopreview/.test(url) ? '' : (LK_TITLES[host] ? LK_TITLES[host] + (seg?` · ${seg}`:'') : (seg || host));
+    cur.replaceWith(tmp(lkBlock({host, url, title})).firstElementChild); ideaTouched();
+  }, 700);
+}
+/* 그림 올리기 (아이디어 'i', 글 'w'). 실제는 브라우저에서 줄이고(긴 변 2560px, 위치 정보 지움) 올린다. GIF는 줄이지 않는다.
+   넣지 못한 그림은 그 자리에 붉은 줄로 남긴다(이 기기에만, 저장하지 않는다) */
+const IMG_TYPES = ['image/jpeg','image/png','image/webp','image/gif'], GIF_MAX = 10*1024*1024;
+const IMGFAIL = {
+  unread: '그림으로 읽을 수 없는 파일이에요. JPEG, PNG, WebP, GIF를 골라 주세요.',
+  big: '10MB가 넘어서 넣지 못했어요. 움직이는 그림(GIF)은 줄이지 않아 10MB까지예요.',
+  fail: '올리지 못했어요. 다시 올리거나 빼 주세요.',
+};
+function imgOutcome(f){
+  if(S.up==='unread' || !IMG_TYPES.includes(f.type)) return 'unread';
+  if(S.up==='big' || (f.type==='image/gif' && f.size > GIF_MAX)) return 'big';
+  return S.up==='fail' ? 'fail' : 'ok';
+}
+const imgFail = (kind, name, src) => `<figure class="img-fail" contenteditable="false" data-imgfail="${kind}" role="alert">${src ? `<img src="${escA(src)}" alt="">` : `<span class="if-ic">${I('image',20)}</span>`}<div class="if-t"><b>${esc(name)}</b><span>${IMGFAIL[kind]}</span></div><div class="if-act">${kind==='fail' ? `<button class="btn" data-imgretry title="다시 올리기">${I('refresh',14)}<span>다시 올리기</span></button>` : ''}<button class="ibtn" data-imgfaildel title="빼기">${I('x',16)}</button></div></figure>`;
+const upEl = (ctx, src, label='줄이는 중 · 긴 변 2560px, 위치 정보 지움') => tmp(ctx==='w' ? `<figure class="w-up"><img src="${escA(src)}" alt=""><figcaption><br></figcaption><span class="w-upst" contenteditable="false">${label}</span></figure>` : imgBlock(src, true)).firstElementChild;
+const upTouched = ctx => ctx==='w' ? wTouched() : ideaTouched();
+function upStart(f, ctx){
+  const how = imgOutcome(f), name = f.name || '붙여 넣은 그림';
+  if(how==='unread') return tmp(imgFail('unread', name)).firstElementChild;
+  const src = URL.createObjectURL(f);
+  if(how==='big') return tmp(imgFail('big', name, src)).firstElementChild;
+  const el = upEl(ctx, src, f.type==='image/gif' ? '올리는 중 · 움직이는 그림은 줄이지 않아요' : undefined);
+  setTimeout(()=>upDone(el, ctx, how, name), ctx==='w' ? 900 : 700);
+  return el;
+}
+function upDone(el, ctx, how, name){
+  if(!el.isConnected) return;
+  if(offline()){ el.classList.remove('shrinking'); el.classList.add('waiting'); const st = el.querySelector('.w-upst'); if(st) st.textContent = '연결되면 올려요'; upTouched(ctx); return; }   // 연결되면 올린다
+  if(how==='fail'){ el.replaceWith(tmp(imgFail('fail', name, el.querySelector('img')?.getAttribute('src'))).firstElementChild); upTouched(ctx); return; }
+  if(ctx==='w'){ el.classList.remove('w-up'); el.querySelector('.w-upst')?.remove(); } else el.classList.remove('shrinking');
+  upTouched(ctx);
+}
+function ieInsertImgs(files){
+  const els = [...files].map(f=>upStart(f, 'i')); if(!els.length) return;
+  ieInsert(els); ideaTouched();
+}
+
 /* 아래에 떠 있는 것 (주인만). 페이지마다 단추 하나 (broco)
    - 아이디어 페이지: 전구 단추. 누르면 채팅처럼 적는 칸이 펼쳐지고, 다시 누르면(또는 Esc) 닫힌다
    - 다른 화면: + 단추. 지금 보는 카테고리에 새 글을 만들고 글쓰기 화면을 연다
    글쓰기 화면에선 띄우지 않는다 */
 let IDEA_OPEN = false;
 const composer = () => {
-  if(!isOwner() || (S.view==='post' && byId(S.post).fresh)) return '';
+  if(!isOwner() || S.view==='write' || ideaOpenNow()) return '';
   if(S.view!=='ideas') return `<div class="qc-dock"><div class="fabs"><button class="fab fab-new" data-newpage="ctx" title="새 글${contextCat()?` (‘${CAT[contextCat()].name}’에)`:''}">${I('plus',24)}</button></div></div>`;
   return `<div class="qc-dock ${IDEA_OPEN?'open':''}">
     <form class="qc" data-qc><textarea rows="1" data-ideaq placeholder="떠오른 생각을 적어 두세요" aria-label="아이디어 적기"></textarea>
@@ -1723,8 +2659,10 @@ function toggleIdea(open){
   const fb = $('.fab-idea'); if(fb){ fb.innerHTML = IDEA_OPEN ? I('x',22) : I('bulb',22); fb.title = IDEA_OPEN ? '적는 칸 닫기' : '아이디어 적기'; fb.setAttribute('aria-expanded', IDEA_OPEN); }
   if(IDEA_OPEN) dk.querySelector('textarea')?.focus();
 }
+const qcMsg = () => offline() ? '이 기기에 적어 뒀어요 · 연결되면 저장해요' : '아이디어에 적어 뒀어요';
 function addIdea(ta){
   const raw = ta.value.trim(); if(!raw) return;
+  if(offline()) OFF_PENDING = true;
   const url = raw.match(/https?:\/\/[^\s]+/)?.[0];
   const tags = [...raw.matchAll(/#([^\s#]+)/g)].map(m=>m[1]);
   let text = raw.replace(/https?:\/\/[^\s]+/g,'').replace(/#[^\s#]+/g,'').replace(/[ \t]+\n/g,'\n').trim();
@@ -1736,23 +2674,25 @@ function addIdea(ta){
   ta.value=''; ta.style.height=''; ta.closest('form').querySelector('.qc-send').disabled = true;
   $$('[data-icount]').forEach(x=>x.textContent=IDEAS.length);
   const sideCount = $('.nav-item[data-nav*=ideas] .count'); if(sideCount) sideCount.textContent = IDEAS.length;
+  if(IDEAS.length===1 && S.view==='ideas'){ const y=scrollY; render(); window.scrollTo(0,y); toggleIdea(true); toast(qcMsg()); return; }   // 첫 아이디어: 빈 안내를 걷고 찾기·태그를 띄운다
   const grid = $('.igrid');
   const tr = $('.i-tags'); if(tr) tr.outerHTML = ideaTagRow();   // 태그 수를 다시
-  if(grid){ grid.innerHTML = ideaList(); const el = $(`[data-idea="${c.id}"]`); el?.scrollIntoView({block: S.sort==='old' ? 'end' : 'center', behavior:'smooth'}); setTimeout(()=>{ c.fresh=false; el?.classList.remove('new'); }, 1600); }
-  else { c.fresh=false; toast('아이디어에 적어 뒀어요'); ta.closest('.qc-dock').classList.remove('open'); }
+  if(grid){ if(offline()) toast(qcMsg()); grid.innerHTML = ideaList(); const el = $(`[data-idea="${c.id}"]`); el?.scrollIntoView({block: S.sort==='old' ? 'end' : 'center', behavior:'smooth'}); setTimeout(()=>{ c.fresh=false; el?.classList.remove('new'); }, 1600); }
+  else { c.fresh=false; toast(qcMsg()); ta.closest('.qc-dock').classList.remove('open'); }
 }
 /* 전체 글: 공개 글 모두, 최신순(정렬 단추로 오래된순). 카드와 목록을 바꿔 본다. 실제로는 한 페이지 20개씩(?page=) */
 function allView(){
   const all = sorted(), {list, chips} = visSplit(all);
   return `<div class="wrap wide">
-    <h1 class="home-h1">전체 글</h1>
+    <h1 class="home-h1">전체</h1>
     ${listHead(all, chips, list.length?`<span class="sec-tools">${listTools()}</span>`:'')}
-    ${list.length ? listBody(list) : emptyBox()}
+    ${list.length ? listBody(list) : isOwner() && !all.length ? blankBox('file', '아직 글이 없어요', '쓰는 대로 저장되고, 나만 보는 비공개로 시작해요.', `<button class="btn solid" data-newpage="ctx">${I('plus',16)}새 글 쓰기</button>`) : emptyBox()}
   </div>`;
 }
-/* 글 구역 머리: "글 17" + (주인) 모두/공개/비공개/초안 칩 + 정렬·보기 */
+const blankBox = (icon, h, p, act) => `<div class="blank">${I(icon,28)}<h3>${h}</h3><p>${p}</p>${act||''}</div>`;
+/* 글 구역 머리: "글 17" + (주인) 모두/공개/비공개 칩 + 정렬·보기 */
 function visSplit(all){
-  const VIS = [['all','모두',all], ['pub','공개',all.filter(p=>!p.state)], ['priv','비공개',all.filter(p=>p.state==='private')], ['draft','초안',all.filter(p=>p.state==='draft')]];
+  const VIS = [['all','모두',all], ['pub','공개',all.filter(p=>!p.state)], ['priv','비공개',all.filter(p=>p.state==='private')]];
   const cur = VIS.find(v=>v[0]===S.vis && v[2].length) || VIS[0];
   return {list: isOwner() ? cur[2] : all, chips: isOwner() && cur[2] !== all || VIS.slice(2).some(v=>v[2].length) ? `<div class="tag-row vis-row">${VIS.filter(v=>v[0]==='all'||v[2].length).map(([k,l,xs])=>`<a class="tchip ${cur[0]===k?'on':''}" href="#" data-vis="${k}">${l}<span>${xs.length}</span></a>`).join('')}</div>` : ''};
 }
@@ -1814,14 +2754,25 @@ function seriesBox(p){
       <ol>${ps.map((x,i)=>`<li class="${i===k?'on':''}"><a data-post="${x.id}">${x.title}</a></li>`).join('')}</ol></details>
   </section>`;
 }
-/* 없는 페이지: 초안, 비공개 글, 지운 글, 없는 번호가 모두 이 한 페이지다. 숨긴 글이 있다는 것도 드러나지 않게 문구는 하나 */
+/* 서버 오류(500): DB 없이 그리는 한 장. 블로그 이름, 사이드바, 최근 글이 없다 */
+function errView(){
+  return `<div class="er-page"><div class="er" role="alert">
+    <p class="er-code">500</p>
+    <h1>잠시 문제가 생겼어요</h1>
+    <p class="er-sub">서버에서 오류가 났어요. 잠시 뒤에 다시 열어 주세요.</p>
+    <div class="nf-actions"><button class="btn solid" data-erretry>${I('refresh',16)}다시 시도</button><a class="btn line" href="#" data-errhome>${I('home',16)}홈으로</a></div>
+    <p class="er-id">오류 번호 <button class="er-copy" data-ercopy title="서버 기록에서 이 번호로 이 요청을 찾을 수 있어요. 누르면 복사">${ERR_ID}${I('copy',13)}</button></p>
+  </div></div>`;
+}
+/* 없는 페이지: 비공개 글, 지운 글, 없는 번호가 모두 이 한 페이지다. 숨긴 글이 있다는 것도 드러나지 않게 문구는 하나 */
 function nfView(){
   const recent = pubSorted().slice(0, 3);
   return `<div class="wrap nf">
     <p class="nf-code">404</p>
     <h1 class="home-h1">없는 페이지예요</h1>
     <p class="home-sub">주소가 맞는지 확인해 주세요.</p>
-    <div class="nf-actions"><a class="btn solid" href="#" data-home>${I('home',16)}홈으로</a>${recent.length?`<a class="btn line" href="#" data-nav='{"view":"all"}'>${I('list',16)}전체 글 보기</a>`:''}</div>
+    <div class="nf-actions"><a class="btn solid" href="#" data-home>${I('home',16)}홈으로</a>${recent.length?`<a class="btn line" href="#" data-nav='{"view":"all"}'>${I('list',16)}전체 보기</a>`:''}</div>
+    ${!isAuthed()?`<p class="nf-owner"><a href="#" data-login-go>로그인</a></p>`:''}
     ${recent.length?`<section class="nf-recent"><h4>최근 글</h4>${recent.map(x=>`<a href="#" data-post="${x.id}"><b>${x.title}</b><span>${fmtCard(x.date)}</span></a>`).join('')}</section>`:''}
   </div>`;
 }
@@ -1837,7 +2788,7 @@ function postView(p){
   // 글 끝(다른 글, 이전·다음)은 주인에게도 손님이 보는 그대로: 공개 글만
   const notion = S.page==='notion', list=pubSorted(), i=list.indexOf(p), prev=i<0?null:list[i+1], next=i<0?null:list[i-1];
   const [c1,c2] = colorOf(p.cat);
-  const hs=p.fresh ? [] : [...bodyOf(p).matchAll(/<h([23])>(.*?)<\/h\1>/g)].map((m,k)=>({lv:+m[1], text:m[2].replace(/<[^>]+>/g,''), k}));
+  const hs=[...readerHTML(p).matchAll(/<h([23])>(.*?)<\/h\1>/g)].map((m,k)=>({lv:+m[1], text:m[2].replace(/<[^>]+>/g,''), k}));
   const pathLinks = pathOf(p.cat).map(n=>`<a data-cat="${n.id}">${n.name}</a>`).join(I('chevR',13));
   const head = notion
     ? `<div class="n-icon" style="--c1:${c1};--c2:${c2}">${(CAT[p.cat]?.name || p.title).slice(0,1)}</div><h1 class="n-title">${p.title}</h1>
@@ -1847,8 +2798,8 @@ function postView(p){
          <div class="n-prop"><span class="k">${I('file',16)}읽는 시간</span><span>${p.read}분</span></div>
        </div>`
     : `${SC().tags ? '' : `<nav class="v-cat">${pathOf(p.cat).map(n=>`<a data-cat="${n.id}">${n.name}</a>`).join('<span>›</span>')}</nav>`}
-       ${p.untitled||p.fresh ? `<h1 class="v-title" contenteditable="plaintext-only" spellcheck="false" data-title data-ph="제목 없음">${p.untitled?'':esc(p.title)}</h1>` : `<h1 class="v-title">${p.title}</h1>`}
-       ${p.fresh ? `<div class="v-meta"><span>방금 만든 초안</span></div>` : ''}<div class="v-meta" ${p.fresh?'hidden':''}><time>${fmt(p.date)}${p.state==='draft'?' 고침':''}</time><i class="dot"></i><span>${p.read}분 읽기</span>${p.edited?`<i class="dot"></i><span title="발행한 뒤 고쳐서 다시 발행한 날">${fmtCard(p.edited)} 고침</span>`:''}</div>
+       <h1 class="v-title">${p.title}</h1>
+       <div class="v-meta"><time>${fmt(p.date)}${p.nev?' 고침':''}</time><i class="dot"></i><span>${p.read}분 읽기</span>${p.edited?`<i class="dot"></i><span title="발행한 뒤 고쳐서 다시 발행한 날">${fmtCard(p.edited)} 고침</span>`:''}</div>
        ${SC().tags ? `<div class="v-tags">${tagsOf(p).map(t=>`<a class="v-tag" data-tag="${t}">#${t}</a>`).join('')}</div>` : ''}
        ${seriesBox(p)}`;
   const pn = `<nav class="pn">${prev?`<a data-post="${prev.id}"><small>${I('chevL',14)}이전 글</small><b>${prev.title}</b></a>`:'<span></span>'}${next?`<a class="nx" data-post="${next.id}"><small>다음 글${I('chevR',14)}</small><b>${next.title}</b></a>`:'<span></span>'}</nav>`;
@@ -1893,18 +2844,240 @@ function postView(p){
      같은 카테고리의 다른 글을 먼저, 그다음 발행일 순 이전·다음 글. 떠 있는 링크 복사 단추도 위쪽 막대와 겹쳐서 뺐다. */
   return `<div class="progress"><i></i></div>${coverBanner}
   <div class="post-wrap ${notion?'nt':''}">
-    <article class="post">${ownBar(p)}${head}<div class="prose ${S.code==='color'?'':'mono-code'}" ${p.fresh?'contenteditable="plaintext-only" data-body data-ph="여기에 써요. 시안이라 글자만 적혀요 (블록 편집은 글쓰기 화면 몫)"':''}>${p.fresh ? '' : bodyOf(p)}</div>${p.fresh ? '' : notion ? pn + related : `<footer class="post-end">${related}${pn}</footer>`}</article>
+    <article class="post">${ownBar(p)}${head}<div class="prose ${S.code==='color'?'':'mono-code'}">${readerHTML(p)}</div>${notion ? pn + related : `<footer class="post-end">${related}${pn}</footer>`}</article>
     ${hs.length?`<aside class="toc"><nav class="toc-in" style="${notion?'top:70px':''}"><b class="toc-h">차례</b>${hs.map(h=>`<a href="#h-${h.k}" data-scroll="${h.k}" class="${h.lv===3?'lv3':''}">${h.text}</a>`).join('')}</nav></aside>`:''}
   </div>`;
 }
 
-/* 주인에게만: 글 머리의 공개 상태 줄. 여기서 공개하고 숨긴다 */
+/* 주인이 [독자로 보기](?peek=1)로 열었을 때만: 독자가 보는 모습이라는 줄과 돌아가는 단추 */
 function ownBar(p){
-  if(!isOwner()) return '';
-  const pick = `<button class="cat-pick" data-catpick title="카테고리 고르기">${I('folder',15)}<span>${p.cat&&CAT[p.cat] ? pathText(p.cat) : '카테고리 없음'}</span>${I('chevD',13)}</button>`;
-  if(p.state==='draft') return `<div class="own-bar draft"><span>${I('pen',15)}<b>초안</b><span class="ob-t">아직 아무에게도 보이지 않아요</span></span><span class="ob-act">${pick}<button class="btn solid" data-act="publish">공개하기</button></span></div>`;
-  if(p.state==='private') return `<div class="own-bar priv"><span>${I('lock',15)}<b>비공개</b><span class="ob-t">${noOf(p)}번 · 손님에게는 ‘없는 페이지’로 보여요</span></span><span class="ob-act">${pick}<button class="btn solid" data-act="republish">다시 공개하기</button></span></div>`;
-  return `<div class="own-bar pub"><span>${I('globe',15)}<b>공개</b><span class="ob-t">${noOf(p)}번 · 손님도 이 글을 봐요</span></span><span class="ob-act">${pick}<button class="btn" data-act="hide">${I('lock',15)}비공개로 돌리기</button></span></div>`;
+  if(!isOwner() || S.peek!=='1') return '';
+  return `<div class="own-bar peek"><span>${I('globe',15)}<b>독자가 보는 모습</b><span class="ob-t">저장한 내용이 그대로 보여요</span></span><span class="ob-act"><button class="btn solid" data-act="edit">${I('pen',14)}고치기로 돌아가기</button></span></div>`;
+}
+/* 독자에게 보이는 본문: 글쓰기 화면에서 저장한 것(편집기 껍데기는 벗긴다) */
+function readerHTML(p){
+  if(p.whtml==null) return bodyOf(p);
+  const d = tmp(p.whtml);
+  d.querySelectorAll('.cb-head,.w-upst,[data-imgfail]').forEach(x=>x.remove());
+  d.querySelectorAll('.codeblock,.table-wrap').forEach(x=>x.replaceWith(...x.childNodes));
+  d.querySelectorAll('figure').forEach(f=>{ if(f.querySelector('.w-imgph')) f.remove(); });
+  d.querySelectorAll('[contenteditable],.w-up').forEach(x=>{ x.removeAttribute('contenteditable'); x.classList.remove('w-up'); });
+  return d.innerHTML;
+}
+
+/* ───────────── 글쓰기 화면 (?view=write&post=…) ─────────────
+   주인이 글을 열면 언제나 이 화면(노션처럼). 쓰면 저장되고, 고르는 것은 카테고리 하나(제목 위).
+   위쪽 막대: 저장 표시, [공개하기]/[공개 중], ⋯. 공개한 글도 저장하면 독자에게 바로 바뀐다 */
+let WSAVE = 'saved', WSAVE_T = null, WTYPED = 0, WNEEDCAT = false, WDEL = false;
+const wSave = () => offline() ? 'offline' : S.sv==='error' ? 'error' : S.sv==='conflict' ? 'conflict' : S.sv==='expired' ? 'expired' : WSAVE;
+const SAVE_TXT = {saved:'저장됨', saving:'저장하는 중…', offline:'연결이 끊겼어요. 연결되면 저장해요', error:'저장하지 못했어요. 계속 쓰면 다시 저장해요', conflict:'다른 기기에서 고쳐 저장을 멈췄어요', expired:'로그인이 끝나 저장을 멈췄어요'};
+const saveChip = () => { const v=wSave(); return `<span class="w-save ${v}" data-wsave title="${SAVE_TXT[v]}">${v==='saved'?I('check',14):v==='saving'?'<i class="w-dot"></i>':v==='offline'?I('wifiOff',14):I('alert',14)}<span>${SAVE_TXT[v]}</span></span>`; };
+const nextNo = () => POSTS.filter(x=>!x.nev).length + 1;   // 처음 공개하면 받을 글 번호
+const hasCat = p => !!(p.cat && CAT[p.cat]);
+/* 본문: 고친 것은 p.whtml에 둔다(다시 그려도 남게). 새 글은 빈 문단 하나 */
+const wBodyHTML = p => p.whtml ?? (p.fresh ? '<p><br></p>' : bodyOf(p));
+const tmp = html => { const d=document.createElement('div'); d.innerHTML=html; return d; };
+const wTitle = p => `<h1 class="v-title w-title" contenteditable="plaintext-only" spellcheck="false" data-wtitle data-ph="제목">${p.untitled?'':esc(p.title)}</h1>`;
+const wBody = p => `<div class="prose w-body ${S.code==='color'?'':'mono-code'}" contenteditable="true" spellcheck="false" data-wbody data-ph="여기에 글을 써요. /를 치면 블록을 고를 수 있어요.">${wBodyHTML(p)}</div>`;
+function catChip(p){
+  return `<button class="w-cat ${hasCat(p)?'':'none'} ${WNEEDCAT&&!hasCat(p)?'need':''}" data-catpick title="카테고리 고르기">${I('folder',14)}<span>${hasCat(p)?pathText(p.cat):'카테고리 고르기'}</span>${I('chevD',12)}</button>`;
+}
+function conflictBox(){
+  return `<div class="w-conflict banner" role="alert"><div class="wc-t">${I('alert',17)}<div><b>다른 기기에서 이 글을 고쳤어요</b><p>자동 저장을 멈췄어요. 어느 쪽을 남길지 골라요.</p></div></div><div class="wc-act"><button class="btn line" data-wtheirs>다른 기기 내용 불러오기</button><button class="btn solid" data-wmine>이 기기 내용으로 덮어쓰기</button></div></div>`;
+}
+function delDialog(p){
+  const pub = !p.state;
+  return `<div class="w-modal-bg" data-wdelno></div><div class="w-modal" role="alertdialog">${pub
+    ? `<h3>공개 글은 지울 수 없어요</h3><p>먼저 비공개로 돌린 뒤에 지워요.</p><div class="wm-act"><button class="btn line" data-wdelno>닫기</button></div>`
+    : `<h3>‘${esc(p.untitled?'제목 없음':p.title)}’을 지울까요?</h3><p>이 글만 쓰던 그림도 함께 지워지고, 되돌릴 수 없어요.</p><div class="wm-act"><button class="btn line" data-wdelno>그만두기</button><button class="btn solid danger" data-wdelyes>지우기</button></div>`}</div>`;
+}
+/* 위쪽 막대: 저장 표시, [공개하기]/[공개 중], ⋯ */
+function wTopbar(){
+  const p = byId(S.post);
+  const crumb = (hasCat(p) ? pathOf(p.cat).map(n=>`<a data-cat="${n.id}">${n.name}</a>`) : []).concat(`<span class="cur">${esc(p.untitled?'제목 없음':p.title)}</span>`).join(I('chevR',14));
+  return `<header class="top"><div class="top-l"><button class="ibtn only-m" data-side title="메뉴">${I('menu')}</button><nav class="crumb reveal">${crumb}</nav></div>
+    <div class="top-r">${saveChip()}${visBtn(p)}<button class="ibtn" data-wmore title="더 보기">${I('dots')}</button></div></header>`;
+}
+/* 공개: 노션의 "웹에 공개"처럼 위쪽 막대 단추에서 작은 창을 연다.
+   처음 공개할 때 글 번호와 발행일이 생기고(ADR 0018), 비공개로 돌렸다가 다시 공개해도 같은 주소 */
+const visBtn = p => p.state ? `<button class="btn line w-vis" data-wvis>${I('globe',15)}공개하기</button>` : `<button class="btn w-vis on" data-wvis>${I('globe',15)}공개 중</button>`;
+function openVis(btn){
+  const p = byId(S.post), m = $('#cmenu');
+  if(!m.hidden && m.dataset.for==='vis'){ closeCMenu(); return; }
+  const url = `/posts/${p.nev ? nextNo() : noOf(p)}`;
+  m.innerHTML = p.state ? `<div class="wv-pop">
+      <b class="wv-h">웹에 공개</b>
+      <p>공개하면 누구나 <b>${url}</b>에서 볼 수 있어요.${p.nev ? '' : ' 전에 쓰던 주소 그대로예요.'} 공개한 뒤에도 저장하면 바로 바뀌어요.</p>
+      ${hasCat(p) ? `<p class="wv-cat">${I('folder',14)}${pathText(p.cat)}</p>` : `<p class="wv-need">공개하려면 카테고리를 골라요</p>`}
+      <button class="btn solid wv-go" data-wpublic>공개하기</button></div>`
+    : `<div class="wv-pop">
+      <b class="wv-h"><i class="wv-live"></i>웹에 공개 중</b>
+      <div class="wv-url"><span>${url}</span><button class="ibtn sm" data-wcopy title="글 주소 복사">${I('link',14)}</button></div>
+      <p>저장하면 독자에게도 바로 보여요.</p>
+      <div class="wv-act"><button class="btn" data-wpeek>${I('globe',14)}독자로 보기</button><button class="btn line" data-wprivate>${I('lock',14)}비공개로 돌리기</button></div></div>`;
+  m.hidden = false; m.dataset.for = 'vis'; m._t = performance.now();
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+}
+/* 그림: 끌어다 놓기, 붙여 넣기, / 메뉴에서 고르기. 실제는 브라우저에서 줄이고 위치 정보를 지운 뒤 올린다 */
+function insertImgs(files, at){
+  const b = $('[data-wbody]'); if(!b) return;
+  const els = [...files].map(f=>upStart(f, 'w')); if(!els.length) return;
+  let ref = at && at.parentNode===b ? at : (blockOf(getSelection().anchorNode) || b.lastElementChild);
+  els.forEach(fig=>{
+    if(ref && ref.tagName==='P' && !ref.textContent.trim()) ref.replaceWith(fig); else if(ref) ref.after(fig); else b.appendChild(fig);
+    ref = fig;
+  });
+  if(!ref.nextElementSibling) ref.after(tmp('<p><br></p>').firstChild);
+  const cap = ref.querySelector('figcaption'); placeCaret(cap || ref.nextElementSibling, false);
+  wTouched();
+}
+const LANGS = ['rust','typescript','javascript','sql','bash','json','toml','text'];
+function openLang(btn){
+  const m = $('#cmenu'), cb = btn.closest('.codeblock'), cur = cb.querySelector('pre')?.dataset.lang || 'text';
+  m.innerHTML = `<div class="mh">코드 언어</div>` + LANGS.map(l=>`<button class="mi ${l===cur?'cur':''}" data-wlang="${l}">${l}${l===cur?`<span class="ck">${I('check',15)}</span>`:''}</button>`).join('');
+  m.hidden = false; m.dataset.for = 'lang'; m._cb = cb; m._t = performance.now();
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.min(r.right - w, innerWidth - w - 8) + 'px';
+  m.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+}
+function writeView(p){
+  return `<div class="w-page">
+      ${wSave()==='conflict' ? conflictBox() : wSave()==='expired' ? expiredBox() : ''}
+      <div class="w-catrow">${catChip(p)}</div>
+      ${wTitle(p)}
+      ${wBody(p)}
+    </div>${WDEL ? delDialog(p) : ''}${RELOGIN ? reloginDialog() : ''}`;
+}
+/* 쓰는 중에 로그인이 끝났을 때: 화면을 떠나지 않고 그 자리에서 다시 로그인 */
+function expiredBox(){
+  return `<div class="w-conflict banner" role="alert"><div class="wc-t">${I('lock',17)}<div><b>로그인이 끝나 저장을 멈췄어요</b><p>쓴 내용은 이 기기에 남아 있어요. 다시 로그인하면 이어서 저장해요.</p></div></div><div class="wc-act"><button class="btn solid" data-relogin>다시 로그인</button></div></div>`;
+}
+function reloginDialog(){
+  return `<div class="w-modal-bg" data-relno></div><form class="w-modal lg-modal" data-login role="dialog" aria-labelledby="rl-h" novalidate>
+    <h3 id="rl-h">다시 로그인</h3><p>다른 기기에서 모두 로그아웃했거나 오래 쓰지 않아 로그인이 끝났어요. 쓴 내용은 그대로 있어요.</p>
+    ${lgField()}${lgMsg()}
+    <div class="wm-act"><button type="button" class="btn line" data-relno>나중에</button><button type="submit" class="btn solid" ${LOGIN.busy||lgLocked()?'disabled':''}>${LOGIN.busy?'로그인하는 중…':'로그인하고 저장'}</button></div></form>`;
+}
+const wRerender = () => { const y=scrollY; render(); window.scrollTo(0,y); };
+function wMakePublic(){
+  if(offNo('공개하지 못했어요')) return;
+  const p = byId(S.post);
+  if(!hasCat(p)){ WNEEDCAT = true; closeCMenu(); wRerender(); window.scrollTo(0, 0); openCatPick($('.w-cat')); return; }
+  const first = !!p.nev;
+  if(first){ p.date = iso(TODAY); delete p.nev; }
+  delete p.state; p.fresh = false; WNEEDCAT = false; closeCMenu();
+  if(p.whtml){ const t=tmp(p.whtml).querySelector('p'); if(t) p.intro = t.textContent; }
+  wRerender();
+  toast(first ? `공개했어요 · 누구나 /posts/${noOf(p)}에서 봐요` : `다시 공개했어요 · /posts/${noOf(p)} 그대로예요`);
+}
+/* 다시 연결: 띠를 걷고, 끊긴 동안 쓴 것을 저장한다 */
+function reconnect(){
+  const unwait = root => { const ws = root.querySelectorAll('.waiting'); ws.forEach(el=>{ el.classList.remove('waiting','w-up','shrinking'); el.querySelector('.w-upst')?.remove(); }); return ws.length; };
+  if(unwait(document)){ OFF_PENDING = true; const b = $('[data-wbody]'); if(b) byId(S.post).whtml = b.innerHTML; const c = ideaOf(S.idea); if(c) ideaSync(c); }
+  POSTS.forEach(p=>{ if(p.whtml?.includes('waiting')){ const d = tmp(p.whtml); if(unwait(d)){ p.whtml = d.innerHTML; OFF_PENDING = true; } } });
+  IDEAS.forEach(c=>{ if(c.mhtml?.includes('waiting')){ const d = tmp(c.mhtml); if(unwait(d)){ c.mhtml = d.innerHTML; OFF_PENDING = true; } } });
+  if(!OFF_PENDING){ toast('다시 연결됐어요'); return; }
+  OFF_PENDING = false;
+  const paint = () => { paintSave(); paintISave(); $$('[data-insave]').forEach(x=>x.outerHTML=introSaveChip()); };
+  WSAVE = 'saving'; ISAVE = 'saving'; INSAVE = 'saving'; paint();
+  setTimeout(()=>{ WSAVE = 'saved'; ISAVE = 'saved'; INSAVE = 'saved'; paint(); }, 700);
+  toast('다시 연결됐어요 · 이 기기에 둔 내용을 저장해요');
+}
+function wMakePrivate(){ if(offNo('비공개로 돌리지 못했어요')) return; const p=byId(S.post); p.state='private'; closeCMenu(); wRerender(); toast('비공개로 돌렸어요 · 독자에겐 없는 페이지로 보여요'); }
+function wDelete(){
+  if(offNo('지우지 못했어요')){ WDEL = false; wRerender(); return; }
+  const p = byId(S.post), i = POSTS.indexOf(p);
+  if(i>=0) POSTS.splice(i, 1);
+  WDEL = false; toast(`‘${p.untitled?'제목 없음':p.title}’을 지웠어요`);
+  nav({view:'all', post:null, sv:null}, true);
+}
+function openWMore(btn){
+  const p = byId(S.post), m = $('#cmenu');
+  if(!m.hidden && m.dataset.for==='wmore'){ closeCMenu(); return; }
+  m.innerHTML = `<div class="mh">${esc(p.untitled?'제목 없음':p.title)}</div>
+    ${!p.state ? `<button class="mi" data-wpeek>${I('globe',16)}독자로 보기</button><button class="mi" data-wcopy>${I('link',16)}글 주소 복사</button><hr>` : ''}
+    ${p.fromIdea && ideaOf(p.fromIdea) ? `<button class="mi" data-wfromidea>${I('bulb',16)}시작한 아이디어 보기</button><hr>` : ''}
+    <button class="mi danger" data-wdel>${I('trash',16)}지우기</button>`;
+  m.hidden = false; m.dataset.for = 'wmore'; m._t = performance.now();
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.left = Math.min(r.right - w, innerWidth - w - 8) + 'px'; m.style.top = (r.bottom + 4) + 'px';
+}
+/* 쓰는 동안: 저장 표시를 그 자리에서 고친다(다시 그리면 커서가 사라지므로) */
+function wTouched(kind){
+  const p = byId(S.post);
+  if(kind==='title'){ const v=$('[data-wtitle]').textContent.trim(); p.title = v || '제목 없음'; p.untitled = !v; $$('.top .crumb .cur').forEach(x=>x.textContent=p.title); }
+  const b = $('[data-wbody]');
+  if(b){ p.whtml = b.innerHTML; b.classList.toggle('is-empty', isEmptyBody(b)); }
+
+  if(offline()) OFF_PENDING = true;
+  else if(!S.sv){ WSAVE='saving'; paintSave(); clearTimeout(WSAVE_T); WSAVE_T=setTimeout(()=>{ WSAVE='saved'; paintSave(); }, 700); }
+}
+const isEmptyBody = b => !b.textContent.trim() && !b.querySelector('img,hr,table,figure,pre');
+const paintSave = () => $$('[data-wsave]').forEach(x=>x.outerHTML=saveChip());
+const blockOf = node => { const b=$('[data-wbody]'); let n = node?.nodeType===3 ? node.parentNode : node; while(n && n.parentNode!==b){ if(n===b || !n.parentNode) return null; n = n.parentNode; } return n; };
+function placeCaret(el, atEnd){ const r=document.createRange(); r.selectNodeContents(el); r.collapse(!atEnd); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+/* / 메뉴: 빈 줄에서 /를 치면 뜬다. 이어 친 글자로 거르고, ↑↓ Enter로 고른다 (Tiptap에선 @tiptap/suggestion) */
+const WBLOCKS = [['p','문단','텍스트'],['h2','제목 1','큰 제목'],['h3','제목 2','중간 제목'],['h4','제목 3','작은 제목'],['ul','글머리 목록','• 목록'],['ol','번호 목록','1. 목록'],['quote','인용','인용문'],['callout','콜아웃','강조 상자'],['code','코드','언어 고르기'],['hr','구분선','가로 선'],['table','표','2×2 표'],['img','그림','끌어 놓기·붙여 넣기도 돼요']];
+let WSL = null;   // {block, items, i}
+function slashOpen(block, q){
+  const items = WBLOCKS.filter(([k,n,h])=>!q || (n.replace(/\s/g,'')+h+k).toLowerCase().includes(q.toLowerCase()));
+  let m = $('#wslash'); if(!m){ m=document.createElement('div'); m.id='wslash'; m.setAttribute('role','listbox'); document.body.appendChild(m); }
+  WSL = {block, items, i: Math.min(WSL?.i||0, Math.max(items.length-1,0))};
+  m.innerHTML = items.length ? `<div class="sl-h">블록</div>` + items.map(([k,n,h],i)=>`<button class="sl-i ${i===WSL.i?'on':''}" data-wblock="${k}"><span class="sl-ic">${{p:'¶',h2:'H1',h3:'H2',h4:'H3',ul:'•',ol:'1.',quote:'❝',callout:'💡',code:'</>',hr:'—',table:'⊞',img:'🖼'}[k]}</span><span><b>${n}</b><small>${h}</small></span></button>`).join('') : '<div class="sl-none">맞는 블록이 없어요</div>';
+  const r = getSelection().rangeCount ? getSelection().getRangeAt(0).getBoundingClientRect() : block.getBoundingClientRect();
+  const top = r.bottom + 6, h = m.offsetHeight || 300;
+  m.style.left = Math.min(Math.max(8, r.left), innerWidth - 268) + 'px';
+  m.style.top = (top + h > innerHeight ? Math.max(8, r.top - h - 6) : top) + 'px';
+  m.hidden = false;
+  m.querySelector('.sl-i.on')?.scrollIntoView({block:'nearest'});
+}
+function slashClose(){ WSL = null; const m=$('#wslash'); if(m) m.hidden = true; }
+function slashPick(k){
+  const blk = WSL?.block; slashClose(); if(!blk) return;
+  const H = {p:'<p><br></p>', h2:'<h2><br></h2>', h3:'<h3><br></h3>', h4:'<h4><br></h4>', ul:'<ul><li><br></li></ul>', ol:'<ol><li><br></li></ol>', quote:'<blockquote><p><br></p></blockquote>',
+    callout:'<aside class="callout"><p><br></p></aside>', code:'<div class="codeblock"><div class="cb-head" contenteditable="false"><span>rust</span><button>언어 ▾</button></div><pre data-lang="rust"><code><br></code></pre></div>',
+    hr:'<hr><p><br></p>', table:'<div class="table-wrap"><table><thead><tr><th>제목</th><th>제목</th></tr></thead><tbody><tr><td><br></td><td><br></td></tr></tbody></table></div><p><br></p>',
+    img:'<figure><div class="w-imgph" contenteditable="false" data-wpickimg>눌러서 그림을 고르거나, 끌어다 놓거나 붙여 넣어요</div></figure><p><br></p>'}[k];
+  const d = tmp(H), first = d.firstElementChild, nodes = [...d.childNodes];
+  blk.replaceWith(...nodes);
+  const target = k==='hr' || k==='img' || k==='table' ? (k==='table' ? first.querySelector('td') : nodes[nodes.length-1]) : (first.querySelector('li,p,code') || first);
+  placeCaret(target, false);
+  wTouched();
+}
+/* 글자 서식 막대: 글자를 고르면 위에 뜬다 (Tiptap의 BubbleMenu) */
+function bubbleSync(){
+  let bb = $('#wbubble');
+  const sel = getSelection(), b = $('[data-wbody]');
+  const ok = S.view==='write' && b && sel.rangeCount && !sel.isCollapsed && b.contains(sel.anchorNode) && b.contains(sel.focusNode);
+  if(!ok){ if(bb) bb.hidden = true; return; }
+  if(!bb){ bb=document.createElement('div'); bb.id='wbubble'; bb.setAttribute('role','toolbar'); bb.setAttribute('aria-label','글자 서식');
+    bb.innerHTML = [['bold','B','굵게'],['italic','<i>I</i>','기울임'],['underline','<u>U</u>','밑줄'],['strikeThrough','<s>S</s>','취소선'],['code','&lt;/&gt;','인라인 코드'],['link',I('link',15),'링크']].map(([c,l,t])=>`<button data-wfmt="${c}" title="${t}">${l}</button>`).join('');
+    document.body.appendChild(bb); }
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  bb.hidden = false;
+  bb.style.left = Math.min(Math.max(8, r.left + r.width/2 - bb.offsetWidth/2), innerWidth - bb.offsetWidth - 8) + 'px';
+  bb.style.top = Math.max(60, r.top - bb.offsetHeight - 8) + 'px';
+}
+function wFormat(c){
+  if(c==='code'){ const sel=getSelection(); if(!sel.rangeCount) return; const r=sel.getRangeAt(0), el=document.createElement('code'); try{ r.surroundContents(el); }catch{} }
+  else if(c==='link'){ document.execCommand('createLink', false, 'https://example.com'); toast('링크 주소 칸은 시안에선 생략했어요'); }
+  else document.execCommand(c);
+  wTouched();
+}
+/* 블록 손잡이: 블록에 마우스를 올리면 왼쪽에 + 와 ⋮⋮ (Tiptap의 DragHandle) */
+function handleSync(e){
+  let h = $('#whandle');
+  const b = $('[data-wbody]');
+  if(S.view!=='write' || !b || mobile()){ if(h) h.hidden = true; return; }
+  const blk = e.target.closest?.('#whandle') ? null : blockOf(e.target);
+  if(e.target.closest?.('#whandle')) return;
+  if(!blk || !b.contains(blk)){ if(h && !e.target.closest?.('[data-wbody]')) h.hidden = true; return; }
+  if(!h){ h=document.createElement('div'); h.id='whandle'; h.innerHTML=`<button data-whplus title="아래에 블록 더하기">${I('plus',15)}</button><button data-whgrip title="끌어서 옮기기">${I('grip',15)}</button>`; document.body.appendChild(h); }
+  const r = blk.getBoundingClientRect(), br = b.getBoundingClientRect();
+  h.hidden = false; h.style.left = (br.left - 52) + 'px'; h.style.top = (r.top + Math.min(r.height/2, 16) - 13) + 'px';
+  h._blk = blk;
 }
 
 /* ───────────── 상태, 그리기 ───────────── */
@@ -1926,6 +3099,8 @@ function readURL(){
   return s;
 }
 function nav(patch, push=false, keepScroll=false){
+  if(!('peek' in patch)) patch = {...patch, peek: null};   // [독자로 보기]는 그 글 한 번만
+  if('view' in patch && patch.view!=='ideas' && !('idea' in patch)) patch = {...patch, idea: null, isv: null};   // 아이디어 화면을 떠나면 열린 아이디어도 닫는다
   if(['view','cat','tag','sort','empty','vis','owner','itag'].some(k=>k in patch && patch[k]!==S[k])) LOADED = PER;   // 다른 목록이면 첫 묶음부터
   Object.assign(S, patch);
   for(const k of Object.keys(S)) if(S[k]==null || S[k]==='') delete S[k];
@@ -1938,38 +3113,60 @@ function render(){
   document.documentElement.dataset.theme = THEME;
   document.documentElement.dataset.font = S.font;
   document.documentElement.dataset.space = S.space;
-  const sideY = $('.side-scroll')?.scrollTop || 0; closeCMenu();
+  const sideY = $('.side-scroll')?.scrollTop || 0, sbeY = $('.sbe-body')?.scrollTop || 0; closeCMenu();
+  // 로그인 화면: 블로그 틀 없이 한 장. 이미 로그인했으면 오던 곳으로 돌려보낸다
+  if(S.view==='login'){
+    if(isAuthed()){ const nx = readNext(); delete S.next; Object.assign(S, nx); try{ history.replaceState(null, '', '?'+new URLSearchParams(S)); }catch{} }
+    else { SBE = null; document.documentElement.style.overflow = ''; $('#app').innerHTML = loginView(); renderSwitcher(); requestAnimationFrame(()=>{ const i=$('[data-lpw]'); if(i && !i.disabled && document.activeElement!==i){ i.focus(); i.setSelectionRange?.(i.value.length, i.value.length); } }); return; }
+  }
+  if(S.as==='reader' && !isAuthed()) delete S.as;
+  if(S.err==='500'){ SBE = null; LOGOUT_ALL = false; document.documentElement.style.overflow = ''; $('#app').innerHTML = errView(); renderSwitcher(); return; }   // 서버 오류: 블로그 틀 없이 한 장
+  syncFresh();   // 처음 블로그면 자료를 비우고, 아니면 되돌린다 (아래 판단보다 먼저)
+  if((S.view==='post' || S.view==='write') && !POSTS.some(p=>p.id===S.post)) S.view = 'nf';   // 없는 글 (처음 블로그엔 글이 하나도 없다)
+  if(S.view==='post' && isOwner() && S.peek!=='1'){ S.view='write'; try{ history.replaceState(null, '', '?'+new URLSearchParams(S)); }catch{} }   // 주인은 언제나 글쓰기 화면(노션처럼). 독자 화면은 [독자로 보기]
   // 카테고리 방식에 맞춰 트리와 글 자리를 바꾸고, 그 방식에 없는 화면이면 맞는 화면으로 옮긴다
   applyScheme(S.cm);
   if(SC().tags && S.view==='cat'){ S.view='tag'; S.tag ||= 'Rust'; }
   if(S.view==='cat' && !CAT[S.cat] && S.cat!=='none') S.cat = CAT[SC().map[S.cat]] ? SC().map[S.cat] : 'backend';
+  if(S.view==='cat' && S.cat!=='none' && !CAT[S.cat]) S.view = 'nf';
   if((S.view==='series' && !SC().series) || (S.view==='tag' && !SC().tags) || S.view==='about') S.view='home';
   if(!isOwner() && !PUB().length && (S.view==='post' || S.view==='cat' || S.view==='tag')) S.view='nf';   // 새 블로그엔 글도 카테고리도 없다
-  // 손님이 주인만 보는 것(초안, 비공개 글, 아이디어, 공개 글 없는 카테고리)의 주소를 열면 없는 페이지. 주소는 그대로 두어 [주인]으로 바꾸면 돌아온다
+  // 손님이 주인만 보는 것(비공개 글, 아이디어, 공개 글 없는 카테고리)의 주소를 열면 없는 페이지. 주소는 그대로 두어 [주인]으로 바꾸면 돌아온다
   const realView = S.view;
-  if(!isOwner() && ((S.view==='post' && byId(S.post).state) || S.view==='ideas' || (S.view==='cat' && CAT[S.cat] && !postsIn(S.cat).length) || (S.view==='cat' && S.cat==='none'))) S.view='nf';
-  const content = S.view==='ideas' ? ideasView() : S.view==='nf' ? nfView() : S.view==='post' ? postView(byId(S.post)) : S.view==='all' ? allView() : S.view==='cat' ? catView() : S.view==='tag' ? tagView() : S.view==='series' ? seriesView() : S.view==='about' ? aboutView() : homeView();
-  $('#app').innerHTML = `<div class="shell ${isClosed()?'closed':''}">
+  if(!isOwner() && ((S.view==='post' && byId(S.post).state) || S.view==='ideas' || S.view==='write' || (S.view==='cat' && CAT[S.cat] && !postsIn(S.cat).length) || (S.view==='cat' && S.cat==='none'))) S.view='nf';
+  const content = S.view==='write' ? writeView(byId(S.post)) : S.view==='ideas' ? ideasView() : S.view==='nf' ? nfView() : S.view==='post' ? postView(byId(S.post)) : S.view==='all' ? allView() : S.view==='cat' ? catView() : S.view==='tag' ? tagView() : S.view==='series' ? seriesView() : S.view==='about' ? aboutView() : homeView();
+  const wcls = S.view==='write' ? ' wv' + (mobile() ? '' : ' closed') : '';
+  $('#app').innerHTML = `<div class="shell ${isClosed()?'closed':''}${wcls}${asBar()||offBar()?' asr':''}">
     <aside class="side" aria-label="사이드바">${side()}</aside>
-    <div class="main">${topbar()}<main class="content">${content}</main>${composer()}</div>
+    <div class="main">${asBar()}${offBar()}${topbar()}<main class="content">${content}</main>${composer()}</div>
     <div class="scrim" data-side></div>
-  </div>`;
+  </div>${SBE && isOwner() ? sbEdit() : ''}${LOGOUT_ALL && isAuthed() ? logoutAllDialog() : ''}${ideaOpenNow() ? ideaEditor(ideaOf(S.idea)) : ''}`;
+  if(S.idea && !ideaOpenNow()){ delete S.idea; delete S.isv; }
+  if(SBE && !isOwner()) SBE = null;
+  document.documentElement.style.overflow = SBE || LOGOUT_ALL || ideaOpenNow() ? 'hidden' : '';
   const sc = $('.side-scroll'); if(sc) sc.scrollTop = sideY;
+  if(SBE) sbeAfter(sbeY);
   enhance($('#app'));
   renderSwitcher();
   S.view = realView;
+  if(S.view==='write'){ const b=$('[data-wbody]'); if(b) b.classList.toggle('is-empty', isEmptyBody(b)); }
+  if(RELOGIN){ const i=$('[data-lpw]'); if(i && !i.disabled) i.focus(); }
+  if(ideaOpenNow()){ const m=$('[data-iememo]'); if(m) m.classList.toggle('is-empty', ieEmpty(m)); try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch{}
+    if(IE_FOCUS){ IE_FOCUS=false; $('.ie [data-ieclose].ibtn')?.focus({preventScroll:true}); }
+    if(IEDEL) $('[data-iedelno].btn')?.focus(); }
   const nc = $('[data-ncin]'); if(nc){ nc.focus(); nc.addEventListener('keydown', e=>{ if(e.isComposing || e.keyCode===229) return; if(e.key==='Enter'){ e.preventDefault(); makeCat(nc); } else if(e.key==='Escape'){ nc.value=''; makeCat(nc); } e.stopPropagation(); }); nc.addEventListener('blur', ()=>makeCat(nc)); }
 }
 function enhance(root){
   if(S.code==='color') highlight(root);   // 결정(broco): 코드에 색을 칠한다. 아래 막대에서 색 없는 것과 견줘 본다
-  root.querySelectorAll('.prose table').forEach(t=>{ const w=document.createElement('div'); w.className='table-wrap'; t.replaceWith(w); w.appendChild(t); });
+  root.querySelectorAll('.prose table').forEach(t=>{ if(t.parentElement.classList.contains('table-wrap')) return; const w=document.createElement('div'); w.className='table-wrap'; t.replaceWith(w); w.appendChild(t); });
   $$('.grass-scroll', root).forEach(g=>{ g.scrollLeft = g.scrollWidth; });   // 잔디밭은 최근 쪽부터 보이게
   $$('.prose pre', root).forEach(pre=>{
+    if(pre.parentElement.classList.contains('codeblock')) return;   // 글쓰기 화면에서 다시 그릴 때
     const box=document.createElement('div'); box.className='codeblock';
-    box.innerHTML=`<div class="cb-head"><span>${pre.dataset.lang||'code'}</span><button data-copycode>${I('copy',14)}복사</button></div>`;
+    box.innerHTML = S.view==='write' ? `<div class="cb-head" contenteditable="false"><span>${pre.dataset.lang||'code'}</span><button>언어 ▾</button></div>` : `<div class="cb-head"><span>${pre.dataset.lang||'code'}</span><button data-copycode>${I('copy',14)}복사</button></div>`;
     pre.replaceWith(box); box.appendChild(pre);
   });
-  $$('.prose h2, .prose h3', root).forEach((h,k)=>{ h.id='h-'+k; h.insertAdjacentHTML('afterbegin', `<a class="anchor" href="#h-${k}" data-scroll="${k}" aria-hidden="true">#</a>`); });
+  if(S.view!=='write') $$('.prose h2, .prose h3', root).forEach((h,k)=>{ h.id='h-'+k; h.insertAdjacentHTML('afterbegin', `<a class="anchor" href="#h-${k}" data-scroll="${k}" aria-hidden="true">#</a>`); });
   // 위쪽 막대 경로: 화면 제목(h1)이 스크롤로 막대 뒤에 가려지면 나타난다
   const top=$('.top', root), h1=$('.content h1', root);
   if(top && h1){ const io=new IntersectionObserver(([e])=>top.classList.toggle('show-crumb', !e.isIntersecting && e.boundingClientRect.top < 60), {rootMargin:'-52px 0px 0px 0px'}); io.observe(h1); AC.signal.addEventListener('abort', ()=>io.disconnect()); }
@@ -2000,12 +3197,20 @@ function toggleSide(){
   shell.classList.toggle('closed', closed);
 }
 function toggleTheme(){ THEME = THEME==='dark'?'light':'dark'; LS('ferry-v3-theme', THEME); const y=scrollY; render(); window.scrollTo(0,y); }
+const errCur = () => S.err==='500' ? '500' : offline() ? 'off' : 'none';
 function renderSwitcher(){
   const b = (attr, val, cur, label, title='') => `<button ${attr}="${val}" class="${cur===val?'on':''}" title="${title}">${label}</button>`;
   // 카테고리 방식은 A로 정해서 막대에서 뺐다. 다른 갈래는 주소에 ?cm=now|b|c|d 를 붙이면 보이고, 그때만 노란 표시가 뜬다.
   $('#cmnote').hidden = S.cm==='a';
   $('#cmnote').innerHTML = `<b>${SC().name}</b>${SC().note}`;
   $('#pt').innerHTML =
+    (S.view==='write' ? `<div class="grp"><span class="gl">글</span>${[['new','새 글'],['d-lifetime','비공개'],['rust-ownership','공개'],['p-go-chan','닫은 글']].map(([k,l])=>b('data-sw-wp',k,byId(S.post).fresh?'new':S.post,l)).join('')}</div><span class="sep"></span>
+       <div class="grp"><span class="gl">저장</span>${b('data-sw-sv','ok',S.sv||'ok','그대로')}${b('data-sw-sv','error',S.sv||'ok','실패')}${b('data-sw-sv','conflict',S.sv||'ok','충돌')}${b('data-sw-sv','expired',S.sv||'ok','로그인 끝남','다른 기기에서 모두 로그아웃했거나 오래 쓰지 않아 세션이 끝났을 때')}</div><span class="sep"></span>` : '') +
+    (ideaOpenNow() ? `<div class="grp"><span class="gl">아이디어 저장</span>${b('data-sw-isv','ok',S.isv||'ok','그대로')}${b('data-sw-isv','error',S.isv||'ok','실패')}${b('data-sw-isv','conflict',S.isv||'ok','충돌','다른 기기에서 같은 아이디어를 고쳤을 때')}</div><span class="sep"></span>` : '') +
+    (S.view==='write' || ideaOpenNow() ? `<div class="grp"><span class="gl">그림 넣기</span>${b('data-sw-up','ok',S.up||'ok','그대로')}${b('data-sw-up','unread',S.up||'ok','못 읽는 파일','HEIC, PDF처럼 브라우저가 그림으로 읽지 못하는 파일')}${b('data-sw-up','big',S.up||'ok','10MB 넘음','줄이지 않는 GIF가 10MB를 넘을 때')}${b('data-sw-up','fail',S.up||'ok','올리기 실패','서버나 연결 문제로 올리지 못했을 때')}</div><span class="sep"></span>` : '') +
+    (S.view==='login' ? `<div class="grp"><span class="gl" title="시안 비밀번호는 ferry">로그인 · 비밀번호 ferry</span>${b('data-sw-lg','idle',lgCur(),'처음')}${b('data-sw-lg','wrong',lgCur(),'틀림')}${b('data-sw-lg','lock',lgCur(),'잠김','15분 안에 5번 틀림')}${b('data-sw-lg','server',lgCur(),'서버 오류','비밀번호를 확인하다 서버가 실패했을 때. 틀린 횟수에 넣지 않는다')}</div><span class="sep"></span>` : '') +
+    (S.view!=='login' ? `<div class="grp"><span class="gl">오류</span>${b('data-sw-err','none',errCur(),'없음')}${b('data-sw-err','500',errCur(),'서버 오류','서버가 페이지를 만들다 실패했을 때(DB가 멈췄을 때 등). 독자와 주인이 같은 한 장을 본다')}${isOwner()?b('data-sw-err','off',errCur(),'연결 끊김','주인이 쓰는 중에 인터넷이 끊겼을 때'):''}</div><span class="sep"></span>` : '') +
+    (!isAuthed() && S.view!=='login' ? `<div class="grp">${b('data-sw-door','go','','/login 열기','숨은 주소. 주인이 주소창에 /login 을 친 것과 같다')}</div><span class="sep"></span>` : '') +
     `<div class="grp"><span class="gl">보는 사람</span>${b('data-sw-owner','0',isOwner()?'1':'0','손님','공개한 카테고리와 글만')}${b('data-sw-owner','1',isOwner()?'1':'0','주인','모든 글, 아이디어, 숨은 카테고리까지')}</div><span class="sep"></span>` +
     (S.view==='post'
       ? `<div class="grp"><span class="gl">코드</span>${b('data-sw-code','color',S.code,'색 칠하기','결정(broco): 색을 칠한다')}${b('data-sw-code','plain',S.code,'색 없음','예전 계획: 색 없이 언어 이름만')}</div><span class="sep"></span>
@@ -2016,8 +3221,8 @@ function renderSwitcher(){
     // 글꼴은 고딕, 간격은 보통으로 정해서 막대에서 뺐다 (?font=serif|maru, ?space=roomy 로 다른 쪽을 볼 수 있다)
     `
      ${S.cm==='now'?`<div class="grp"><span class="gl">트리 속 글</span>${b('data-sw-tp','all',S.tp,'모두','카테고리 안의 글을 모두')}${b('data-sw-tp','few',S.tp,'3개까지','최근 3개와 "N개 더"')}${b('data-sw-tp','none',S.tp,'숨김','카테고리만, 보고 있는 글은 보인다')}</div><span class="sep"></span>`:''}
-     <div class="grp">${b('data-sw-view','home',S.view,'홈')}${b('data-sw-view','all',S.view,'전체 글')}${b('data-sw-view','cat',S.view==='tag'?'cat':S.view,SC().tags?'태그':'카테고리')}${b('data-sw-view','post',S.view,'글')}${isOwner()?b('data-sw-view','ideas',S.view,'아이디어','주인만'):''}${b('data-sw-view','nf',S.view,'없는 페이지','초안, 비공개 글, 지운 글, 없는 번호')}</div><span class="sep"></span>
-     <div class="grp"><span class="gl">공개 글</span>${b('data-sw-empty','0',S.empty==='1'?'1':'0','있음')}${b('data-sw-empty','1',S.empty==='1'?'1':'0','없음','공개 글이 하나도 없는 새 블로그')}</div>`;
+     <div class="grp">${b('data-sw-view','home',S.view,'홈')}${b('data-sw-view','all',S.view,'전체')}${b('data-sw-view','cat',S.view==='tag'?'cat':S.view,SC().tags?'태그':'카테고리')}${b('data-sw-view','post',S.view,'글')}${isOwner()?b('data-sw-view','ideas',S.view,'아이디어','주인만')+b('data-sw-view','write',S.view,'글쓰기','주인만'):''}${b('data-sw-view','nf',S.view,'없는 페이지','초안, 비공개 글, 지운 글, 없는 번호')}</div><span class="sep"></span>
+     <div class="grp"><span class="gl">블로그</span>${b('data-sw-empty','0',S.empty||'0','지금')}${b('data-sw-empty','1',S.empty||'0','공개 글 없음','공개 글이 하나도 없는 블로그 (주인의 비공개 글은 있다)')}${b('data-sw-empty','new',S.empty||'0','처음','서버를 처음 띄운 블로그: 글·카테고리·아이디어·소개가 없다')}</div>`;
      // [보는 사람]을 다시 넣었다 (broco, 2026-12-06: 공간은 하나, 보는 사람마다 다른 화면)
 }
 
@@ -2030,12 +3235,12 @@ function openCMenu(btn){
   const why = [kids?`하위 카테고리 ${kids}개`:'', direct?`${isOwner()?'':'공개 '}글 ${direct}개`:''].filter(Boolean).join(', ');
   m.innerHTML = `<div class="mh">${pathText(n.id)}</div>
     ${isOwner()?`<button class="mi" data-newpage="${n.id}">${I('pen',16)}이 카테고리에 새 글</button>`:''}
-    <button class="mi" data-msg="‘${n.name}’ 이름 바꾸기 (화면은 범위 밖)">${I('rename',16)}이름 바꾸기</button>
+    ${isOwner()?`<button class="mi" data-sbedit="${n.id}">${I('rename',16)}이름 바꾸기</button>`:`<button class="mi" data-msg="‘${n.name}’ 이름 바꾸기 (화면은 범위 밖)">${I('rename',16)}이름 바꾸기</button>`}
     ${n.depth<SC().max?`<button class="mi" ${isOwner()?`data-subcat="${n.id}"`:`data-msg="‘${n.name}’ 아래에 ${n.depth+1}단계 카테고리를 만들어요 (화면은 범위 밖)"`}>${I('plus',16)}하위 카테고리 만들기</button>`
               :`<button class="mi" aria-disabled="true">${I('plus',16)}하위 카테고리 만들기</button><div class="why">${SC().max===1?'이 방식엔 하위 카테고리가 없어요.':`카테고리는 ${SC().max}단계까지예요.`}</div>`}
     <hr>
     ${why?`<button class="mi danger" aria-disabled="true">${I('trash',16)}지우기</button><div class="why">${why}가 남아 있어요. 비어 있어야 지울 수 있어요.</div>`
-         :`<button class="mi danger" data-msg="‘${n.name}’ 카테고리를 지웠어요 (프로토타입이라 실제로는 그대로예요)">${I('trash',16)}지우기</button>`}`;
+         :`<button class="mi danger" ${isOwner()?`data-catdel="${n.id}"`:`data-msg="‘${n.name}’ 카테고리를 지웠어요 (프로토타입이라 실제로는 그대로예요)"`}>${I('trash',16)}지우기</button>`}`;
   m.hidden = false; m.dataset.for = n.id;
   $$('.tree-row.menu-on').forEach(x=>x.classList.remove('menu-on'));
   btn.closest('.tree-row').classList.add('menu-on');   // 먼저 붙여야 ⋯ 버튼이 보여서 위치를 잴 수 있다
@@ -2043,7 +3248,7 @@ function openCMenu(btn){
   m.style.left = Math.min(r.left, innerWidth - w - 8) + 'px';
   m.style.top = (r.bottom + 4 + h > innerHeight ? r.top - h - 4 : r.bottom + 4) + 'px';
 }
-function closeCMenu(){ const m=$('#cmenu'); if(!m || m.hidden) return; m.hidden=true; m.dataset.for=''; $$('.tree-row.menu-on').forEach(x=>x.classList.remove('menu-on')); }
+function closeCMenu(){ const m=$('#cmenu'); if(!m || m.hidden) return; m.hidden=true; m.dataset.for=''; $$('.tree-row.menu-on,.sbe-row.menu-on').forEach(x=>x.classList.remove('menu-on')); }
 
 /* ───────────── 검색 ───────────── */
 let SEARCH_OPEN=false;
@@ -2072,9 +3277,20 @@ function closeSearch(){ SEARCH_OPEN=false; $('#search').innerHTML=''; }
 /* ───────────── 입력 ───────────── */
 document.addEventListener('click', e=>{
   const t=e.target;
-  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-cm],[data-sw-cov],[data-sw-tp],[data-sw-view],[data-sw-owner],[data-sw-empty],[data-sw-end],[data-sw-hd],[data-sw-hl],[data-sw-code],[data-sw-font],[data-sw-space],[data-sw-io]');
+  const sw=t.closest('[data-sw-side],[data-sw-page],[data-sw-cm],[data-sw-cov],[data-sw-tp],[data-sw-view],[data-sw-owner],[data-sw-empty],[data-sw-end],[data-sw-hd],[data-sw-hl],[data-sw-code],[data-sw-font],[data-sw-space],[data-sw-io],[data-sw-wp],[data-sw-sv],[data-sw-lg],[data-sw-door],[data-sw-isv],[data-sw-err],[data-sw-up]');
   if(sw){ const d=sw.dataset;
+    if(d.swIsv){ const c=ideaOf(S.idea); if(c && $('[data-iememo]')){ const ti=$('[data-ietitle]'); if(ti) c.t=ti.value.trim(); ideaSync(c); } ISAVE='saved'; nav({isv: d.swIsv==='ok'?null:d.swIsv}, false, true); return; }
+    if(d.swLg){ LOGIN.busy=false; LOGIN.pw=''; LOGIN.until = d.swLg==='lock' ? Date.now()+15*60e3 : 0; LOGIN.srv = d.swLg==='server'; LOGIN.err = d.swLg==='wrong' ? 'wrong' : d.swLg==='server' ? 'server' : null; LOGIN.fails = d.swLg==='wrong' ? 1 : 0; render(); return; }
+    if(d.swUp){ if(d.swUp==='ok') delete S.up; else S.up = d.swUp; try{ history.replaceState(null, '', '?'+new URLSearchParams(S)); }catch{} renderSwitcher(); return; }   // 다음에 넣는 그림에만
+    if(d.swErr){ const was = errCur(), to = d.swErr; if(was===to) return;
+      nav({err: to==='none' ? null : to}, false, true);
+      if(was==='off') reconnect();
+      return; }
+    if(d.swDoor){ if(d.swDoor==='go') goLogin(); else nav({door: d.swDoor==='url'?null:d.swDoor}, false, true); return; }
+    if(d.swOwner){ LOGIN.err=null; }
     if(d.swSide) nav({side:d.swSide}, false, true);
+    else if(d.swWp){ WNEEDCAT=false; WDEL=false; WSAVE='saved'; if(d.swWp==='new') newPage(null); else nav({view:'write', post:d.swWp}, false); }
+    else if(d.swSv){ nav({sv: d.swSv==='ok'?null:d.swSv}, false, true); }
     else if(d.swCode) nav({code:d.swCode}, false, true);
     else if(d.swIo) nav({io: d.swIo==='down'?'down':null}, false, false);
     else if(d.swFont) nav({font:d.swFont}, false, true);
@@ -2087,17 +3303,90 @@ document.addEventListener('click', e=>{
     else if(d.swEnd) nav({end:d.swEnd}, false, true);
     else if(d.swHd) nav({hd:d.swHd}, false, true);
     else if(d.swHl) nav({hl:d.swHl}, false, true);
-    else if(d.swEmpty) nav({empty: d.swEmpty==='1'?'1':null}, false, true);
+    else if(d.swEmpty) nav({empty: d.swEmpty==='0'?null:d.swEmpty, idea:null, ...(d.swEmpty==='new' && ['post','write','cat'].includes(S.view) ? {view:'home'} : {})}, false, d.swEmpty!=='new');
     else if(d.swView) nav({view:d.swView, cat: d.swView==='cat' ? (CAT[S.cat]?S.cat:'backend') : S.cat});
     else nav({owner: d.swOwner==='1'?'1':null}, false, true);
     return; }
+  if(t.closest('[data-wbody] a, [data-intro] a')){ e.preventDefault(); return; }   // 글쓰기 화면: 본문 안 링크는 옮겨 가지 않는다
+  const wb=t.closest('[data-wblock]'); if(wb){ e.preventDefault(); slashPick(wb.dataset.wblock); return; }
+  const wf=t.closest('[data-wfmt]'); if(wf){ e.preventDefault(); wFormat(wf.dataset.wfmt); return; }
+  if(t.closest('[data-whplus]')){ e.preventDefault(); const blk=$('#whandle')._blk; if(blk){ const np=tmp('<p>/</p>').firstChild; blk.after(np); placeCaret(np, true); slashOpen(np, ''); } return; }
+  if(t.closest('[data-whgrip]')){ e.preventDefault(); toast('끌어서 블록을 옮겨요 (시안은 모양만)'); return; }
+  if(!t.closest('#wslash')) slashClose();
   if(!t.closest('#cmenu')) closeCMenu();
   const ca2=t.closest('[data-cadd]'); if(ca2){ e.preventDefault(); const n=CAT[ca2.dataset.cadd]; toast(`‘${n.name}’ 아래에 ${n.depth+1}단계 카테고리를 만들어요 (화면은 범위 밖)`); return; }
   const cm=t.closest('[data-cmenu]'); if(cm){ e.preventDefault(); openCMenu(cm); return; }
+  // 처음 블로그: 시작 안내
+  const stp=t.closest('[data-start]'); if(stp){ e.preventDefault(); const k=stp.dataset.start;
+    if(k==='intro'){ const el=$('[data-intro]'); if(el){ el.scrollIntoView({block:'center', behavior:'smooth'}); el.focus(); placeCaret(el, true); } }
+    else if(k==='cat'){ SBE = {focus:null}; render(); requestAnimationFrame(()=>{ $('.sbe [data-sbeadd=""]')?.scrollIntoView({block:'center'}); sbeAdd(null); }); }
+    else if(k==='post') newPage('ctx');
+    return; }
+  // 아이디어 열기
+  const icd=t.closest('.igrid [data-idea]'); if(icd && !t.closest('a,button')){ e.preventDefault(); ideaOpen(icd.dataset.idea); return; }
+  if(t.closest('[data-ieclose]')){ e.preventDefault(); ideaClose(); return; }
+  const iem=t.closest('[data-iemore]'); if(iem){ e.preventDefault(); openIeMore(iem); return; }
+  if(t.closest('[data-iedel]')){ e.preventDefault(); closeCMenu(); IEDEL=true; render(); return; }
+  if(t.closest('[data-iedelno]')){ e.preventDefault(); IEDEL=false; render(); return; }
+  if(t.closest('[data-iedelyes]')){ e.preventDefault(); ideaDelete(); return; }
+  const lkd=t.closest('[data-lkdel]'); if(lkd){ e.preventDefault(); lkd.closest('[data-lk]').remove(); ideaTouched(); return; }
+  const ir=t.closest('[data-imgretry]'); if(ir){ e.preventDefault(); const fg=ir.closest('[data-imgfail]'), ctx=fg.closest('[data-wbody]')?'w':'i', name=fg.querySelector('.if-t b').textContent;
+    const el = upEl(ctx, fg.querySelector('img')?.getAttribute('src') || '', '다시 올리는 중'); fg.replaceWith(el); setTimeout(()=>upDone(el, ctx, 'ok', name), 900); return; }
+  const ifd=t.closest('[data-imgfaildel]'); if(ifd){ e.preventDefault(); const fg=ifd.closest('[data-imgfail]'), ctx=fg.closest('[data-wbody]')?'w':'i'; fg.remove(); upTouched(ctx); return; }
+  if(t.closest('[data-iewrite]')){ e.preventDefault(); ideaWrite(); return; }
+  if(t.closest('[data-wfromidea]')){ e.preventDefault(); closeCMenu(); const p=byId(S.post); ISAVE='saved'; IEDEL=false; IE_FOCUS=true; nav({view:'ideas', idea:p.fromIdea, isv:null}, true); return; }
+  const imd=t.closest('[data-imgdel]'); if(imd){ e.preventDefault(); imd.closest('[data-img]').remove(); ideaTouched(); return; }
+  if(t.closest('[data-ieimg]')){ e.preventDefault(); let inp=$('#iefile'); if(!inp){ inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true; inp.id='iefile'; inp.hidden=true; document.body.appendChild(inp); inp.addEventListener('change', ()=>{ ieInsertImgs(inp.files); inp.value=''; }); } inp.click(); return; }
+  const itd=t.closest('[data-ietagdel]'); if(itd){ e.preventDefault(); const c=ideaOf(S.idea); if(c){ c.tags=c.tags.filter(x=>x!==itd.dataset.ietagdel); ieRepaintTags(c); ideaTouched(); } return; }
+  const ita=t.closest('[data-ietagadd]'); if(ita){ e.preventDefault(); ieAddTag(ita.dataset.ietagadd); return; }
+  if(t.closest('[data-ietheirs]')){ e.preventDefault(); ISAVE='saved'; nav({isv:null}, false, true); toast('다른 기기 내용을 불러왔어요'); return; }
+  if(t.closest('[data-iemine]')){ e.preventDefault(); ISAVE='saved'; nav({isv:null}, false, true); toast('이 기기 내용으로 저장했어요'); return; }
+  // 로그인
+  if(t.closest('[data-login-go]')){ e.preventDefault(); closeCMenu(); goLogin(); return; }
+  const er=t.closest('[data-erretry]'); if(er){ e.preventDefault(); er.disabled = true; er.textContent = '다시 여는 중…'; setTimeout(()=>nav({err:null}, false), 700); return; }
+  if(t.closest('[data-errhome]')){ e.preventDefault(); nav({err:null, view:'home', post:null, idea:null}, true); return; }
+  if(t.closest('[data-ercopy]')){ e.preventDefault(); try{ navigator.clipboard.writeText(ERR_ID); }catch{} toast('오류 번호를 복사했어요'); return; }
+  if(t.closest('[data-lgback]')){ e.preventDefault(); const nx=readNext(); LOGIN.err=null; nav({view:'home', ...nx, next:null}, false); return; }
+  if(t.closest('[data-lpeye]')){ e.preventDefault(); const i=$('[data-lpw]'); LOGIN.show=!LOGIN.show; if(i){ i.type = LOGIN.show?'text':'password'; i.focus(); } const eb=t.closest('[data-lpeye]'); eb.innerHTML=I(LOGIN.show?'eyeOff':'eye',17); eb.title = LOGIN.show?'비밀번호 가리기':'비밀번호 보기'; return; }
+  const ac=t.closest('[data-acct]'); if(ac){ e.preventDefault(); openAcct(ac); return; }
+  if(t.closest('[data-asreader]')){ e.preventDefault(); closeCMenu(); SBE=null; nav(S.view==='write' ? {as:'reader', view:'post'} : {as:'reader'}, true, S.view!=='write'); toast('독자가 보는 모습이에요'); return; }
+  if(t.closest('[data-asowner]')){ e.preventDefault(); nav({as:null}, true, true); return; }
+  if(t.closest('[data-logout]')){ e.preventDefault(); closeCMenu(); doLogout(false); return; }
+  if(t.closest('[data-logoutall]')){ e.preventDefault(); closeCMenu(); LOGOUT_ALL=true; const y=scrollY; render(); window.scrollTo(0,y); $('[data-lano].btn')?.focus(); return; }
+  if(t.closest('[data-lano]')){ e.preventDefault(); LOGOUT_ALL=false; const y=scrollY; render(); window.scrollTo(0,y); return; }
+  if(t.closest('[data-layes]')){ e.preventDefault(); doLogout(true); return; }
+  if(t.closest('[data-relogin]')){ e.preventDefault(); RELOGIN=true; LOGIN.err=null; LOGIN.pw=''; wRerender(); return; }
+  if(t.closest('[data-relno]')){ e.preventDefault(); RELOGIN=false; wRerender(); return; }
+  // 사이드바 편집
+  const sbo=t.closest('[data-sbedit]'); if(sbo){ e.preventDefault(); closeCMenu(); sbeOpen(sbo.dataset.sbedit); return; }
+  if(t.closest('[data-sbeclose]')){ e.preventDefault(); sbeClose(); return; }
+  const sbm=t.closest('[data-sbmenu]'); if(sbm){ e.preventDefault(); openSbMenu(sbm); return; }
+  const sba=t.closest('[data-sbeadd]'); if(sba){ e.preventDefault(); closeCMenu(); sbeAdd(sba.dataset.sbeadd); return; }
+  const sbr=t.closest('[data-sbren]'); if(sbr){ e.preventDefault(); closeCMenu(); SBE.focus = sbr.dataset.sbren; sbeAfter($('.sbe-body').scrollTop); return; }
+  const sbv=t.closest('[data-sbmove]'); if(sbv){ e.preventDefault(); closeCMenu(); const [id, how] = sbv.dataset.sbmove.split(':'); moveCat(id, how); return; }
+  const cdel=t.closest('[data-catdel]'); if(cdel){ e.preventDefault(); closeCMenu(); delCat(cdel.dataset.catdel); return; }
+  const sbl=t.closest('[data-sblink]'); if(sbl){ e.preventDefault(); const k=BLOG.links[sbl.dataset.sblink]; k.on=!k.on; sbl.classList.toggle('on', k.on); sbl.setAttribute('aria-checked', k.on); const inp=sbl.parentElement.querySelector('.sbe-in'); if(inp) inp.disabled=!k.on; refreshSide(); return; }
+  const pi=t.closest('[data-wpickimg]'); if(pi){ e.preventDefault(); let inp=$('#wfile');
+    if(!inp){ inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true; inp.id='wfile'; inp.hidden=true; document.body.appendChild(inp);
+      inp.addEventListener('change', ()=>{ const fig=inp._fig; insertImgs(inp.files, fig); fig?.remove(); inp.value=''; }); }
+    inp._fig = pi.closest('figure'); inp.click(); return; }
+  const clb=t.closest('[data-wbody] .cb-head button'); if(clb){ e.preventDefault(); openLang(clb); return; }
+  const wl=t.closest('[data-wlang]'); if(wl){ e.preventDefault(); const cb=$('#cmenu')._cb; closeCMenu(); const pre=cb?.querySelector('pre'); if(pre){ pre.dataset.lang=wl.dataset.wlang; cb.querySelector('.cb-head span').textContent=wl.dataset.wlang; highlight(cb); wTouched(); } return; }
+  const wv=t.closest('[data-wvis]'); if(wv){ e.preventDefault(); openVis(wv); return; }
+  if(t.closest('[data-wpublic]')){ e.preventDefault(); wMakePublic(); return; }
+  if(t.closest('[data-wprivate]')){ e.preventDefault(); wMakePrivate(); return; }
+  if(t.closest('[data-wpeek]')){ e.preventDefault(); closeCMenu(); nav({view:'post', post:S.post, peek:'1'}, true); return; }
+  const wm=t.closest('[data-wmore]'); if(wm){ e.preventDefault(); openWMore(wm); return; }
+  if(t.closest('[data-wdel]')){ e.preventDefault(); closeCMenu(); WDEL=true; wRerender(); return; }
+  if(t.closest('[data-wdelno]')){ e.preventDefault(); WDEL=false; wRerender(); return; }
+  if(t.closest('[data-wdelyes]')){ e.preventDefault(); wDelete(); return; }
+  if(t.closest('[data-wmine]')){ e.preventDefault(); WSAVE='saved'; nav({sv:null}, false, true); toast('이 기기 내용으로 저장했어요'); return; }
+  if(t.closest('[data-wtheirs]')){ e.preventDefault(); const p=byId(S.post); delete p.whtml; WSAVE='saved'; nav({sv:null}, false, true); toast('다른 기기 내용을 불러왔어요'); return; }
+  if(t.closest('[data-wcopy]')){ e.preventDefault(); closeCMenu(); copyText(location.origin + '/posts/' + noOf(byId(S.post)), '글 주소를 복사했어요'); return; }
   const np=t.closest('[data-newpage]'); if(np){ e.preventDefault(); closeCMenu(); newPage(np.dataset.newpage); return; }
   const nc=t.closest('[data-newcat]'); if(nc){ e.preventDefault(); startNewCat(nc.dataset.newcat); return; }
   const sb=t.closest('[data-subcat]'); if(sb){ e.preventDefault(); closeCMenu(); startNewCat(sb.dataset.subcat); return; }
-  const pk=t.closest('[data-pickto]'); if(pk){ e.preventDefault(); closeCMenu(); if(pk.dataset.pickto==='+'){ startNewCat(null); } else movePage(S.post, pk.dataset.pickto); return; }
+  const pk=t.closest('[data-pickto]'); if(pk){ e.preventDefault(); closeCMenu(); if(pk.dataset.pickto==='+'){ if(S.view==='write') openPickNew(); else startNewCat(null); } else { const wasNeed = WNEEDCAT && S.view==='write'; movePage(S.post, pk.dataset.pickto); if(wasNeed && hasCat(byId(S.post))) wMakePublic(); } return; }
   const cpk=t.closest('[data-catpick]'); if(cpk){ e.preventDefault(); openCatPick(cpk); return; }
   if(t.closest('[data-qctoggle]')){ e.preventDefault(); toggleIdea(); return; }
   const it=t.closest('[data-itag]'); if(it){ e.preventDefault(); nav({itag: it.dataset.itag || null}, false, true); return; }
@@ -2116,6 +3405,7 @@ document.addEventListener('click', e=>{
   if(t.closest('[data-copy]')){ copyText(location.href, '글 주소를 복사했어요'); return; }
   if(t.closest('[data-top]')){ window.scrollTo({top:0, behavior:'smooth'}); return; }
   const sc=t.closest('[data-scroll]'); if(sc){ e.preventDefault(); TOC_PIN=+sc.dataset.scroll; TOC_SYNC?.(); document.getElementById('h-'+sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'}); return; }
+  const ed=t.closest('[data-act="edit"]'); if(ed && isOwner() && S.view==='post'){ e.preventDefault(); nav({view:'write', post:S.post, sv:null}, true); return; }
   const act=t.closest('[data-act]'); if(act){ e.preventDefault(); toast({new:'새 글 쓰기 화면은 이 시안의 범위 밖이에요', newcat:`카테고리는 ${SC().max}단계까지 만들 수 있어요 (화면은 범위 밖)`, editintro:'소개는 홈에서 바로 고쳐요 (화면은 범위 밖)', publish:'공개하면 손님에게 보이고 글 번호가 붙어요. 카테고리가 있어야 공개할 수 있어요 (화면은 범위 밖)', republish:'다시 공개하면 같은 번호, 같은 주소로 돌아와요 (화면은 범위 밖)', hide:'비공개로 돌리면 손님에겐 없는 페이지로 보여요. 번호는 그대로예요 (화면은 범위 밖)', attach:'링크는 주소를 그대로 붙여 넣으면 돼요. 그림 붙이기는 범위 밖이에요', ideapost:'이 아이디어로 새 글을 시작해요. 글쓰기 화면은 범위 밖이에요', logout:'로그아웃 (화면은 범위 밖)', edit:'글쓰기 화면은 이 시안의 범위 밖이에요'}[act.dataset.act]||'범위 밖이에요'); return; }
   const nv=t.closest('[data-nav]'); if(nv){ e.preventDefault(); const pt=JSON.parse(nv.dataset.nav); nav({vis:null, ...pt}, true); return; }
   const tg=t.closest('[data-tag]'); if(tg){ e.preventDefault(); nav({view:'tag', tag:tg.dataset.tag}, true); return; }
@@ -2127,8 +3417,14 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('keydown', e=>{
   const mod = e.metaKey || e.ctrlKey;
+  if(WSL && e.target.closest?.('[data-wbody]')){   // / 메뉴가 떠 있을 때
+    if(e.key==='ArrowDown' || e.key==='ArrowUp'){ e.preventDefault(); if(WSL.items.length){ WSL.i=(WSL.i+(e.key==='ArrowDown'?1:-1)+WSL.items.length)%WSL.items.length; slashOpen(WSL.block, WSL.block.textContent.slice(1)); } return; }
+    if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); if(WSL.items[WSL.i]) slashPick(WSL.items[WSL.i][0]); return; }
+    if(e.key==='Escape'){ e.preventDefault(); slashClose(); return; }
+  }
+  if(e.target.matches?.('[data-wtitle]') && e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); const b=$('[data-wbody]'); if(b){ b.focus(); placeCaret(b.firstElementChild||b, false); } return; }   // 제목은 한 줄, Enter는 본문으로
+  if(S.view==='write' && e.key==='Escape' && WDEL){ WDEL=false; wRerender(); return; }
   if(e.target.matches?.('[data-ideaq]')){ if(e.isComposing || e.keyCode===229) return; if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); addIdea(e.target); } else if(e.key==='Escape'){ e.preventDefault(); toggleIdea(false); } return; }
-  if(e.target.matches?.('[data-title]') && (e.key==='Enter' || e.key==='Escape') && !e.isComposing && e.keyCode!==229){ e.preventDefault(); if(e.key==='Enter') $('[data-body]')?.focus(); else e.target.blur(); return; }   // 제목은 한 줄, Enter는 본문으로
   if(e.target.matches?.('input,textarea')) return;
   if(e.key==='Escape') closeCMenu();
   if(mod && (e.key==='\\' || e.key==='.')){ e.preventDefault(); toggleSide(); return; }
@@ -2137,17 +3433,133 @@ document.addEventListener('keydown', e=>{
 document.addEventListener('input', e=>{
   const ta = e.target;
   if(ta.matches?.('[data-ideaq]')){ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight, 168)+'px'; ta.closest('form').querySelector('.qc-send').disabled = !ta.value.trim(); }
-  if(ta.matches?.('[data-title]')){ const p=byId(S.post), v=ta.textContent.trim(); p.title = v || '제목 없음'; p.untitled = !v; const row=$(`.side [data-post="${p.id}"] .t`); if(row){ row.textContent=p.title; row.classList.toggle('untitled', !v); } }
 });
+document.addEventListener('input', e=>{
+  if(S.view!=='write') return;
+  if(e.target.matches?.('[data-wtitle]')){ wTouched('title'); return; }
+  const b = e.target.closest?.('[data-wbody]'); if(!b) return;
+  if(e.inputType?.startsWith('insert') && e.data) WTYPED += e.data.replace(/\s/g,'').length;
+  const sel = getSelection(), blk = blockOf(sel.anchorNode);
+  if(blk && blk.tagName==='P' && blk.textContent.startsWith('/') && !blk.textContent.includes(' ')) slashOpen(blk, blk.textContent.slice(1)); else slashClose();
+  wTouched();
+});
+document.addEventListener('dragover', e=>{ const b=e.target.closest?.('[data-wbody]'); if(S.view==='write' && b && e.dataTransfer?.types?.includes('Files')){ e.preventDefault(); b.classList.add('drop-img'); } });
+document.addEventListener('dragleave', e=>{ if(!e.relatedTarget?.closest?.('[data-wbody]')) $('[data-wbody]')?.classList.remove('drop-img'); });
+document.addEventListener('drop', e=>{ const b=e.target.closest?.('[data-wbody]'); if(S.view!=='write' || !b || !e.dataTransfer?.files?.length) return; e.preventDefault(); e.stopPropagation(); b.classList.remove('drop-img'); insertImgs(e.dataTransfer.files, blockOf(e.target)); }, true);
+document.addEventListener('paste', e=>{ if(S.view!=='write' || !e.target.closest?.('[data-wbody]') || !e.clipboardData?.files?.length) return; e.preventDefault(); insertImgs(e.clipboardData.files); });
+document.addEventListener('selectionchange', ()=>{ if(S.view==='write') bubbleSync(); else { const bb=$('#wbubble'); if(bb) bb.hidden=true; } });
+document.addEventListener('mousemove', e=>{ if(S.view==='write') handleSync(e); }, {passive:true});
+document.addEventListener('focusin', e=>{ if(e.target.matches?.('[data-wbody]') && !e.target.firstElementChild){ e.target.innerHTML='<p><br></p>'; placeCaret(e.target.firstElementChild, false); } });
 document.addEventListener('submit', e=>{ if(e.target.matches('[data-qc]')){ e.preventDefault(); addIdea(e.target.querySelector('textarea')); } });
+document.addEventListener('submit', e=>{ if(e.target.matches('[data-login]')){ e.preventDefault(); doLogin(); } });
+document.addEventListener('input', e=>{ if(e.target.matches?.('[data-lpw]') && LOGIN.err==='wrong'){ LOGIN.err=null; e.target.setAttribute('aria-invalid','false'); e.target.closest('form')?.querySelector('.lg-msg:not(.lock)')?.remove(); } });
+// Esc: 다시 로그인 창, 모든 기기 로그아웃 창을 닫는다. 프로필 사진은 Enter로도 연다
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && (RELOGIN || LOGOUT_ALL)){ e.preventDefault(); e.stopPropagation(); RELOGIN=false; LOGOUT_ALL=false; const y=scrollY; render(); window.scrollTo(0,y); return; }
+  if((e.key==='Enter' || e.key===' ') && e.target.matches?.('[data-acct]')){ e.preventDefault(); openAcct(e.target); }
+}, true);
 document.addEventListener('input', e=>{ if(e.target.matches?.('[data-isearch]')){ ISQ = e.target.value; const g=$('.igrid'); if(g) g.innerHTML = ideaList(); } });
-// 끌어 옮기기: 글 줄을 카테고리 줄(또는 그 안의 글 줄)에 놓는다. "내 글"에 놓으면 카테고리 없음
+// 끌어 옮기기: 글 줄을 카테고리 줄(또는 그 안의 글 줄)에 놓는다. "카테고리 없음" 줄에 놓으면 카테고리를 뺀다
 document.addEventListener('dragstart', e=>{ const r=e.target.closest?.('[data-drag]'); if(!r) return; DRAG=r.dataset.drag; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', DRAG); r.classList.add('dragging'); });
 document.addEventListener('dragend', ()=>{ DRAG=null; $$('.dragging,.drop-on').forEach(x=>x.classList.remove('dragging','drop-on')); });
 document.addEventListener('dragover', e=>{ if(!DRAG) return; const z=e.target.closest?.('[data-drop]'); const box = z; $$('.drop-on').forEach(x=>x!==box&&x.classList.remove('drop-on')); if(!box) return; e.preventDefault(); e.dataTransfer.dropEffect='move'; box.classList.add('drop-on'); });
 document.addEventListener('drop', e=>{ if(!DRAG) return; const z=e.target.closest?.('[data-drop]'); if(!z) return; e.preventDefault(); const id=DRAG; DRAG=null; movePage(id, z.dataset.drop||null); });
+// 사이드바 편집: 프로필은 치는 대로 사이드바에, 카테고리 이름은 Enter나 칸을 떠날 때 저장
+document.addEventListener('input', e=>{
+  const f = e.target.closest?.('[data-blog]'); if(f){ BLOG[f.dataset.blog] = f.value; if(f.dataset.blog==='name'){ $$('.side .pf-name').forEach(x=>x.textContent=f.value); $$('.side .profile .ava, .sbe-prof .ava').forEach(x=>x.textContent=f.value.slice(0,1)||'b'); } else { const p=$('.side .pf-line'); if(p) p.textContent=f.value; } return; }
+  const u = e.target.closest?.('[data-blogurl]'); if(u){ BLOG.links[u.dataset.blogurl].url = u.value; }
+});
+document.addEventListener('change', e=>{
+  if(e.target.matches?.('[data-sbname]')) sbeRename(e.target);
+  else if(e.target.matches?.('[data-blog]')){ BLOG[e.target.dataset.blog] = e.target.value.trim(); if(e.target.dataset.blog==='name' && !BLOG.name){ BLOG.name='broco'; e.target.value='broco'; } refreshSide(); }
+});
+document.addEventListener('keydown', e=>{
+  if(!SBE) return;
+  if(e.target.matches?.('[data-sbname],[data-blog],[data-blogurl]')){
+    if(e.isComposing || e.keyCode===229) return;
+    if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); }
+    else if(e.key==='Escape' && e.target.matches('[data-sbname]')){ e.preventDefault(); e.target.value = CAT[e.target.dataset.sbname]?.name || e.target.value; e.target.blur(); }
+    else if(e.key==='Escape'){ e.preventDefault(); e.target.blur(); }
+    e.stopPropagation(); return;
+  }
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(!$('#cmenu').hidden) closeCMenu(); else sbeClose(); }
+}, true);
+// 끌어 옮기기: 손잡이를 잡았을 때만 줄을 끌 수 있다. 줄 위쪽/아래쪽 1/4은 그 앞/뒤, 가운데는 그 아래로
+document.addEventListener('pointerdown', e=>{ const g=e.target.closest?.('[data-sbgrip]'); if(g) g.closest('.sbe-row').draggable = true; });
+document.addEventListener('pointerup', ()=>{ if(!SBDRAG) $$('.sbe-row[draggable=true]').forEach(x=>x.draggable=false); });
+document.addEventListener('dragstart', e=>{ const r=e.target.closest?.('.sbe-row[draggable=true]'); if(!r) return; SBDRAG=r.dataset.sbrow; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', SBDRAG); requestAnimationFrame(()=>r.classList.add('dragging')); });
+document.addEventListener('dragend', ()=>{ if(!SBDRAG) return; SBDRAG=null; $$('.sbe-row').forEach(x=>{ x.draggable=false; x.classList.remove('dragging','drop-before','drop-after','drop-in'); }); });
+const sbZone = (e, row) => {
+  const n = CAT[SBDRAG], t = CAT[row.dataset.sbrow]; if(!n || !t || n===t) return null;
+  for(let a=t; a; a=a.parent) if(a===n) return null;
+  const r = row.getBoundingClientRect(), y = (e.clientY - r.top) / r.height, max = SC().max;
+  const canIn = t.depth + catH(n) <= max, canSide = t.depth - 1 + catH(n) <= max;
+  if(canIn && (y > .25 && y < .75 || !canSide)) return 'into';
+  if(!canSide) return null;
+  return y < .5 ? 'before' : 'after';
+};
+document.addEventListener('dragover', e=>{
+  if(!SBDRAG) return; const row = e.target.closest?.('.sbe-row');
+  $$('.sbe-row').forEach(x=>x!==row && x.classList.remove('drop-before','drop-after','drop-in'));
+  if(!row) return; const z = sbZone(e, row);
+  row.classList.toggle('drop-before', z==='before'); row.classList.toggle('drop-after', z==='after'); row.classList.toggle('drop-in', z==='into');
+  if(z){ e.preventDefault(); e.dataTransfer.dropEffect='move'; }
+});
+document.addEventListener('drop', e=>{ if(!SBDRAG) return; const row=e.target.closest?.('.sbe-row'); const id=SBDRAG; const z=row && sbZone(e, row); SBDRAG=null; if(!z) return; e.preventDefault(); moveCat(id, z, row.dataset.sbrow); });
+// 블로그 소개: 치는 대로 저장, Enter는 줄바꿈, 붙여 넣으면 글자만(주소는 링크), 칸을 떠나면 깨끗이 다시 그린다
+document.addEventListener('input', e=>{ const el=e.target.closest?.('[data-intro]'); if(el) introTouched(el); });
+document.addEventListener('keydown', e=>{
+  const el = e.target.closest?.('[data-intro]'); if(!el) return;
+  if(e.isComposing || e.keyCode===229) return;
+  if(e.key==='Enter'){ e.preventDefault(); document.execCommand('insertLineBreak'); return; }
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); el.blur(); return; }
+  if((e.metaKey||e.ctrlKey) && /^[iu]$/i.test(e.key)) e.preventDefault();   // 기울임·밑줄은 없다
+}, true);
+document.addEventListener('paste', e=>{
+  const el = e.target.closest?.('[data-intro]'); if(!el) return;
+  e.preventDefault();
+  const text = (e.clipboardData?.getData('text/plain') || '').replace(/\s*\n\s*/g,' ').trim();
+  if(/^https?:\/\/\S+$/.test(text)) document.execCommand('insertHTML', false, `<a href="${escA(text)}">${esc(text.replace(/^https?:\/\//,''))}</a>&nbsp;`);
+  else document.execCommand('insertText', false, text);
+}, true);
+document.addEventListener('focusout', e=>{ const el=e.target.closest?.('[data-intro]'); if(!el) return; BLOG.intro = introClean(el); el.innerHTML = BLOG.intro; });
+// 아이디어 열기: 치는 대로 저장, 태그 칸, 붙여 넣기(주소 → 링크 미리보기, 그림 → 사진), 끌어다 놓기
+document.addEventListener('input', e=>{
+  if(!ideaOpenNow()) return;
+  if(e.target.matches?.('[data-ietitle]') || e.target.closest?.('[data-iememo]')){ ideaTouched(); return; }
+  if(e.target.matches?.('[data-ietag]')) ieSugg(e.target.value);
+});
+document.addEventListener('focusin', e=>{ if(e.target.matches?.('[data-ietag]')) ieSugg(e.target.value); });
+document.addEventListener('focusout', e=>{ if(e.target.matches?.('[data-ietag]')) setTimeout(()=>{ if(!document.activeElement?.closest?.('[data-iesugg],[data-ietags]')){ const b=$('[data-iesugg]'); if(b) b.hidden=true; } }, 150); });
+document.addEventListener('mousedown', e=>{ if(e.target.closest?.('[data-iesugg]')) e.preventDefault(); });   // 고르는 동안 태그 칸을 떠나지 않게
+document.addEventListener('keydown', e=>{
+  if(e.target.matches?.('.igrid [data-idea]') && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); ideaOpen(e.target.dataset.idea); return; }
+  if(!ideaOpenNow()) return;
+  if(e.isComposing || e.keyCode===229) return;
+  if(e.target.matches?.('[data-ietag]')){
+    const v = e.target.value;
+    if(e.key==='Enter' || e.key===','){ e.preventDefault(); if(v.trim()){ ieAddTag(v); } e.stopPropagation(); return; }
+    if(e.key==='Backspace' && !v){ const c=ideaOf(S.idea); if(c && c.tags.length){ e.preventDefault(); c.tags.pop(); ieRepaintTags(c); ideaTouched(); } return; }
+    if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); e.target.value=''; e.target.blur(); const b=$('[data-iesugg]'); if(b) b.hidden=true; return; }
+    return;
+  }
+  if(e.target.matches?.('[data-ietitle]') && e.key==='Enter'){ e.preventDefault(); const m=$('[data-iememo]'); m?.focus(); if(m?.firstElementChild) placeCaret(m.firstElementChild, false); return; }
+  if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(!$('#cmenu').hidden) closeCMenu(); else if(IEDEL){ IEDEL=false; render(); } else ideaClose(); }
+}, true);
+document.addEventListener('paste', e=>{
+  if(!e.target.closest?.('[data-iememo]')) return;
+  if(e.clipboardData?.files?.length){ e.preventDefault(); ieInsertImgs(e.clipboardData.files); return; }
+  const text = (e.clipboardData?.getData('text/plain') || '').trim();
+  e.preventDefault();
+  if(/^https?:\/\/\S+$/.test(text)) ieInsertLink(text);
+  else document.execCommand('insertText', false, text);   // 메모는 글자·링크·그림만: 서식은 버린다
+}, true);
+document.addEventListener('dragover', e=>{ const m=e.target.closest?.('[data-iememo]'); if(m && e.dataTransfer?.types?.includes('Files')){ e.preventDefault(); m.classList.add('drop-img'); } });
+document.addEventListener('dragleave', e=>{ const m=e.target.closest?.('[data-iememo]'); if(m && !m.contains(e.relatedTarget)) m.classList.remove('drop-img'); });
+document.addEventListener('drop', e=>{ const m=e.target.closest?.('[data-iememo]'); if(!m || !e.dataTransfer?.files?.length) return; e.preventDefault(); e.stopPropagation(); m.classList.remove('drop-img'); m.focus(); ieInsertImgs(e.dataTransfer.files); }, true);
 let wasMobile = mobile();
-document.addEventListener('scroll', ()=>closeCMenu(), true);
+document.addEventListener('scroll', ()=>{ if(performance.now() - ($('#cmenu')?._t||0) > 300) closeCMenu();   // 연 바로 뒤의 스크롤(누른 자리로 맞추는 것)엔 닫지 않는다
+  if(S.view==='write'){ bubbleSync(); const h=$('#whandle'); if(h) h.hidden=true; } }, true);
 document.addEventListener('toggle', e=>{ const d=e.target; if(d.matches?.('details.tree-node')) d.open?OPEN.add(d.dataset.node):OPEN.delete(d.dataset.node); }, true);
 addEventListener('resize', ()=>{ if(mobile()!==wasMobile){ wasMobile=mobile(); MOBILE_OPEN=false; render(); } });
 addEventListener('popstate', ()=>{ S=readURL(); render(); });
