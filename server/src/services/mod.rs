@@ -1,3 +1,4 @@
+pub mod blog_info;
 pub mod blogs;
 pub mod cards;
 pub mod categories;

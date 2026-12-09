@@ -1,6 +1,8 @@
 use askama::Template;
 use chrono::{Datelike, NaiveDate};
 
+use crate::services::blog_info::{BlogInfo, WritingRecordYear};
+
 pub const PUBLIC_CSS: &str = include_str!("../static/public.css");
 pub const PUBLIC_JS: &str = include_str!("../../frontend/src/public.js");
 pub const FONT_STYLESHEET: &str = "/fonts/pretendard-1.3.9/pretendardvariable-dynamic-subset.css";
@@ -82,7 +84,114 @@ pub struct Crumb {
 pub struct HomePage<'a> {
     pub frame: Frame,
     pub blog_description: &'a str,
+    pub blog_info: Vec<BlogInfoItem>,
+    pub writing_record: WritingRecordView,
     pub list: PostListView,
+}
+
+pub struct BlogInfoItem {
+    pub name: &'static str,
+    pub value: String,
+}
+
+pub fn blog_info_items(info: &BlogInfo, today: NaiveDate) -> Vec<BlogInfoItem> {
+    let item = |name, value| BlogInfoItem { name, value };
+    vec![
+        item("발행한 글", format!("{}편", info.public_posts)),
+        item("글 쓴 날 (1년)", format!("{}일", info.writing_days)),
+        item("다 읽는 데", reading_time(info.reading_minutes)),
+        item(
+            "첫 글",
+            info.first_published_on
+                .map_or_else(|| "—".to_owned(), |date| list_date(date, today)),
+        ),
+        item("최장 연속 발행", format!("{}주", info.longest_streak_weeks)),
+        item("지금 연속 발행", format!("{}주", info.current_streak_weeks)),
+    ]
+}
+
+pub fn reading_time(minutes: u32) -> String {
+    match (minutes / 60, minutes % 60) {
+        (0, minutes) => format!("{minutes}분"),
+        (hours, 0) => format!("{hours}시간"),
+        (hours, minutes) => format!("{hours}시간 {minutes}분"),
+    }
+}
+
+pub struct WritingRecordView {
+    pub weeks: usize,
+    pub months: Vec<MonthLabel>,
+    pub cells: Vec<RecordCell>,
+    pub writing_days: usize,
+    pub published_posts: usize,
+}
+
+pub struct MonthLabel {
+    pub column: usize,
+    pub name: String,
+}
+
+pub struct RecordCell {
+    pub level: u8,
+    pub published: bool,
+    pub title: String,
+}
+
+const DAYS_IN_WEEK: usize = 7;
+const MONTH_LABEL_MIN_COLUMNS: usize = 3;
+
+impl WritingRecordView {
+    pub fn new(record: &WritingRecordYear, today: NaiveDate) -> Self {
+        let weeks = record.days.len().div_ceil(DAYS_IN_WEEK);
+        let mut months: Vec<MonthLabel> = Vec::new();
+        let mut month_shown = None;
+        for (index, week) in record.days.chunks(DAYS_IN_WEEK).enumerate() {
+            let column = index + 1;
+            let month = week[0].date.month();
+            if month_shown == Some(month) {
+                continue;
+            }
+            month_shown = Some(month);
+            if weeks + 1 - column < MONTH_LABEL_MIN_COLUMNS {
+                continue;
+            }
+            if months
+                .last()
+                .is_some_and(|m| column - m.column < MONTH_LABEL_MIN_COLUMNS)
+            {
+                months.pop();
+            }
+            months.push(MonthLabel {
+                column,
+                name: format!("{month}월"),
+            });
+        }
+        let cells = record
+            .days
+            .iter()
+            .map(|day| {
+                let what = if day.published_posts > 0 {
+                    format!("글을 쓰고 {}편 발행", day.published_posts)
+                } else if day.amount.is_some() {
+                    "글을 썼어요".to_owned()
+                } else {
+                    "기록 없음".to_owned()
+                };
+                RecordCell {
+                    level: day.level(),
+                    published: day.published_posts > 0,
+                    title: format!("{} · {what}", list_date(day.date, today)),
+                }
+            })
+            .collect();
+        Self {
+            weeks,
+            months,
+            cells,
+            writing_days: record.writing_days,
+            published_posts: record.published_posts,
+        }
+    }
 }
 
 pub struct PostCardView {

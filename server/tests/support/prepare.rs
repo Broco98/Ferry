@@ -25,6 +25,47 @@ pub async fn 글을_저장한다(h: &Harness, owner: &Session, post: &Value, edi
         .await
 }
 
+pub async fn 발행한다(h: &Harness, owner: &Session, post: &Value) -> Reply {
+    h.post(&format!(
+        "/api/posts/{}/publish",
+        post["id"].as_str().unwrap()
+    ))
+    .session(owner)
+    .json(json!({ "version": post["version"] }))
+    .await
+}
+
+pub async fn 비공개로_바꾼다(h: &Harness, owner: &Session, post: &Value) -> Reply {
+    h.post(&format!(
+        "/api/posts/{}/unpublish",
+        post["id"].as_str().unwrap()
+    ))
+    .session(owner)
+    .await
+}
+
+pub fn 글자_본문(characters: usize) -> Value {
+    json!({ "type": "doc", "content": [
+        { "type": "paragraph", "content": [{ "type": "text", "text": "가".repeat(characters) }] }
+    ] })
+}
+
+pub async fn 본문을_쓴_공개_글(
+    h: &Harness,
+    owner: &Session,
+    category: &str,
+    body_characters: usize,
+) -> Value {
+    let post = 새_초안(h, owner).await;
+    let edit =
+        json!({ "title": "글", "body": 글자_본문(body_characters), "category_id": category });
+    let saved = 글을_저장한다(h, owner, &post, edit).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+    let published = 발행한다(h, owner, &saved.json()).await;
+    assert_eq!(published.status, StatusCode::OK, "{}", published.text());
+    published.json()
+}
+
 pub async fn 카테고리(h: &Harness, owner: &Session, name: &str) -> String {
     카테고리를_만든다(h, owner, json!({ "name": name })).await
 }

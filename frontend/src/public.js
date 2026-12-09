@@ -241,7 +241,15 @@
     },
   }
 
-  const features = [scripting, theme, drawer, sidebar, crumbs, postList]
+  const writingRecord = {
+    ready() {
+      for (const scroller of document.querySelectorAll('[data-record-scroll]')) {
+        scroller.scrollLeft = scroller.scrollWidth
+      }
+    },
+  }
+
+  const features = [scripting, theme, drawer, sidebar, crumbs, postList, writingRecord]
 
   for (const feature of features) feature.beforePaint?.()
 

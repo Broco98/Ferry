@@ -14,6 +14,7 @@ use serde::Deserialize;
 use crate::{
     error::{ApiError, ErrorCode},
     fonts,
+    models::BlogProfile,
     repositories::BlogId,
     routes::{AppState, blog::RequestBlog},
     services::{
@@ -22,7 +23,7 @@ use crate::{
     },
     templates::{
         self, AllPostsPage, CategoryNavItem, CategoryPage, Crumb, Frame, HomePage, NotFoundPage,
-        PostCardView, PostListView, PostPage, RecentPost, SubCategory,
+        PostCardView, PostListView, PostPage, RecentPost, SubCategory, WritingRecordView,
     },
 };
 
@@ -220,6 +221,16 @@ async fn frame(
     place: Place<'_>,
 ) -> Result<Frame, PageError> {
     let profile = services::blogs::profile(&state.pool, blog).await?;
+    frame_with_profile(state, blog, profile, categories, place).await
+}
+
+async fn frame_with_profile(
+    state: &AppState,
+    blog: BlogId,
+    profile: BlogProfile,
+    categories: &[ReaderCategory],
+    place: Place<'_>,
+) -> Result<Frame, PageError> {
     let today = state.clock.today();
     let recent_posts = services::reading::recent_posts(&state.pool, blog)
         .await?
@@ -322,10 +333,13 @@ fn crumbs(categories: &[ReaderCategory], place: &Place<'_>) -> Vec<Crumb> {
 
 async fn home(State(state): State<AppState>, RequestBlog(blog): RequestBlog) -> Response {
     let page = async {
-        let profile = services::blogs::profile(&state.pool, blog).await?;
+        let mut profile = services::blogs::profile(&state.pool, blog).await?;
+        let blog_description = std::mem::take(&mut profile.description);
         let categories = services::reading::categories(&state.pool, blog).await?;
         let today = state.clock.today();
         let cards = services::reading::home_cards(&state.pool, blog, &categories).await?;
+        let (info, record) =
+            services::blog_info::with_writing_record(&state.pool, blog, today).await?;
         let list = PostListView {
             items: cards.into_iter().map(|c| card_view(c, today)).collect(),
             as_list: false,
@@ -338,8 +352,10 @@ async fn home(State(state): State<AppState>, RequestBlog(blog): RequestBlog) -> 
             view_href: String::new(),
         };
         Ok(HomePage {
-            frame: frame(&state, blog, &categories, Place::Home).await?,
-            blog_description: &profile.description,
+            frame: frame_with_profile(&state, blog, profile, &categories, Place::Home).await?,
+            blog_description: &blog_description,
+            blog_info: templates::blog_info_items(&info, today),
+            writing_record: WritingRecordView::new(&record, today),
             list,
         }
         .render()?)

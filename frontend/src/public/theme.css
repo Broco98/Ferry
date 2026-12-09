@@ -21,6 +21,7 @@
   --scrim: rgba(0, 0, 0, 0.3);
   --avatar-bg: linear-gradient(140deg, light-dark(#3f3f46, #e4e4e7), light-dark(#18181b, #a1a1aa));
   --avatar-fg: light-dark(#ffffff, #18181b);
+  --record-dot: light-dark(#ffffff, #0b0b0c);
   --cover-image-filter: none;
 
   --background: var(--bg);

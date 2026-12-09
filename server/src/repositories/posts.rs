@@ -208,6 +208,26 @@ pub async fn published_list(
     .await
 }
 
+pub struct PublishedBodyRow {
+    pub published_on: NaiveDate,
+    pub body: Value,
+}
+
+pub async fn published_bodies(
+    db: impl PgExecutor<'_>,
+    blog: BlogId,
+) -> sqlx::Result<Vec<PublishedBodyRow>> {
+    sqlx::query_as!(
+        PublishedBodyRow,
+        r#"SELECT published_on AS "published_on!", published_body AS "body!"
+           FROM posts
+           WHERE blog_id = $1 AND state = 'public'"#,
+        blog.as_uuid(),
+    )
+    .fetch_all(db)
+    .await
+}
+
 pub struct PublishedCardRow {
     pub number: i64,
     pub title: String,

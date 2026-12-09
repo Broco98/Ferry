@@ -1,0 +1,233 @@
+.home .intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0 30px;
+  text-align: center;
+}
+
+.home .intro p {
+  max-width: 620px;
+  margin: 0 auto;
+  color: var(--fg);
+  font-size: 17px;
+  line-height: 1.75;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+.blog-info {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0 0 30px;
+  padding: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.blog-info > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 0 8px;
+}
+
+.blog-info > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.blog-info dt {
+  color: var(--fg3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.blog-info dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.writing-record {
+  margin-bottom: 44px;
+  container-type: inline-size;
+}
+
+.writing-record-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.record-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.record-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.record-grid {
+  --gap: 3px;
+  --cell: clamp(10px, calc((100cqi - 28px) / var(--weeks) - var(--gap)), 18px);
+  display: grid;
+  grid-template-columns: 22px auto;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  row-gap: 5px;
+  width: max-content;
+}
+
+.record-months {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: repeat(var(--weeks), var(--cell));
+  column-gap: var(--gap);
+  height: 15px;
+  color: var(--fg3);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.record-months span {
+  white-space: nowrap;
+}
+
+.record-weekdays {
+  display: grid;
+  grid-row: 2;
+  grid-column: 1;
+  grid-template-rows: repeat(7, var(--cell));
+  row-gap: var(--gap);
+  color: var(--fg3);
+  font-size: 10.5px;
+  line-height: var(--cell);
+}
+
+.record-cells {
+  display: grid;
+  grid-row: 2;
+  grid-column: 2;
+  grid-template-rows: repeat(7, var(--cell));
+  grid-auto-columns: var(--cell);
+  grid-auto-flow: column;
+  gap: var(--gap);
+}
+
+.writing-record i {
+  display: block;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 3px;
+}
+
+.writing-record .level-0 {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.writing-record .level-1 {
+  background: color-mix(in srgb, var(--accent) 28%, var(--bg));
+}
+
+.writing-record .level-2 {
+  background: color-mix(in srgb, var(--accent) 50%, var(--bg));
+}
+
+.writing-record .level-3 {
+  background: color-mix(in srgb, var(--accent) 75%, var(--bg));
+}
+
+.writing-record .level-4 {
+  background: var(--accent);
+}
+
+.writing-record .published {
+  position: relative;
+}
+
+.writing-record .published::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: var(--record-dot);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.record-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--fg2);
+  font-size: 13px;
+}
+
+.record-foot p {
+  margin: 0;
+}
+
+.record-summary strong {
+  color: var(--fg);
+}
+
+.record-legend {
+  --cell: 11px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--fg3);
+  font-size: 11.5px;
+}
+
+.legend-name {
+  margin-right: 5px;
+  color: var(--fg2);
+}
+
+.legend-gap {
+  width: 1px;
+  height: 12px;
+  margin: 0 8px;
+  background: var(--line);
+}
+
+@media (max-width: 860px) {
+  .home .intro {
+    padding-top: 4px;
+  }
+
+  .home .intro p {
+    font-size: 15.5px;
+  }
+
+  .blog-info {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 14px;
+  }
+
+  .blog-info > div:nth-child(4) {
+    border-left: 0;
+  }
+
+  .record-grid {
+    --cell: 11px;
+  }
+
+  .record-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -14,7 +14,7 @@
 - 템플릿의 Tailwind 클래스나 `frontend/src/public.css`를 고치면 `pnpm -C frontend public-css`로 `server/static/public.css`를 다시 만들어 함께 커밋한다. `scripts/check.sh public-css`가 어긋남을 잡는다. 서버가 그 파일을 바이너리에 넣어 내므로 관리 화면을 빌드하지 않아도 공개 페이지에 모양이 있다.
 - 공개 CSS는 내용 해시를 붙인 주소(`/assets/public.css?v=<해시>`)로 걸고 1년 `immutable`로 캐시한다. CSS가 바뀌면 주소가 바뀌어서 괜찮다. 주소에서 해시를 빼면 독자 브라우저가 옛 CSS를 계속 쓴다.
 - `@tailwindcss/typography`(`prose`)는 인라인 코드에 백틱을, 인용 문단에 따옴표를 `::before`, `::after`로 붙이고 인용을 기울인다. `public.css`가 이것을 지워 글쓰기 화면과 같게 한다.
-- 공개 CSS의 원본은 `frontend/src/public.css`와 그것이 모으는 `frontend/src/public/`의 파일(테마 변수, 글꼴, 틀, 호버, 404, 본문)이다.
+- 공개 CSS의 원본은 `frontend/src/public.css`와 그것이 모으는 `frontend/src/public/`의 파일(테마 변수, 글꼴, 틀, 호버, 글 목록, 홈, 404, 본문)이다.
 
 ## 틀
 
@@ -37,10 +37,26 @@
 - 주소는 `?page=`(받을 묶음), `?sort=old`, `?view=list`다. 묶음은 20편이다. `?loaded=N`은 첫 묶음부터 N묶음을 한 번에 그리라는 뜻이고(최대 20묶음), 자바스크립트가 받은 만큼을 `history.replaceState`로 주소에 남긴다. 글을 열었다가 뒤로 오면 서버가 그만큼을 한 번에 그려, 브라우저가 스크롤 위치를 되살린다.
 - 무한 스크롤은 `[data-more-zone]`가 화면 아래 300px 안에 들면 `[data-more-link]`의 묶음을 받아 `[data-post-list]`의 항목과 새 `[data-more-zone]`를 가져다 붙인다. 목록용 API는 없다. 자바스크립트가 없으면 "더 보기"가 그냥 링크다. 받다가 실패하면 `data-failed`가 달려 링크가 다시 보인다.
 
+## 홈의 블로그 정보와 글쓰기 기록
+
+홈은 블로그 소개 아래에 블로그 정보 여섯 칸(`dl.blog-info`)과 글쓰기 기록(`.writing-record`)을 보이고, 그 아래에 최근 글이 온다. 숫자는 `services::blog_info::with_writing_record`가 한 번에 만들고, 글로 바꾸는 일("N편", "1시간 7분", "—", 칸의 `title`, 달 이름)은 `templates.rs`가 한다.
+
+- 날짜와 주는 모두 `Clock::today()`(한국 시간)로 본다. "지난 1년"은 오늘까지의 365일(오늘 − 364일부터 오늘까지)이다. 글 쓴 날과 요약 줄의 발행한 편 수는 이 안만 센다.
+- 기록 칸은 "지난 1년"의 첫날이 든 주의 일요일부터 오늘까지 그린다. 그래서 늘 53열이고, 맨 앞 열의 며칠(지난 1년보다 이른 날)은 칸만 있고 숫자에는 들어가지 않는다. 달 이름은 달이 바뀐 첫 주의 열에 단다. 이름 하나가 열 두 칸쯤을 차지하므로, 앞 이름과 3열도 떨어지지 않으면 앞 것을 빼고(맨 앞의 짧은 달), 맨 끝까지 3열이 남지 않으면 달지 않는다. 맨 끝에 달면 이름이 칸 밖으로 나가 넓은 화면에서도 기록이 몇 px 옆으로 밀린다.
+- 칸의 단계는 그날 쓴 양으로 정한다. 기록 없음은 0, 0~299자는 1, 300~1,499자는 2, 1,500~4,999자는 3, 5,000자 이상은 4다(`WRITING_LEVEL_STARTS`). 쓴 양이 0인 기록도 1단계다.
+- 지금 공개 중인 글의 발행일 칸에는 점(`.published`)을 찍고 적어도 3단계로 칠한다. 공개 글을 비공개로 바꾸면 점과 이 덧칠이 함께 빠지고, 칸은 그날 쓴 양의 단계로 돌아간다. 기록은 남는다. 비공개 글의 발행일까지 덧칠하면 숨긴 글이 있다는 것이 드러나기 때문이다.
+- 칸 `title`의 날짜는 올해가 아니면 연도를 붙인다(`list_date`). 53주에는 작년과 올해의 같은 날짜가 함께 있기 때문이다.
+- 다 읽는 데는 공개 글마다 `content::ir::reading_minutes`(글마다 올림)를 더한다. 1시간 미만은 "N분", 딱 맞으면 "N시간", 그 밖에는 "N시간 M분"이다.
+- 연속 발행의 주는 한국 시간 월요일부터 일요일까지다. 기록 칸의 열(일요일부터)과 다르다. 이번 주에 아직 발행하지 않았으면 지난주부터 거꾸로 센다.
+- 홈을 열 때마다 공개 글의 발행본을 모두 읽어 읽는 시간을 센다. 글이 아주 많아지면 발행할 때 읽는 시간을 저장해 두는 쪽으로 바꾼다.
+- 칸 색은 테마 변수를 섞은 `color-mix()`(`home.css`)라 테마마다 따로 적지 않는다. 점 색만 `--record-dot`(`light-dark()`)이다.
+- 칸 크기는 기록 자리의 폭(`container-type: inline-size`, `100cqi`)에 맞춰 10~18px 사이에서 늘고, 휴대폰에서는 11px다. 자리가 모자라면 `.record-scroll`만 옆으로 밀리고 페이지는 넘치지 않는다. 자바스크립트(`writingRecord`)는 처음에 맨 오른쪽(오늘 쪽)으로 밀어 둔다. 자바스크립트가 없으면 왼쪽부터 보인다.
+- 홈은 블로그 소개도 쓰므로 블로그 프로필을 한 번 읽어 `frame_with_profile()`에 넘긴다. 다른 화면은 `frame()`이 프로필을 읽는다.
+
 ## 자바스크립트
 
 - 공개 페이지의 자바스크립트는 `frontend/src/public.js` 하나다. 손으로 쓰는 파일이라 `frontend/`에 두어 주석 금지 린트가 보게 하고, 서버가 `include_str!`로 바이너리에 넣는다. CSS처럼 내용 해시를 붙인 주소(`/assets/public.js?v=<해시>`)로 1년 `immutable`로 낸다. 빌드 단계는 없다.
-- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`, `postList`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
+- 기능마다 객체 하나(`theme`, `drawer`, `sidebar`, `crumbs`, `postList`, `writingRecord`)를 두고 `features` 배열에 넣는다. `beforePaint()`는 `<head>`에서 스크립트를 읽자마자 돌고, `ready()`는 DOM을 다 읽은 뒤 돈다. 접힌 사이드바가 펼쳐졌다 접히는 깜빡임이 없으려면 첫 그림 전에 `html`에 표시를 달아야 한다. 그래서 스크립트를 `defer` 없이 `<head>`에 둔다. 기능을 더할 때는 객체를 만들어 `features`에 넣는다.
 - 자바스크립트가 하는 일은 속성으로 드러나고 CSS가 그 속성을 본다: `html[data-js]`(스크립트가 돈다), `html[data-theme="light|dark"]`(고른 테마, 아래 "테마"), `html[data-sidebar="closed"]`(넓은 화면에서 접음), `html[data-drawer="open"]`(휴대폰 서랍이 열림), `[data-top-bar][data-title-hidden]`(제목이 막대 뒤로 감).
 - 사이드바를 접은 것은 브라우저마다 `localStorage`의 `ferry-sidebar`에 둔다. 단축키는 ⌘\ / Ctrl+\다.
 
